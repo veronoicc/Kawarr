@@ -13,7 +13,11 @@ using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.Parser
 {
-    public record IndexedSeries(int SeriesId, int FranchiseId, string Title);
+    public record IndexedSeries(int SeriesId, int FranchiseId, string Title)
+    {
+        // Every raw title of the entry (display title, original, romaji/English/native, AniDB titles), punctuation kept.
+        public IReadOnlyList<string> RawAliases { get; init; } = Array.Empty<string>();
+    }
 
     // Text is the part of the searched text the alias matched, EndIndex the offset just behind it.
     public record TitleMatch(string Text, IReadOnlyList<IndexedSeries> Entries, int EndIndex);
@@ -102,8 +106,9 @@ namespace NzbDrone.Core.Parser
             return best == null ? null : PreferRawTitleMatch(best, text, start);
         }
 
-        // Entries that differ only in punctuation share one cleaned alias ("…Nai" and "…Nai."): when the release spells one of them
-        // exactly (punctuation kept, case-insensitive, spaces/dots/underscores between words alike), the longest such raw title wins.
+        // Entries that differ only in punctuation share one cleaned alias ("…Nai" and "…Nai."): when the release spells one of an entry's
+        // raw aliases exactly (the ones that produced the matched key, punctuation kept, case-insensitive, spaces/dots/underscores between
+        // words alike), the longest such raw alias wins. Keyed on aliases, not the display title, so TitleLanguage does not matter.
         private static TitleMatch PreferRawTitleMatch(TitleMatch match, string text, int start)
         {
             if (match.Entries.Select(e => e.SeriesId).Distinct().Count() < 2)
@@ -111,16 +116,28 @@ namespace NzbDrone.Core.Parser
                 return match;
             }
 
+            var key = match.Text.CleanSeriesTitle();
+            var rest = text.Substring(start);
             var raw = new List<(IndexedSeries Entry, int End)>();
 
-            foreach (var entry in match.Entries.Where(e => e.Title.IsNotNullOrWhiteSpace()))
+            foreach (var entry in match.Entries)
             {
-                var words = entry.Title.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape);
-                var found = Regex.Match(text.Substring(start), "^" + string.Join(@"[\s._]+", words) + @"(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                var best = -1;
 
-                if (found.Success)
+                foreach (var alias in entry.RawAliases.Where(a => a.CleanSeriesTitle() == key))
                 {
-                    raw.Add((entry, start + found.Length));
+                    var words = alias.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape);
+                    var found = Regex.Match(rest, "^" + string.Join(@"[\s._]+", words) + @"(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+                    if (found.Success)
+                    {
+                        best = Math.Max(best, start + found.Length);
+                    }
+                }
+
+                if (best >= 0)
+                {
+                    raw.Add((entry, best));
                 }
             }
 
@@ -253,7 +270,14 @@ namespace NzbDrone.Core.Parser
 
             foreach (var s in series)
             {
-                var entry = new IndexedSeries(s.Id, s.FranchiseId, s.Title);
+                var entry = new IndexedSeries(s.Id, s.FranchiseId, s.Title)
+                {
+                    RawAliases = new[] { s.Title, s.OriginalTitle, s.TitleRomaji, s.TitleEnglish, s.TitleNative }
+                        .Concat(s.Titles?.Select(t => t.Title) ?? Enumerable.Empty<string>())
+                        .Where(t => t.IsNotNullOrWhiteSpace())
+                        .Distinct()
+                        .ToList()
+                };
 
                 byAniDbId[s.AniDbId] = entry;
                 snapshot.Titles[s.Id] = s.Title;

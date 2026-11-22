@@ -59,17 +59,48 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                                       .ToList();
         }
 
-        [TestCase("[SubsPlease] " + S2Title + " - 02 (1080p) [ABCD1234].mkv", 9134, 9134002)]
-        [TestCase("[SubsPlease] " + S1Title + " - 02 (1080p) [ABCD1234].mkv", 7525, 7525002)]
-        [TestCase("[SubsPlease] " + S1Title + " - 14 (1080p) [ABCD1234].mkv", 9134, 9134002)]
-        public void should_pick_entry_by_exact_raw_title_and_absolute_chain(string release, int seriesId, int episodeKey)
+        [TestCase("[SubsPlease] " + S2Title + " - 02 (1080p) [ABCD1234].mkv", 9134, 9134002, false)]
+        [TestCase("[SubsPlease] " + S1Title + " - 02 (1080p) [ABCD1234].mkv", 7525, 7525002, false)]
+        [TestCase("[SubsPlease] " + S1Title + " - 14 (1080p) [ABCD1234].mkv", 9134, 9134002, false)]
+        [TestCase("[SubsPlease] " + S2Title + " - 02 (1080p) [ABCD1234].mkv", 9134, 9134002, true)]
+        [TestCase("[SubsPlease] " + S1Title + " - 02 (1080p) [ABCD1234].mkv", 7525, 7525002, true)]
+        [TestCase("[SubsPlease] " + S1Title + " - 14 (1080p) [ABCD1234].mkv", 9134, 9134002, true)]
+        public void should_pick_entry_by_exact_raw_title_and_absolute_chain(string release, int seriesId, int episodeKey, bool englishDisplay)
         {
+            if (englishDisplay)
+            {
+                GivenEnglishDisplayTitles();
+            }
+
             var info = Subject.ParseTitle(release);
             var remote = Subject.Map(info, 0, imdbId: null);
 
             remote.Series.Should().NotBeNull();
             remote.Series.Id.Should().Be(seriesId);
             remote.Episodes.Should().ContainSingle().Which.Id.Should().Be(episodeKey);
+        }
+
+        // The entry search short-circuit must not claim a release that names the sibling entry exactly
+        [TestCase(9134, S1Title, 7525)]
+        [TestCase(7525, S2Title, 9134)]
+        [TestCase(9134, S2Title, 9134)]
+        [TestCase(7525, S1Title, 7525)]
+        public void should_not_let_entry_search_claim_a_release_naming_the_sibling(int searchedId, string releaseTitle, int expectedId)
+        {
+            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library.Single(s => s.Id == searchedId), Episodes = new List<Episode>() };
+            var info = Subject.ParseTitle("[SubsPlease] " + releaseTitle + " - 02 (1080p) [ABCD1234].mkv");
+
+            Subject.Map(info, 0, null, criteria).Series.Id.Should().Be(expectedId);
+        }
+
+        private void GivenEnglishDisplayTitles()
+        {
+            _library[0].Titles = [new AnimeTitle { Title = S1Title, Language = "x-jat" }, new AnimeTitle { Title = "Oreimo", Language = "en" }];
+            _library[0].Title = "Oreimo";
+            _library[0].CleanTitle = "oreimo";
+            _library[1].Titles = [new AnimeTitle { Title = S2Title, Language = "x-jat" }, new AnimeTitle { Title = "Oreimo 2", Language = "en" }];
+            _library[1].Title = "Oreimo 2";
+            _library[1].CleanTitle = "oreimo2";
         }
     }
 }

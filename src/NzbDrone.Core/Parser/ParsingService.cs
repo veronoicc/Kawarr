@@ -394,11 +394,31 @@ namespace NzbDrone.Core.Parser
             return null;
         }
 
+        // The release spells another entry of the same franchise exactly ("Title." for a search of "Title"): the entry search must not claim it.
+        private bool NamesSiblingEntry(Series searched, string rawTitle)
+        {
+            if (searched.FranchiseId <= 0 || rawTitle.IsNullOrWhiteSpace())
+            {
+                return false;
+            }
+
+            var matches = FindByCleanTitle(rawTitle);
+
+            if (matches == null || matches.Count < 2 || matches.Any(m => m.FranchiseId != searched.FranchiseId) || matches.All(m => m.Id != searched.Id))
+            {
+                return false;
+            }
+
+            var preferred = PreferRawTitleMatch(matches, rawTitle);
+
+            return preferred.Count == 1 && preferred[0].Id != searched.Id;
+        }
+
         private FindSeriesResult FindSeries(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, string imdbId, SearchCriteriaBase searchCriteria)
         {
             Series series;
 
-            if (searchCriteria != null)
+            if (searchCriteria != null && !NamesSiblingEntry(searchCriteria.Series, parsedEpisodeInfo.SeriesTitle))
             {
                 if (searchCriteria.Series.CleanOriginalTitle.IsNotNullOrWhiteSpace() &&
                     searchCriteria.Series.CleanOriginalTitle == parsedEpisodeInfo.SeriesTitle.CleanSeriesTitle())
@@ -571,20 +591,40 @@ namespace NzbDrone.Core.Parser
         }
 
         // Entries whose titles differ only in punctuation ("Title" and "Title.") share one cleaned title; when the parsed title spells
-        // exactly one of them (punctuation kept, case-insensitive, whitespace-normalized) that entry is the match.
+        // exactly one entry's raw alias (any title language, punctuation kept, case-insensitive, whitespace-normalized) that entry is the
+        // match. This keys on the aliases, not the display title, so it holds for every TitleLanguage and title override.
         private static List<Series> PreferRawTitleMatch(List<Series> matches, string rawTitle)
         {
-            if (matches.Count < 2 || rawTitle.IsNullOrWhiteSpace() || matches.Any(m => m.Title.IsNullOrWhiteSpace()) ||
-                matches.Select(m => m.Title.CleanSeriesTitle()).Distinct().Count() != 1)
+            if (matches == null || matches.Count < 2 || rawTitle.IsNullOrWhiteSpace())
             {
                 return matches;
             }
 
-            var normalized = System.Text.RegularExpressions.Regex.Replace(rawTitle.Trim(), @"\s+", " ");
-            var exact = matches.Where(m => m.Title.IsNotNullOrWhiteSpace() &&
-                                           string.Equals(System.Text.RegularExpressions.Regex.Replace(m.Title.Trim(), @"\s+", " "), normalized, StringComparison.OrdinalIgnoreCase)).ToList();
+            var key = rawTitle.CleanSeriesTitle();
+            var normalized = NormalizeRawTitle(rawTitle);
+            var aliases = matches.ToDictionary(m => m, m => RawAliases(m).Where(a => a.CleanSeriesTitle() == key).ToList());
+
+            // Only entries that all reach the title through the same cleaned alias are tied
+            if (key.IsNullOrWhiteSpace() || aliases.Values.Any(a => a.Count == 0))
+            {
+                return matches;
+            }
+
+            var exact = matches.Where(m => aliases[m].Any(a => string.Equals(NormalizeRawTitle(a), normalized, StringComparison.OrdinalIgnoreCase))).ToList();
 
             return exact.Count == 1 ? exact : matches;
+        }
+
+        private static string NormalizeRawTitle(string title)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(title.Trim(), @"\s+", " ");
+        }
+
+        private static IEnumerable<string> RawAliases(Series series)
+        {
+            return new[] { series.Title, series.OriginalTitle, series.TitleRomaji, series.TitleEnglish, series.TitleNative }
+                .Concat(series.Titles?.Select(t => t.Title) ?? Enumerable.Empty<string>())
+                .Where(t => t.IsNotNullOrWhiteSpace());
         }
 
         private Series SelectTitleMatch(List<Series> titleMatches, string rawTitle, List<Series> ambiguousSeries)

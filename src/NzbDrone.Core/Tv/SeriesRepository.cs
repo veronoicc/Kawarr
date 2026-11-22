@@ -18,6 +18,7 @@ namespace NzbDrone.Core.Tv
         Series FindByAniDbId(int aniDbId);
         List<Series> FindByFranchiseId(int franchiseId);
         Series FindByTvdbId(int tvdbId);
+        List<Series> FindAllByTvdbId(int tvdbId);
         List<Series> FindByImdbId(string imdbId);
         Series FindByPath(string path);
         List<Series> FindByIds(List<int> ids);
@@ -87,9 +88,15 @@ namespace NzbDrone.Core.Tv
             return Query(builder).ToList();
         }
 
+        // Several AniDB entries can share one TVDB id; the lowest id is the deterministic single answer.
         public Series FindByTvdbId(int tvdbId)
         {
-            return Query(s => s.TvdbId == tvdbId).SingleOrDefault();
+            return FindAllByTvdbId(tvdbId).FirstOrDefault();
+        }
+
+        public List<Series> FindAllByTvdbId(int tvdbId)
+        {
+            return Query(s => s.TvdbId == tvdbId).OrderBy(s => s.Id).ToList();
         }
 
         public List<Series> FindByImdbId(string imdbId)

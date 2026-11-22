@@ -56,6 +56,28 @@ public class SeriesResource : RestResource
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     [SwaggerIgnore]
     public bool? IsExcluded { get; set; }
+    public int AniDbId { get; set; }
+    public int FranchiseId { get; set; }
+    public AnimeFormat Format { get; set; }
+    public string? TitleRomaji { get; set; }
+    public string? TitleEnglish { get; set; }
+    public string? TitleNative { get; set; }
+    public string? MainTitleOverride { get; set; }
+    public AnimeSeason AnimeSeason { get; set; }
+    public int? SeasonYear { get; set; }
+    public DayOfWeek? BroadcastDay { get; set; }
+    public string? BroadcastTimeJst { get; set; }
+    public List<string>? Studios { get; set; }
+    public string? SourceMaterial { get; set; }
+    public bool IsAdult { get; set; }
+    public int AbsoluteOffset { get; set; }
+    public int? AbsoluteOffsetOverride { get; set; }
+    public int EpisodeCount { get; set; }
+    public AudioPreference AudioPreference { get; set; }
+    public bool SkipFiller { get; set; }
+    public bool SkipRecap { get; set; }
+    public string? AnimeScheduleRoute { get; set; }
+    public bool GroupStalled { get; set; }
 }
 
 public static class SeriesResourceMapper
@@ -67,7 +89,7 @@ public static class SeriesResourceMapper
             Id = model.Id,
             Title = model.Title,
             SortTitle = model.SortTitle,
-            AlternateTitles = model.Titles?.Select(t => new AlternateTitleResource { Title = t.Title, Language = t.Language }).ToList(),
+            AlternateTitles = model.Titles?.Select(t => new AlternateTitleResource { Title = t.Title, Language = t.Language, Type = t.Type }).ToList(),
             Status = model.Status,
             Overview = model.Overview,
             Images = model.Images?.Select(i => new MediaCover(i.CoverType, i.RemoteUrl) { Url = i.Url }).ToList(),
@@ -98,7 +120,29 @@ public static class SeriesResourceMapper
             Tags = model.Tags,
             Added = model.Added,
             AddOptions = model.AddOptions,
-            Ratings = model.Ratings
+            Ratings = model.Ratings,
+            AniDbId = model.AniDbId,
+            FranchiseId = model.FranchiseId,
+            Format = model.Format,
+            TitleRomaji = model.TitleRomaji,
+            TitleEnglish = model.TitleEnglish,
+            TitleNative = model.TitleNative,
+            MainTitleOverride = model.MainTitleOverride,
+            AnimeSeason = model.AnimeSeason,
+            SeasonYear = model.SeasonYear,
+            BroadcastDay = model.BroadcastDay,
+            BroadcastTimeJst = model.BroadcastTimeJst,
+            Studios = model.Studios,
+            SourceMaterial = model.SourceMaterial,
+            IsAdult = model.IsAdult,
+            AbsoluteOffset = model.AbsoluteOffset,
+            AbsoluteOffsetOverride = model.AbsoluteOffsetOverride,
+            EpisodeCount = model.EpisodeCount,
+            AudioPreference = model.AudioPreference,
+            SkipFiller = model.SkipFiller,
+            SkipRecap = model.SkipRecap,
+            AnimeScheduleRoute = model.AnimeScheduleRoute,
+            GroupStalled = model.GroupStalled
         };
     }
 
@@ -112,7 +156,7 @@ public static class SeriesResourceMapper
             Status = resource.Status,
             Overview = resource.Overview,
             Images = resource.Images,
-            Language = resource.Language,
+            Language = resource.Language ?? Language.English,
             Seasons = resource.Seasons?.ToModel() ?? [],
             Year = resource.Year,
             OriginalLanguage = resource.OriginalLanguage,
@@ -137,7 +181,13 @@ public static class SeriesResourceMapper
             Tags = resource.Tags,
             Added = resource.Added,
             AddOptions = resource.AddOptions,
-            Ratings = resource.Ratings
+            Ratings = resource.Ratings,
+            AniDbId = resource.AniDbId,
+            MainTitleOverride = resource.MainTitleOverride,
+            AbsoluteOffsetOverride = resource.AbsoluteOffsetOverride,
+            AudioPreference = resource.AudioPreference,
+            SkipFiller = resource.SkipFiller,
+            SkipRecap = resource.SkipRecap
         };
     }
 

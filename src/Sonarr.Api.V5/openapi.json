@@ -721,7 +721,7 @@
         }
       }
     },
-    "/feed/v5/calendar/sonarr.ics": {
+    "/feed/v5/calendar/kawarr.ics": {
       "get": {
         "tags": [
           "CalendarFeed"
@@ -1618,16 +1618,6 @@
               "items": {
                 "type": "integer",
                 "format": "int32"
-              }
-            }
-          },
-          {
-            "name": "seriesType",
-            "in": "query",
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/SeriesTypes"
               }
             }
           },
@@ -2837,6 +2827,101 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v5/franchise": {
+      "get": {
+        "tags": [
+          "Franchise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FranchiseResource"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v5/franchise/{id}": {
+      "get": {
+        "tags": [
+          "Franchise"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FranchiseResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Franchise"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FranchiseResource"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FranchiseResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           }
         }
       }
@@ -5326,16 +5411,6 @@
             }
           },
           {
-            "name": "seriesType",
-            "in": "query",
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/SeriesTypes"
-              }
-            }
-          },
-          {
             "name": "seriesTags",
             "in": "query",
             "schema": {
@@ -7338,14 +7413,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
           }
         ],
         "responses": {
@@ -7506,23 +7573,6 @@
           },
           {
             "name": "monitored",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "seriesTypes",
-            "in": "query",
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/SeriesTypes"
-              }
-            }
-          },
-          {
-            "name": "seriesTypesNot",
             "in": "query",
             "schema": {
               "type": "boolean"
@@ -7988,174 +8038,6 @@
           }
         }
       }
-    },
-    "/api/v5/update": {
-      "get": {
-        "tags": [
-          "Update"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UpdateResource"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v5/log/file/update": {
-      "get": {
-        "tags": [
-          "UpdateLogFile"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/LogFileResource"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v5/log/file/update/{filename}": {
-      "get": {
-        "tags": [
-          "UpdateLogFile"
-        ],
-        "parameters": [
-          {
-            "name": "filename",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "[-.a-zA-Z0-9]+?\\.txt",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "404": {
-            "description": "Not Found"
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v5/settings/update": {
-      "get": {
-        "tags": [
-          "UpdateSettings"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateSettingsResource"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v5/settings/update/{id}": {
-      "put": {
-        "tags": [
-          "UpdateSettings"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSettingsResource"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Accepted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateSettingsResource"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "UpdateSettings"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateSettingsResource"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
     }
   },
   "components": {
@@ -8177,6 +8059,9 @@
           },
           "searchForCutoffUnmetEpisodes": {
             "type": "boolean"
+          },
+          "addFranchise": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -8188,26 +8073,78 @@
             "type": "string",
             "nullable": true
           },
-          "seasonNumber": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "sceneSeasonNumber": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "sceneOrigin": {
+          "language": {
             "type": "string",
             "nullable": true
           },
-          "comment": {
-            "type": "string",
-            "nullable": true
+          "type": {
+            "$ref": "#/components/schemas/AnimeTitleType"
           }
         },
         "additionalProperties": false
+      },
+      "AniDbEpisodeType": {
+        "enum": [
+          "regular",
+          "special",
+          "credit",
+          "trailer",
+          "parody",
+          "other"
+        ],
+        "type": "string"
+      },
+      "AnimeFormat": {
+        "enum": [
+          "unknown",
+          "tvSeries",
+          "tvShort",
+          "ova",
+          "ona",
+          "movie",
+          "tvSpecial",
+          "musicVideo",
+          "other"
+        ],
+        "type": "string"
+      },
+      "AnimeRelationType": {
+        "enum": [
+          "unknown",
+          "sequel",
+          "prequel",
+          "sameSetting",
+          "alternativeSetting",
+          "alternativeVersion",
+          "sideStory",
+          "parentStory",
+          "summary",
+          "fullStory",
+          "character",
+          "other"
+        ],
+        "type": "string"
+      },
+      "AnimeSeason": {
+        "enum": [
+          "unknown",
+          "winter",
+          "spring",
+          "summer",
+          "fall"
+        ],
+        "type": "string"
+      },
+      "AnimeTitleType": {
+        "enum": [
+          "main",
+          "official",
+          "synonym",
+          "short",
+          "card",
+          "kana"
+        ],
+        "type": "string"
       },
       "ApiInfoResource": {
         "type": "object",
@@ -8231,6 +8168,15 @@
           "add",
           "remove",
           "replace"
+        ],
+        "type": "string"
+      },
+      "AudioPreference": {
+        "enum": [
+          "default",
+          "original",
+          "dub",
+          "dualAudio"
         ],
         "type": "string"
       },
@@ -8783,9 +8729,6 @@
           "onHealthRestored": {
             "type": "boolean"
           },
-          "onApplicationUpdate": {
-            "type": "boolean"
-          },
           "onManualInteractionRequired": {
             "type": "boolean"
           },
@@ -8820,9 +8763,6 @@
             "type": "boolean"
           },
           "supportsOnHealthRestored": {
-            "type": "boolean"
-          },
-          "supportsOnApplicationUpdate": {
             "type": "boolean"
           },
           "supportsOnManualInteractionRequired": {
@@ -8970,6 +8910,18 @@
         "enum": [
           "sqLite",
           "postgreSQL"
+        ],
+        "type": "string"
+      },
+      "DayOfWeek": {
+        "enum": [
+          "sunday",
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday"
         ],
         "type": "string"
       },
@@ -9274,7 +9226,8 @@
           "diskCustomFormatScoreIncrement",
           "diskUpgradesNotAllowed",
           "diskNotUpgrade",
-          "beforeAirDate"
+          "beforeAirDate",
+          "multipleSeries"
         ],
         "type": "string"
       },
@@ -9409,10 +9362,6 @@
             "type": "integer",
             "format": "int32"
           },
-          "tvdbId": {
-            "type": "integer",
-            "format": "int32"
-          },
           "episodeFileId": {
             "type": "integer",
             "format": "int32"
@@ -9469,23 +9418,89 @@
             "format": "int32",
             "nullable": true
           },
-          "sceneAbsoluteEpisodeNumber": {
+          "aniDbEpisodeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "episodeType": {
+            "$ref": "#/components/schemas/AniDbEpisodeType"
+          },
+          "aniDbEpisodeNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "fractionalNumber": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tvdbSeasonNumber": {
             "type": "integer",
             "format": "int32",
             "nullable": true
           },
-          "sceneEpisodeNumber": {
+          "tvdbEpisodeNumber": {
             "type": "integer",
             "format": "int32",
             "nullable": true
           },
-          "sceneSeasonNumber": {
+          "tmdbSeasonNumber": {
             "type": "integer",
             "format": "int32",
             "nullable": true
           },
-          "unverifiedSceneNumbering": {
+          "tmdbEpisodeNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "titleRomaji": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleEnglish": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleNative": {
+            "type": "string",
+            "nullable": true
+          },
+          "isFiller": {
             "type": "boolean"
+          },
+          "isRecap": {
+            "type": "boolean"
+          },
+          "streamAirDateUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dubAirDateUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "delayedUntilUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "airedAfterSeasonNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "airedBeforeSeasonNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "airedBeforeEpisodeNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           },
           "endTime": {
             "type": "string",
@@ -9747,6 +9762,136 @@
         },
         "additionalProperties": false
       },
+      "FranchiseEntryResource": {
+        "type": "object",
+        "properties": {
+          "seriesId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "aniDbId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "$ref": "#/components/schemas/AnimeFormat"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SeriesStatusType"
+          },
+          "firstAired": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "episodeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monitored": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FranchiseRelationResource": {
+        "type": "object",
+        "properties": {
+          "aniDbId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relatedAniDbId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relationType": {
+            "$ref": "#/components/schemas/AnimeRelationType"
+          },
+          "rawType": {
+            "type": "string",
+            "nullable": true
+          },
+          "inLibrary": {
+            "type": "boolean"
+          },
+          "seriesId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "relatedTitle": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FranchiseResource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "rootAniDbId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monitorNewEntries": {
+            "$ref": "#/components/schemas/MonitorNewEntriesType"
+          },
+          "qualityProfileId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rootFolderPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "defaultWatchOrderId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "nullable": true
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FranchiseEntryResource"
+            },
+            "nullable": true
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FranchiseRelationResource"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "GeneralSettingsResource": {
         "type": "object",
         "properties": {
@@ -9781,9 +9926,6 @@
           "allowedHosts": {
             "type": "string",
             "nullable": true
-          },
-          "analyticsEnabled": {
-            "type": "boolean"
           },
           "username": {
             "type": "string",
@@ -9865,16 +10007,6 @@
             "type": "string",
             "nullable": true
           },
-          "updateAutomatically": {
-            "type": "boolean"
-          },
-          "updateMechanism": {
-            "$ref": "#/components/schemas/UpdateMechanism"
-          },
-          "updateScriptPath": {
-            "type": "string",
-            "nullable": true
-          },
           "proxyEnabled": {
             "type": "boolean"
           },
@@ -9925,6 +10057,10 @@
       "HealthCheckReason": {
         "enum": [
           "allowedHostsNotConfigured",
+          "aniDbBanned",
+          "aniDbClientRejected",
+          "aniDbTitlesOutdated",
+          "animeMappingsOutdated",
           "appDataLocation",
           "downloadClientCheckNoneAvailable",
           "downloadClientCheckUnableToCommunicate",
@@ -9984,12 +10120,7 @@
           "rootFolderEmpty",
           "rootFolderMissing",
           "rootFolderMultipleMissing",
-          "serverNotification",
-          "systemTime",
-          "updateAvailable",
-          "updateStartupNotWritable",
-          "updateStartupTranslocation",
-          "updateUiNotWritable"
+          "systemTime"
         ],
         "type": "string"
       },
@@ -10331,9 +10462,6 @@
             "type": "integer",
             "format": "int32"
           },
-          "seriesType": {
-            "$ref": "#/components/schemas/SeriesTypes"
-          },
           "language": {
             "$ref": "#/components/schemas/Language"
           },
@@ -10419,12 +10547,12 @@
           "unpacking",
           "existingFileHasMoreEpisodes",
           "splitEpisode",
-          "unverifiedSceneMapping",
           "notQualityUpgrade",
           "notRevisionUpgrade",
           "notCustomFormatUpgrade",
           "notCustomFormatUpgradeAfterRename",
-          "multiSeason"
+          "multiSeason",
+          "multipleSeries"
         ],
         "type": "string"
       },
@@ -10479,11 +10607,6 @@
             "nullable": true
           },
           "priority": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "seasonSearchMaximumSingleEpisodeAge": {
             "type": "integer",
             "format": "int32",
             "nullable": true
@@ -10582,10 +10705,6 @@
             "$ref": "#/components/schemas/DownloadProtocol"
           },
           "priority": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "seasonSearchMaximumSingleEpisodeAge": {
             "type": "integer",
             "format": "int32"
           },
@@ -11299,6 +11418,15 @@
         ],
         "type": "string"
       },
+      "MonitorNewEntriesType": {
+        "enum": [
+          "none",
+          "newCoursOnly",
+          "mainStory",
+          "everything"
+        ],
+        "type": "string"
+      },
       "MonitorTypes": {
         "enum": [
           "unknown",
@@ -11330,18 +11458,6 @@
       "NamingExampleResource": {
         "type": "object",
         "properties": {
-          "singleEpisodeExample": {
-            "type": "string",
-            "nullable": true
-          },
-          "multiEpisodeExample": {
-            "type": "string",
-            "nullable": true
-          },
-          "dailyEpisodeExample": {
-            "type": "string",
-            "nullable": true
-          },
           "animeEpisodeExample": {
             "type": "string",
             "nullable": true
@@ -12451,10 +12567,6 @@
             "type": "integer",
             "format": "int32"
           },
-          "tvRageId": {
-            "type": "integer",
-            "format": "int32"
-          },
           "imdbId": {
             "type": "string",
             "nullable": true
@@ -12599,10 +12711,6 @@
             "nullable": true
           },
           "tvdbId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "tvRageId": {
             "type": "integer",
             "format": "int32"
           },
@@ -12753,9 +12861,6 @@
           "customFormatScore": {
             "type": "integer",
             "format": "int32"
-          },
-          "sceneMapping": {
-            "$ref": "#/components/schemas/AlternateTitleResource"
           }
         },
         "additionalProperties": false
@@ -13055,32 +13160,6 @@
         },
         "additionalProperties": false
       },
-      "SeasonTypeResource": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "nullable": true
-          },
-          "type": {
-            "type": "string",
-            "nullable": true
-          },
-          "seasonNumbers": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            },
-            "nullable": true
-          },
-          "episodeCount": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
       "SelectOption": {
         "type": "object",
         "properties": {
@@ -13128,9 +13207,6 @@
           },
           "language": {
             "$ref": "#/components/schemas/Language"
-          },
-          "seriesType": {
-            "$ref": "#/components/schemas/SeriesTypes"
           },
           "seasonFolder": {
             "type": "boolean",
@@ -13227,14 +13303,6 @@
             "format": "date-time",
             "nullable": true
           },
-          "network": {
-            "type": "string",
-            "nullable": true
-          },
-          "airTime": {
-            "type": "string",
-            "nullable": true
-          },
           "images": {
             "type": "array",
             "items": {
@@ -13252,21 +13320,10 @@
             "type": "string",
             "nullable": true
           },
-          "seasonType": {
-            "type": "string",
-            "nullable": true
-          },
           "seasons": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeasonResource"
-            },
-            "nullable": true
-          },
-          "seasonTypes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SeasonTypeResource"
             },
             "nullable": true
           },
@@ -13302,22 +13359,11 @@
           "monitorNewItems": {
             "$ref": "#/components/schemas/NewItemMonitorTypes"
           },
-          "useSceneNumbering": {
-            "type": "boolean"
-          },
           "runtime": {
             "type": "integer",
             "format": "int32"
           },
           "tvdbId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "tvRageId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "tvMazeId": {
             "type": "integer",
             "format": "int32"
           },
@@ -13352,9 +13398,6 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
-          },
-          "seriesType": {
-            "$ref": "#/components/schemas/SeriesTypes"
           },
           "originalTitle": {
             "type": "string",
@@ -13391,19 +13434,11 @@
             },
             "nullable": true
           },
-          "certification": {
-            "type": "string",
-            "nullable": true
-          },
           "genres": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "nullable": true
-          },
-          "originalCountry": {
-            "type": "string",
             "nullable": true
           },
           "tags": {
@@ -13431,6 +13466,91 @@
           "episodesChanged": {
             "type": "boolean",
             "nullable": true
+          },
+          "aniDbId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "franchiseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "format": {
+            "$ref": "#/components/schemas/AnimeFormat"
+          },
+          "titleRomaji": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleEnglish": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleNative": {
+            "type": "string",
+            "nullable": true
+          },
+          "mainTitleOverride": {
+            "type": "string",
+            "nullable": true
+          },
+          "animeSeason": {
+            "$ref": "#/components/schemas/AnimeSeason"
+          },
+          "seasonYear": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "broadcastDay": {
+            "$ref": "#/components/schemas/DayOfWeek"
+          },
+          "broadcastTimeJst": {
+            "type": "string",
+            "nullable": true
+          },
+          "studios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "sourceMaterial": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAdult": {
+            "type": "boolean"
+          },
+          "absoluteOffset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "absoluteOffsetOverride": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "episodeCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "audioPreference": {
+            "$ref": "#/components/schemas/AudioPreference"
+          },
+          "skipFiller": {
+            "type": "boolean"
+          },
+          "skipRecap": {
+            "type": "boolean"
+          },
+          "animeScheduleRoute": {
+            "type": "string",
+            "nullable": true
+          },
+          "groupStalled": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -13548,14 +13668,6 @@
         },
         "additionalProperties": false
       },
-      "SeriesTypes": {
-        "enum": [
-          "standard",
-          "daily",
-          "anime"
-        ],
-        "type": "string"
-      },
       "Severity": {
         "enum": [
           "error",
@@ -13617,18 +13729,6 @@
             "format": "int32"
           },
           "deletedSeriesCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "standardSeriesCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "dailySeriesCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "animeSeriesCount": {
             "type": "integer",
             "format": "int32"
           },
@@ -13702,7 +13802,6 @@
           "osName",
           "osVersion",
           "packageAuthor",
-          "packageUpdateMechanismMessage",
           "packageVersion",
           "runtimeName",
           "runtimeVersion",
@@ -13806,13 +13905,6 @@
             "nullable": true
           },
           "packageAuthor": {
-            "type": "string",
-            "nullable": true
-          },
-          "packageUpdateMechanism": {
-            "$ref": "#/components/schemas/UpdateMechanism"
-          },
-          "packageUpdateMechanismMessage": {
             "type": "string",
             "nullable": true
           },
@@ -14127,119 +14219,6 @@
         },
         "additionalProperties": false
       },
-      "UpdateChanges": {
-        "type": "object",
-        "properties": {
-          "new": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "nullable": true
-          },
-          "fixed": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "UpdateMechanism": {
-        "enum": [
-          "builtIn",
-          "script",
-          "external",
-          "apt",
-          "docker"
-        ],
-        "type": "string"
-      },
-      "UpdateResource": {
-        "required": [
-          "branch",
-          "changes",
-          "fileName",
-          "hash",
-          "url",
-          "version"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "version": {
-            "type": "string",
-            "nullable": true
-          },
-          "branch": {
-            "type": "string",
-            "nullable": true
-          },
-          "releaseDate": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "fileName": {
-            "type": "string",
-            "nullable": true
-          },
-          "url": {
-            "type": "string",
-            "nullable": true
-          },
-          "installed": {
-            "type": "boolean"
-          },
-          "installedOn": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "installable": {
-            "type": "boolean"
-          },
-          "latest": {
-            "type": "boolean"
-          },
-          "changes": {
-            "$ref": "#/components/schemas/UpdateChanges"
-          },
-          "hash": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "UpdateSettingsResource": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "branch": {
-            "type": "string",
-            "nullable": true
-          },
-          "updateAutomatically": {
-            "type": "boolean"
-          },
-          "updateMechanism": {
-            "$ref": "#/components/schemas/UpdateMechanism"
-          },
-          "updateScriptPath": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "ValidationFailure": {
         "type": "object",
         "properties": {
@@ -14358,6 +14337,9 @@
     },
     {
       "name": "FileSystem"
+    },
+    {
+      "name": "Franchise"
     },
     {
       "name": "GeneralSettings"
@@ -14499,15 +14481,6 @@
     },
     {
       "name": "UiSettings"
-    },
-    {
-      "name": "Update"
-    },
-    {
-      "name": "UpdateLogFile"
-    },
-    {
-      "name": "UpdateSettings"
     }
   ]
 }

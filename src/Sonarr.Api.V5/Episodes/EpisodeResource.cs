@@ -25,6 +25,25 @@ namespace Sonarr.Api.V5.Episodes
         public bool HasFile { get; set; }
         public bool Monitored { get; set; }
         public int? AbsoluteEpisodeNumber { get; set; }
+        public int AniDbEpisodeId { get; set; }
+        public AniDbEpisodeType EpisodeType { get; set; }
+        public string? AniDbEpisodeNumber { get; set; }
+        public decimal? FractionalNumber { get; set; }
+        public int? TvdbSeasonNumber { get; set; }
+        public int? TvdbEpisodeNumber { get; set; }
+        public int? TmdbSeasonNumber { get; set; }
+        public int? TmdbEpisodeNumber { get; set; }
+        public string? TitleRomaji { get; set; }
+        public string? TitleEnglish { get; set; }
+        public string? TitleNative { get; set; }
+        public bool IsFiller { get; set; }
+        public bool IsRecap { get; set; }
+        public DateTime? StreamAirDateUtc { get; set; }
+        public DateTime? DubAirDateUtc { get; set; }
+        public DateTime? DelayedUntilUtc { get; set; }
+        public int? AiredAfterSeasonNumber { get; set; }
+        public int? AiredBeforeSeasonNumber { get; set; }
+        public int? AiredBeforeEpisodeNumber { get; set; }
         public DateTime? EndTime { get; set; }
         public DateTime? GrabDate { get; set; }
         public SeriesResource? Series { get; set; }
@@ -61,6 +80,25 @@ namespace Sonarr.Api.V5.Episodes
                 HasFile = model.HasFile,
                 Monitored = model.Monitored,
                 AbsoluteEpisodeNumber = model.AbsoluteEpisodeNumber,
+                AniDbEpisodeId = model.AniDbEpisodeId,
+                EpisodeType = model.EpisodeType,
+                AniDbEpisodeNumber = model.AniDbEpisodeNumber,
+                FractionalNumber = model.FractionalNumber,
+                TvdbSeasonNumber = model.TvdbSeasonNumber,
+                TvdbEpisodeNumber = model.TvdbEpisodeNumber,
+                TmdbSeasonNumber = model.TmdbSeasonNumber,
+                TmdbEpisodeNumber = model.TmdbEpisodeNumber,
+                TitleRomaji = model.TitleRomaji,
+                TitleEnglish = model.TitleEnglish,
+                TitleNative = model.TitleNative,
+                IsFiller = model.IsFiller,
+                IsRecap = model.IsRecap,
+                StreamAirDateUtc = model.StreamAirDateUtc,
+                DubAirDateUtc = model.DubAirDateUtc,
+                DelayedUntilUtc = model.DelayedUntilUtc,
+                AiredAfterSeasonNumber = model.AiredAfterSeasonNumber,
+                AiredBeforeSeasonNumber = model.AiredBeforeSeasonNumber,
+                AiredBeforeEpisodeNumber = model.AiredBeforeEpisodeNumber,
 
                 // Series = model.Series.MapToResource(),
             };

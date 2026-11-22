@@ -10,6 +10,7 @@ using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.SeriesStats;
 using NzbDrone.Core.Tv;
@@ -41,6 +42,7 @@ namespace Sonarr.Api.V3.Series
         private readonly ISeriesStatisticsService _seriesStatisticsService;
         private readonly IMapCoversToLocal _coverMapper;
         private readonly IRootFolderService _rootFolderService;
+        private readonly IAnimeMappingService _mappingService;
 
         public SeriesController(IBroadcastSignalRMessage signalRBroadcaster,
                             ISeriesService seriesService,
@@ -49,6 +51,7 @@ namespace Sonarr.Api.V3.Series
                             ISeriesStatisticsService seriesStatisticsService,
                             IMapCoversToLocal coverMapper,
                             IRootFolderService rootFolderService,
+                            IAnimeMappingService mappingService,
                             RootFolderValidator rootFolderValidator,
                             MappedNetworkDriveValidator mappedNetworkDriveValidator,
                             SeriesPathValidator seriesPathValidator,
@@ -66,6 +69,7 @@ namespace Sonarr.Api.V3.Series
 
             _coverMapper = coverMapper;
             _rootFolderService = rootFolderService;
+            _mappingService = mappingService;
 
             SharedValidator.RuleFor(s => s.Path).Cascade(CascadeMode.Stop)
                 .IsValidPath()
@@ -95,7 +99,7 @@ namespace Sonarr.Api.V3.Series
                 .ValidId()
                 .SetValidator(qualityProfileExistsValidator);
 
-            PostValidator.RuleFor(s => s.Title).NotEmpty();
+            PostValidator.RuleFor(s => s).Must(s => s.AniDbId > 0 || s.TvdbId > 0).WithMessage("An AniDB id or a TVDB id is required");
         }
 
         [HttpGet]
@@ -108,7 +112,7 @@ namespace Sonarr.Api.V3.Series
 
             if (tvdbId.HasValue)
             {
-                seriesResources.AddIfNotNull(_seriesService.FindByTvdbId(tvdbId.Value).ToResource(includeSeasonImages));
+                seriesResources.AddRange(_seriesService.FindAllByTvdbId(tvdbId.Value).Select(s => s.ToResource(includeSeasonImages)));
             }
             else
             {
@@ -173,7 +177,14 @@ namespace Sonarr.Api.V3.Series
         [Produces("application/json")]
         public ActionResult<SeriesResource> AddSeries([FromBody] SeriesResource seriesResource)
         {
-            var series = _addSeriesService.AddSeries(seriesResource.ToModel());
+            var model = seriesResource.ToModel();
+
+            if (model.AniDbId <= 0)
+            {
+                model.AniDbId = ResolveAniDbId(seriesResource.TvdbId);
+            }
+
+            var series = _addSeriesService.AddSeries(model);
 
             return Created(series.Id);
         }
@@ -188,8 +199,20 @@ namespace Sonarr.Api.V3.Series
             var destinationPath = seriesResource.Path;
             var language = series.Language;
 
+            // v3 clients do not know the Kawarr-only user settings; keep them instead of resetting them.
+            var mainTitleOverride = series.MainTitleOverride;
+            var absoluteOffsetOverride = series.AbsoluteOffsetOverride;
+            var audioPreference = series.AudioPreference;
+            var skipFiller = series.SkipFiller;
+            var skipRecap = series.SkipRecap;
+
             var model = seriesResource.ToModel(series);
             model.Language = seriesResource.Language ?? language;
+            model.MainTitleOverride = mainTitleOverride;
+            model.AbsoluteOffsetOverride = absoluteOffsetOverride;
+            model.AudioPreference = audioPreference;
+            model.SkipFiller = skipFiller;
+            model.SkipRecap = skipRecap;
 
             _seriesService.UpdateSeries(model, sourcePath, destinationPath, moveFiles);
 
@@ -286,6 +309,22 @@ namespace Sonarr.Api.V3.Series
         private void LinkRootFolderPath(SeriesResource resource)
         {
             resource.RootFolderPath = _rootFolderService.GetBestRootFolderPath(resource.Path);
+        }
+
+        // §10.3: the entry whose Anime-Lists default TVDB season is 1 or "a" (absolute) wins, else any entry with that TVDB id; lowest AniDB id breaks ties.
+        [NonAction]
+        public int ResolveAniDbId(int tvdbId)
+        {
+            var candidates = _mappingService.FindByTvdbId(tvdbId).OrderBy(m => m.AniDbId).ToList();
+
+            var main = candidates.FirstOrDefault(m => m.AnimeListsMapping?.DefaultTvdbSeason is "1" or "a") ?? candidates.FirstOrDefault();
+
+            if (main == null)
+            {
+                throw new BadRequestException($"No AniDB entry maps to TVDB id {tvdbId}");
+            }
+
+            return main.AniDbId;
         }
 
         [NonAction]

@@ -31,6 +31,10 @@ namespace Sonarr.Api.V3.Series
         public string Network { get; set; }
         public string AirTime { get; set; }
         public string SeriesType => "anime";
+        public string SeasonType => "official";
+        public List<SeasonTypeResource> SeasonTypes => new List<SeasonTypeResource>();
+        public bool UseSceneNumbering => false;
+        public string Certification => null;
         public List<MediaCover> Images { get; set; }
         public Language Language { get; set; }
         public Language OriginalLanguage { get; set; }
@@ -53,6 +57,11 @@ namespace Sonarr.Api.V3.Series
         public int TvdbId { get; set; }
         public int TvRageId => 0;
         public int TvMazeId => 0;
+
+        // Kawarr
+        public int AniDbId { get; set; }
+        public int FranchiseId { get; set; }
+        public AnimeFormat Format { get; set; }
         public int TmdbId { get; set; }
         public DateTime? FirstAired { get; set; }
         public DateTime? LastAired { get; set; }
@@ -90,6 +99,9 @@ namespace Sonarr.Api.V3.Series
             return new SeriesResource
                    {
                        Id = model.Id,
+                       AniDbId = model.AniDbId,
+                       FranchiseId = model.FranchiseId,
+                       Format = model.Format,
 
                        Title = model.Title,
 
@@ -157,6 +169,7 @@ namespace Sonarr.Api.V3.Series
             return new NzbDrone.Core.Tv.Series
                    {
                        Id = resource.Id,
+                       AniDbId = resource.AniDbId,
 
                        Title = resource.Title,
 

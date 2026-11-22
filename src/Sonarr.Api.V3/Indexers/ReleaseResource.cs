@@ -49,6 +49,7 @@ namespace Sonarr.Api.V3.Indexers
         public bool Rejected { get; set; }
         public int TvdbId { get; set; }
         public int TvRageId => 0;
+        public Sonarr.Api.V3.Series.AlternateTitleResource SceneMapping => null;
         public string ImdbId { get; set; }
         public IEnumerable<string> Rejections { get; set; }
         public DateTime PublishDate { get; set; }

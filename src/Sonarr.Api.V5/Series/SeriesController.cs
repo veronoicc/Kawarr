@@ -98,11 +98,11 @@ public class SeriesController : RestControllerWithSignalR<SeriesResource, NzbDro
             .SetValidator(qualityProfileExistsValidator);
 
         SharedValidator.RuleFor(s => s.Language).Cascade(CascadeMode.Stop)
-            .NotNull()
             .Must(l => IsoLanguages.Get(l!) != null)
-            .WithMessage("Invalid Language value");
+            .WithMessage("Invalid Language value")
+            .When(s => s.Language != null);
 
-        PostValidator.RuleFor(s => s.Title).NotEmpty();
+        PostValidator.RuleFor(s => s.AniDbId).GreaterThan(0);
     }
 
     [HttpGet]
@@ -115,7 +115,7 @@ public class SeriesController : RestControllerWithSignalR<SeriesResource, NzbDro
 
         if (tvdbId.HasValue)
         {
-            seriesResources.AddIfNotNull(_seriesService.FindByTvdbId(tvdbId.Value)?.ToResource(includeSeasonImages));
+            seriesResources.AddRange(_seriesService.FindAllByTvdbId(tvdbId.Value).Select(s => s.ToResource(includeSeasonImages)));
         }
         else
         {

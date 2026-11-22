@@ -31,6 +31,10 @@ namespace Sonarr.Api.V3.Episodes
         public int? SceneAbsoluteEpisodeNumber => null;
         public int? SceneEpisodeNumber => null;
         public int? SceneSeasonNumber => null;
+        public bool UnverifiedSceneNumbering => false;
+
+        // Kawarr has no per-episode TVDB id (only TVDB season/episode numbers); kept for v3 consumers.
+        public int TvdbId => 0;
         public SeriesResource Series { get; set; }
         public List<MediaCover> Images { get; set; }
 

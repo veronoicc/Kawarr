@@ -7,6 +7,7 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Kawarr.Defaults;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.Kawarr.Defaults
 {
@@ -72,10 +73,53 @@ namespace NzbDrone.Core.Test.Kawarr.Defaults
             foreach (var profile in profiles)
             {
                 profile.FormatItems.Should().HaveCount(_formats.Count);
-                profile.FormatItems.Single(i => i.Format.Name == "Anime BD Tier 01").Score.Should().Be(1400);
                 profile.UpgradeAllowed.Should().BeTrue();
                 profile.CutoffFormatScore.Should().Be(10000);
+                profile.MinUpgradeFormatScore.Should().Be(1);
+
+                // default score set
+                Score(profile, "Anime BD Tier 01").Should().Be(1400);
+                Score(profile, "Season Pack").Should().Be(10);
+                Score(profile, "Remaster").Should().Be(25);
+
+                // the profile's anime-sonarr set wins over default
+                Score(profile, "Remux Tier 01").Should().Be(975);
+                Score(profile, "Repack/Proper").Should().Be(1);
+                Score(profile, "Repack3").Should().Be(3);
+                Score(profile, "AV1").Should().Be(-10000);
             }
+        }
+
+        [Test]
+        public void should_read_upgrade_settings_from_the_trash_profile()
+        {
+            Subject.SeedIfEmpty();
+
+            var remux = Subject.CreateProfiles().Last();
+
+            remux.UpgradeAllowed.Should().BeTrue();
+            remux.MinUpgradeFormatScore.Should().Be(1);
+        }
+
+        [Test]
+        public void should_skip_unsupported_specifications_with_a_warning()
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(@"{
+                ""name"": ""Mixed"", ""includeCustomFormatWhenRenaming"": false,
+                ""specifications"": [
+                    { ""name"": ""a"", ""implementation"": ""ReleaseTitleSpecification"", ""negate"": false, ""required"": true, ""fields"": { ""value"": ""x"" } },
+                    { ""name"": ""b"", ""implementation"": ""BogusSpecification"", ""negate"": false, ""required"": false, ""fields"": { ""value"": 1 } }
+                ] }");
+
+            var format = Subject.ToCustomFormat(json.RootElement);
+
+            format.Specifications.Should().ContainSingle().Which.Name.Should().Be("a");
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        private static int Score(Core.Profiles.Qualities.QualityProfile profile, string name)
+        {
+            return profile.FormatItems.Single(i => i.Format.Name == name).Score;
         }
 
         [Test]

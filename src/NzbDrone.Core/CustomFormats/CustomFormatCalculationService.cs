@@ -81,7 +81,7 @@ namespace NzbDrone.Core.CustomFormats
                 Languages = blocklist.Languages,
                 IndexerFlags = blocklist.IndexerFlags,
                 ReleaseType = blocklist.ReleaseType,
-                Attributes = episodeInfo.Attributes
+                Attributes = parsed?.Attributes ?? episodeInfo.Attributes
             };
 
             return ParseCustomFormat(input);
@@ -113,7 +113,7 @@ namespace NzbDrone.Core.CustomFormats
                 Languages = history.Languages,
                 IndexerFlags = indexerFlags,
                 ReleaseType = releaseType,
-                Attributes = episodeInfo.Attributes | storedAttributes
+                Attributes = (parsed?.Attributes ?? episodeInfo.Attributes) | storedAttributes
             };
 
             return ParseCustomFormat(input);

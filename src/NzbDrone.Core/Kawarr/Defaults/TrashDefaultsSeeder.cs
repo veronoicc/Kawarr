@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -67,7 +66,7 @@ namespace NzbDrone.Core.Kawarr.Defaults
 
             foreach (var json in ReadResources(".Trash.cf."))
             {
-                var format = ToCustomFormat(json.RootElement);
+                var format = ToCustomFormat(json);
 
                 if (format.Specifications.Count == 0)
                 {
@@ -82,8 +81,8 @@ namespace NzbDrone.Core.Kawarr.Defaults
         public List<QualityProfile> CreateProfiles()
         {
             var formats = _formatService.All();
-            var remux = ReadResources(".anime-remux-1080p.json").Single().RootElement;
-            var scores = ReadScores(remux, formats);
+            var remux = ReadResources(".anime-remux-1080p.json").Single();
+            var scores = ReadScores(remux, ReadResources(".Trash.cf."));
 
             return new List<QualityProfile>
             {
@@ -122,7 +121,7 @@ namespace NzbDrone.Core.Kawarr.Defaults
                 .Append(mergedItem)
                 .ToList();
 
-            return NewProfile(MergedProfileName, items, mergedItem.Id, 0, 10000, formats, scores);
+            return NewProfile(MergedProfileName, true, items, mergedItem.Id, 0, 10000, 1, formats, scores);
         }
 
         private QualityProfile CreateRemuxProfile(JsonElement json, List<CustomFormat> formats, Dictionary<string, int> scores)
@@ -172,29 +171,34 @@ namespace NzbDrone.Core.Kawarr.Defaults
             items.InsertRange(0, missing);
 
             var cutoffName = json.GetProperty("cutoff").GetString();
-            var cutoff = items.FirstOrDefault(i => i.Name == cutoffName) ?? items.First(i => i.Allowed);
+            var cutoffQuality = FindQuality(cutoffName);
+            var cutoff = items.FirstOrDefault(i => i.Name == cutoffName) ??
+                         items.FirstOrDefault(i => i.Quality != null && i.Quality == cutoffQuality) ??
+                         throw new InvalidOperationException($"TRaSH profile cutoff '{cutoffName}' matches no quality or group");
 
             return NewProfile(
                 RemuxProfileName,
+                json.GetProperty("upgradeAllowed").GetBoolean(),
                 items,
                 cutoff.Quality?.Id ?? cutoff.Id,
                 json.GetProperty("minFormatScore").GetInt32(),
                 json.GetProperty("cutoffFormatScore").GetInt32(),
+                json.GetProperty("minUpgradeFormatScore").GetInt32(),
                 formats,
                 scores);
         }
 
-        private static QualityProfile NewProfile(string name, List<QualityProfileQualityItem> items, int cutoff, int minFormatScore, int cutoffFormatScore, List<CustomFormat> formats, Dictionary<string, int> scores)
+        private static QualityProfile NewProfile(string name, bool upgradeAllowed, List<QualityProfileQualityItem> items, int cutoff, int minFormatScore, int cutoffFormatScore, int minUpgradeFormatScore, List<CustomFormat> formats, Dictionary<string, int> scores)
         {
             return new QualityProfile
             {
                 Name = name,
-                UpgradeAllowed = true,
+                UpgradeAllowed = upgradeAllowed,
                 Cutoff = cutoff,
                 Items = items,
                 MinFormatScore = minFormatScore,
                 CutoffFormatScore = cutoffFormatScore,
-                MinUpgradeFormatScore = 1,
+                MinUpgradeFormatScore = minUpgradeFormatScore,
                 FormatItems = formats.Select(f => new ProfileFormatItem
                 {
                     Format = f,
@@ -203,31 +207,29 @@ namespace NzbDrone.Core.Kawarr.Defaults
             };
         }
 
-        // Scores of the formats the TRaSH profile uses (trash_scores.default); the profile lists them by trash_id
-        private Dictionary<string, int> ReadScores(JsonElement profile, List<CustomFormat> formats)
+        // Score of each bundled format in the TRaSH profile's score set, falling back to the default set
+        private static Dictionary<string, int> ReadScores(JsonElement profile, List<JsonElement> formatJson)
         {
-            var wanted = profile.GetProperty("formatItems").EnumerateObject().Select(p => p.Value.GetString()).ToHashSet();
-            var present = formats.Select(f => f.Name).ToHashSet();
+            var set = profile.TryGetProperty("trash_score_set", out var setElement) ? setElement.GetString() : null;
             var scores = new Dictionary<string, int>();
 
-            foreach (var json in ReadResources(".Trash.cf."))
+            foreach (var element in formatJson)
             {
-                var element = json.RootElement;
-                var name = element.GetProperty("name").GetString();
-
-                if (wanted.Contains(element.GetProperty("trash_id").GetString()) &&
-                    present.Contains(name) &&
-                    element.TryGetProperty("trash_scores", out var trashScores) &&
-                    trashScores.TryGetProperty("default", out var score))
+                if (!element.TryGetProperty("trash_scores", out var trashScores))
                 {
-                    scores[name] = score.GetInt32();
+                    continue;
+                }
+
+                if ((set != null && trashScores.TryGetProperty(set, out var score)) || trashScores.TryGetProperty("default", out score))
+                {
+                    scores[element.GetProperty("name").GetString()] = score.GetInt32();
                 }
             }
 
             return scores;
         }
 
-        private CustomFormat ToCustomFormat(JsonElement json)
+        public CustomFormat ToCustomFormat(JsonElement json)
         {
             var format = new CustomFormat
             {
@@ -290,7 +292,8 @@ namespace NzbDrone.Core.Kawarr.Defaults
             };
         }
 
-        private static List<JsonDocument> ReadResources(string nameFragment)
+        // Documents are disposed right away; the cloned root elements stay valid on their own
+        private static List<JsonElement> ReadResources(string nameFragment)
         {
             var assembly = typeof(TrashDefaultsSeeder).Assembly;
 
@@ -300,9 +303,9 @@ namespace NzbDrone.Core.Kawarr.Defaults
                 .Select(n =>
                 {
                     using var stream = assembly.GetManifestResourceStream(n);
-                    using var reader = new StreamReader(stream);
+                    using var document = JsonDocument.Parse(stream);
 
-                    return JsonDocument.Parse(reader.ReadToEnd());
+                    return document.RootElement.Clone();
                 })
                 .ToList();
         }

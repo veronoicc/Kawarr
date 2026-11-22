@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Annotations;
 
 namespace NzbDrone.Core.Parser
 {
@@ -10,26 +11,47 @@ namespace NzbDrone.Core.Parser
     public enum ReleaseAttribute : long
     {
         None = 0,
+        [FieldOption(label: "ReleaseAttributeDualAudio")]
         DualAudio = 1L << 0,
+        [FieldOption(label: "ReleaseAttributeMultiAudio")]
         MultiAudio = 1L << 1,
+        [FieldOption(label: "ReleaseAttributeDubOnly")]
         DubOnly = 1L << 2,
+        [FieldOption(label: "ReleaseAttributeJapaneseAudio")]
         JapaneseAudio = 1L << 3,
+        [FieldOption(label: "ReleaseAttributeEnglishAudio")]
         EnglishAudio = 1L << 4,
+        [FieldOption(label: "ReleaseAttributeSoftsubs")]
         Softsubs = 1L << 5,
+        [FieldOption(label: "ReleaseAttributeHardsubs")]
         Hardsubs = 1L << 6,
+        [FieldOption(label: "ReleaseAttributeAssSubs")]
         AssSubs = 1L << 7,
+        [FieldOption(label: "ReleaseAttributeSrtSubs")]
         SrtSubs = 1L << 8,
+        [FieldOption(label: "ReleaseAttributeMultiSubs")]
         MultiSubs = 1L << 9,
+        [FieldOption(label: "ReleaseAttributeOfficialSubs")]
         OfficialSubs = 1L << 10,
+        [FieldOption(label: "ReleaseAttributeFansub")]
         Fansub = 1L << 11,
+        [FieldOption(label: "ReleaseAttributeTenBit")]
         TenBit = 1L << 12,
+        [FieldOption(label: "ReleaseAttributeHevc")]
         Hevc = 1L << 13,
+        [FieldOption(label: "ReleaseAttributeAv1")]
         Av1 = 1L << 14,
+        [FieldOption(label: "ReleaseAttributeMiniEncode")]
         MiniEncode = 1L << 15,
+        [FieldOption(label: "ReleaseAttributeUncensored")]
         Uncensored = 1L << 16,
+        [FieldOption(label: "ReleaseAttributeCensored")]
         Censored = 1L << 17,
+        [FieldOption(label: "ReleaseAttributeBatch")]
         Batch = 1L << 18,
+        [FieldOption(label: "ReleaseAttributeRemux")]
         Remux = 1L << 19,
+        [FieldOption(label: "ReleaseAttributeWebService")]
         WebService = 1L << 20
     }
 

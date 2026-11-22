@@ -243,12 +243,5 @@ namespace NzbDrone.Core.Profiles.Qualities
 
             _qualityProfileRepository.UpdateMany(all);
         }
-
-        private QualityProfile AddDefaultProfile(string name, Quality cutoff, params Quality[] allowed)
-        {
-            var profile = GetDefaultProfile(name, cutoff, allowed);
-
-            return Add(profile);
-        }
     }
 }

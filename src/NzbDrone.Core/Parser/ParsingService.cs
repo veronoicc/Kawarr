@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
@@ -19,6 +20,8 @@ namespace NzbDrone.Core.Parser
         List<Episode> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null);
         ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, string imdbId, SearchCriteriaBase searchCriteria = null);
         ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, Series series);
+        ParsedEpisodeInfo ParseTitle(string title);
+        ParsedEpisodeInfo ParsePath(string path);
     }
 
     public class ParsingService : IParsingService
@@ -47,6 +50,35 @@ namespace NzbDrone.Core.Parser
             return GetSeriesMatch(title).Series;
         }
 
+        // Library aliases decide title and numbers first, the regex table is the fallback for everything not in the library.
+        public ParsedEpisodeInfo ParseTitle(string title)
+        {
+            return _libraryAwareParser.ParseWithLibrary(title) ?? Parser.ParseTitle(title);
+        }
+
+        // File name, then folder + file name, against the library; then the regex path parser, then the folder name alone.
+        public ParsedEpisodeInfo ParsePath(string path)
+        {
+            var fileName = Path.GetFileName(path);
+            var folderName = Path.GetFileName(Path.GetDirectoryName(path));
+
+            var info = _libraryAwareParser.ParseWithLibrary(fileName);
+
+            if (info == null && folderName.IsNotNullOrWhiteSpace())
+            {
+                info = _libraryAwareParser.ParseWithLibrary($"{folderName} {fileName}");
+            }
+
+            info ??= Parser.ParsePath(path);
+
+            if (info == null && folderName.IsNotNullOrWhiteSpace())
+            {
+                info = _libraryAwareParser.ParseWithLibrary(folderName);
+            }
+
+            return info;
+        }
+
         public FindSeriesResult GetSeriesMatch(string title)
         {
             var ambiguousSeries = new List<Series>();
@@ -63,7 +95,7 @@ namespace NzbDrone.Core.Parser
 
         private FindSeriesResult FindSeriesByTitle(string title, List<Series> ambiguousSeries)
         {
-            var parsedEpisodeInfo = _libraryAwareParser.ParseWithLibrary(title) ?? Parser.ParseTitle(title);
+            var parsedEpisodeInfo = ParseTitle(title);
 
             if (parsedEpisodeInfo == null)
             {
@@ -161,14 +193,6 @@ namespace NzbDrone.Core.Parser
 
         private RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, string imdbId, Series series, SearchCriteriaBase searchCriteria)
         {
-            // Library aliases decide the title and numbers first; a special already resolved by its episode title is kept as is
-            if (series == null &&
-                parsedEpisodeInfo.ReleaseTitle.IsNotNullOrWhiteSpace() &&
-                !(parsedEpisodeInfo.Special && parsedEpisodeInfo.EpisodeNumbers.Any() && parsedEpisodeInfo.SeasonNumbers.FirstOrDefault(-1) == 0))
-            {
-                parsedEpisodeInfo = _libraryAwareParser.ParseWithLibrary(parsedEpisodeInfo.ReleaseTitle) ?? parsedEpisodeInfo;
-            }
-
             int? seasonNumber = parsedEpisodeInfo.SeasonNumbers.Any() ? parsedEpisodeInfo.SeasonNumbers.First() : null;
 
             var remoteEpisode = new RemoteEpisode

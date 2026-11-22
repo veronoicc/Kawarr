@@ -9,6 +9,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
@@ -37,6 +38,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         [SetUp]
         public void Setup()
         {
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ParsePath(It.IsAny<string>()))
+                  .Returns<string>(Parser.Parser.ParsePath);
+
             _pass1 = new Mock<IImportDecisionEngineSpecification>();
             _pass2 = new Mock<IImportDecisionEngineSpecification>();
             _pass3 = new Mock<IImportDecisionEngineSpecification>();

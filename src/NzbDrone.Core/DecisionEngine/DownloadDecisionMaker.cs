@@ -73,7 +73,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                 try
                 {
-                    parsedEpisodeInfo = Parser.Parser.ParseTitle(report.Title);
+                    parsedEpisodeInfo = _parsingService.ParseTitle(report.Title);
 
                     if (parsedEpisodeInfo == null || parsedEpisodeInfo.IsPossibleSpecialEpisode)
                     {

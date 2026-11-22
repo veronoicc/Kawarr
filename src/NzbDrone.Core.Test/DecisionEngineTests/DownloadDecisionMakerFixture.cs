@@ -65,11 +65,37 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Mocker.GetMock<IParsingService>()
                   .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
                   .Returns(_remoteEpisode);
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(c => c.ParseTitle(It.IsAny<string>()))
+                  .Returns<string>(Parser.Parser.ParseTitle);
         }
 
         private void GivenSpecifications(params Mock<IDownloadDecisionEngineSpecification>[] mocks)
         {
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(mocks.Select(c => c.Object));
+        }
+
+        [Test]
+        public void should_parse_release_title_through_parsing_service_first()
+        {
+            var title = "[Group] 【推しの子】 - 11 [1080p]";
+            var libraryInfo = new ParsedEpisodeInfo
+            {
+                ReleaseTitle = title,
+                SeriesTitle = "Oshi no Ko",
+                AbsoluteEpisodeNumbers = [11]
+            };
+
+            GivenSpecifications(_pass1);
+
+            Mocker.GetMock<IParsingService>().Setup(c => c.ParseTitle(title)).Returns(libraryInfo);
+
+            _reports = new List<ReleaseInfo> { new ReleaseInfo { Title = title } };
+
+            Subject.GetRssDecision(_reports);
+
+            Mocker.GetMock<IParsingService>().Verify(c => c.Map(libraryInfo, It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()), Times.Once());
         }
 
         [Test]

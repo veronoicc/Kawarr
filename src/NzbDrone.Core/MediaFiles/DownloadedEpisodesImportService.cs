@@ -123,7 +123,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 foreach (var videoFile in videoFiles)
                 {
-                    var episodeParseResult = Parser.Parser.ParseTitle(Path.GetFileName(videoFile));
+                    var episodeParseResult = _parsingService.ParseTitle(Path.GetFileName(videoFile));
 
                     if (episodeParseResult == null)
                     {
@@ -188,9 +188,9 @@ namespace NzbDrone.Core.MediaFiles
                 };
             }
 
-            var folderInfo = Parser.Parser.ParseTitle(directoryInfo.Name);
+            var folderInfo = _parsingService.ParseTitle(directoryInfo.Name);
             var videoFiles = _diskScanService.FilterPaths(directoryInfo.FullName, _diskScanService.GetVideoFiles(directoryInfo.FullName));
-            var downloadClientItemInfo = downloadClientItem == null ? null : Parser.Parser.ParseTitle(downloadClientItem.Title);
+            var downloadClientItemInfo = downloadClientItem == null ? null : _parsingService.ParseTitle(downloadClientItem.Title);
 
             if (downloadClientItem == null)
             {
@@ -324,7 +324,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            var downloadClientItemInfo = downloadClientItem == null ? null : Parser.Parser.ParseTitle(downloadClientItem.Title);
+            var downloadClientItemInfo = downloadClientItem == null ? null : _parsingService.ParseTitle(downloadClientItem.Title);
             var decisions = _importDecisionMaker.GetImportDecisions(new List<string>() { fileInfo.FullName }, series, downloadClientItem, downloadClientItemInfo, null, true);
 
             return _importApprovedEpisodes.Import(decisions, true, downloadClientItem, importMode);

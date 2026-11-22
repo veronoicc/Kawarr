@@ -40,7 +40,7 @@ public class ParseController : Controller
             });
         }
 
-        var parsedEpisodeInfo = path.IsNotNullOrWhiteSpace() ? Parser.ParsePath(path) : Parser.ParseTitle(title);
+        var parsedEpisodeInfo = path.IsNotNullOrWhiteSpace() ? _parsingService.ParsePath(path) : _parsingService.ParseTitle(title);
 
         // Try to parse a season title if previous parsing failed and we're not dealing with a path.
         if (parsedEpisodeInfo == null && path.IsNullOrWhiteSpace())

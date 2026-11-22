@@ -7,6 +7,8 @@ using NUnit.Framework;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.Franchises.Events;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
@@ -287,6 +289,54 @@ namespace NzbDrone.Core.Test.Franchises
             GivenLibrarySeries(3, 7);
 
             Subject.GetMainStoryChain(7).Select(e => (e.AniDbId, e.SeriesId, e.AbsoluteOffset)).Should().Equal((1, 1, 0), (2, 2, 12));
+        }
+
+        [Test]
+        public void should_build_cached_chain_without_fetching_or_writing()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"), (3, "Sequel"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            GivenLibrarySeries(1, 7);
+            GivenLibrarySeries(2, 7);
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(1))
+                  .Returns(AniDbCache.Create(1, _xml[1], DateTime.UtcNow.AddDays(-30)));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, _xml[2], DateTime.UtcNow.AddDays(-30)));
+
+            var chain = Subject.GetCachedMainStoryChain(7);
+
+            chain.Select(e => (e.AniDbId, e.SeriesId, e.AbsoluteOffset)).Should().Equal((1, 1, 0), (2, 2, 12));
+            _fetched.Should().BeEmpty();
+            Mocker.GetMock<IAnimeRelationRepository>().Verify(r => r.ReplaceFor(It.IsAny<int>(), It.IsAny<List<AnimeRelation>>()), Times.Never());
+        }
+
+        [Test]
+        public void should_leave_uncached_entries_out_of_the_cached_chain_instead_of_fetching()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            GivenLibrarySeries(1, 7);
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(1))
+                  .Returns(AniDbCache.Create(1, _xml[1], DateTime.UtcNow.AddDays(-30)));
+
+            var chain = Subject.GetCachedMainStoryChain(7);
+
+            chain.Select(e => e.AniDbId).Should().Equal(1);
+            _fetched.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_publish_franchise_updated_event_on_update()
+        {
+            _franchises.Add(new Franchise { Id = 1, Title = "F", RootAniDbId = 1 });
+            Mocker.GetMock<IFranchiseRepository>().Setup(r => r.Update(It.IsAny<Franchise>())).Returns<Franchise>(f => f);
+
+            Subject.Update(_franchises[0]);
+
+            Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<FranchiseUpdatedEvent>()), Times.Once());
         }
 
         [Test]

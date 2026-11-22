@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.Franchises.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
@@ -21,6 +24,10 @@ namespace NzbDrone.Core.Parser
         TitleMatch FindLongestPrefix(string text);
         List<int> FindByTitle(string cleanTitle);
         List<int> FindByFranchiseTitle(string cleanTitle);
+
+        // Cached read-only main story chain of a franchise (no AniDB fetch, no writes); empty when unknown.
+        List<MainStoryEntry> GetMainStoryChain(int franchiseId);
+        string GetSeriesTitle(int seriesId);
         void Invalidate();
     }
 
@@ -29,23 +36,30 @@ namespace NzbDrone.Core.Parser
     public class AnimeTitleIndex : IAnimeTitleIndex,
                                    IHandle<SeriesAddedEvent>,
                                    IHandle<SeriesUpdatedEvent>,
+                                   IHandle<SeriesEditedEvent>,
+                                   IHandle<SeriesBulkEditedEvent>,
                                    IHandle<SeriesDeletedEvent>,
-                                   IHandle<SeriesImportedEvent>
+                                   IHandle<SeriesImportedEvent>,
+                                   IHandle<FranchiseUpdatedEvent>
     {
+        // ponytail: alias lookup tries at most the first 16 words of a title; the longest AniDB title is well below that, raise it if one ever is not
         private const int MaxAliasWords = 16;
 
         private static readonly Regex WordRegex = new(@"[^\s._]+", RegexOptions.Compiled);
 
         private readonly ISeriesService _seriesService;
         private readonly IFranchiseRepository _franchiseRepository;
+        private readonly IFranchiseService _franchiseService;
         private readonly object _lock = new();
 
-        private volatile Snapshot _snapshot;
+        private Snapshot _snapshot;
+        private int _version;
 
-        public AnimeTitleIndex(ISeriesService seriesService, IFranchiseRepository franchiseRepository)
+        public AnimeTitleIndex(ISeriesService seriesService, IFranchiseRepository franchiseRepository, IFranchiseService franchiseService)
         {
             _seriesService = seriesService;
             _franchiseRepository = franchiseRepository;
+            _franchiseService = franchiseService;
         }
 
         public TitleMatch FindLongestPrefix(string text)
@@ -96,9 +110,23 @@ namespace NzbDrone.Core.Parser
             return GetSnapshot().FindFranchise(cleanTitle).Select(e => e.SeriesId).ToList();
         }
 
+        public List<MainStoryEntry> GetMainStoryChain(int franchiseId)
+        {
+            return GetSnapshot().GetChain(franchiseId);
+        }
+
+        public string GetSeriesTitle(int seriesId)
+        {
+            return GetSnapshot().Titles.GetValueOrDefault(seriesId);
+        }
+
         public void Invalidate()
         {
-            _snapshot = null;
+            lock (_lock)
+            {
+                _version++;
+                _snapshot = null;
+            }
         }
 
         public void Handle(SeriesAddedEvent message)
@@ -107,6 +135,16 @@ namespace NzbDrone.Core.Parser
         }
 
         public void Handle(SeriesUpdatedEvent message)
+        {
+            Invalidate();
+        }
+
+        public void Handle(SeriesEditedEvent message)
+        {
+            Invalidate();
+        }
+
+        public void Handle(SeriesBulkEditedEvent message)
         {
             Invalidate();
         }
@@ -121,26 +159,43 @@ namespace NzbDrone.Core.Parser
             Invalidate();
         }
 
+        public void Handle(FranchiseUpdatedEvent message)
+        {
+            Invalidate();
+        }
+
         private Snapshot GetSnapshot()
         {
-            var snapshot = _snapshot;
-
-            if (snapshot != null)
-            {
-                return snapshot;
-            }
+            int version;
 
             lock (_lock)
             {
-                _snapshot ??= Build();
+                if (_snapshot != null)
+                {
+                    return _snapshot;
+                }
 
-                return _snapshot;
+                version = _version;
             }
+
+            // Built outside the lock; stored only if nothing invalidated the index meanwhile, otherwise this caller
+            // still gets the data it asked for but the next one rebuilds.
+            var built = Build();
+
+            lock (_lock)
+            {
+                if (_version == version)
+                {
+                    _snapshot = built;
+                }
+            }
+
+            return built;
         }
 
         private Snapshot Build()
         {
-            var snapshot = new Snapshot();
+            var snapshot = new Snapshot(_franchiseService.GetCachedMainStoryChain);
             var series = _seriesService.GetAllSeries();
             var byAniDbId = new Dictionary<int, IndexedSeries>();
 
@@ -149,6 +204,7 @@ namespace NzbDrone.Core.Parser
                 var entry = new IndexedSeries(s.Id, s.FranchiseId, s.Title);
 
                 byAniDbId[s.AniDbId] = entry;
+                snapshot.Titles[s.Id] = s.Title;
 
                 snapshot.Own.Add(entry, new[] { s.Title, s.OriginalTitle });
                 snapshot.Synonyms.Add(entry, new[] { s.TitleRomaji, s.TitleEnglish, s.TitleNative });
@@ -206,9 +262,24 @@ namespace NzbDrone.Core.Parser
 
         private class Snapshot
         {
+            private readonly ConcurrentDictionary<int, Lazy<List<MainStoryEntry>>> _chains = new();
+            private readonly Func<int, List<MainStoryEntry>> _chainFactory;
+
+            public Snapshot(Func<int, List<MainStoryEntry>> chainFactory)
+            {
+                _chainFactory = chainFactory;
+            }
+
             public AliasMap Own { get; } = new();
             public AliasMap Synonyms { get; } = new();
             public AliasMap Franchises { get; } = new();
+            public Dictionary<int, string> Titles { get; } = new();
+
+            // Computed on first use per franchise and kept for the life of the snapshot (read-only, cached AniDB data).
+            public List<MainStoryEntry> GetChain(int franchiseId)
+            {
+                return _chains.GetOrAdd(franchiseId, id => new Lazy<List<MainStoryEntry>>(() => _chainFactory(id), LazyThreadSafetyMode.PublicationOnly)).Value;
+            }
 
             public IReadOnlyList<IndexedSeries> FindTitle(string key)
             {

@@ -33,6 +33,10 @@ namespace NzbDrone.Core.Test.MediaFiles
         public void Setup()
         {
             Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ParseTitle(It.IsAny<string>()))
+                  .Returns<string>(Parser.Parser.ParseTitle);
+
+            Mocker.GetMock<IParsingService>()
                   .Setup(s => s.GetSeriesMatch(It.IsAny<string>()))
                   .Returns(new FindSeriesResult(null, SeriesMatchType.Unknown));
 

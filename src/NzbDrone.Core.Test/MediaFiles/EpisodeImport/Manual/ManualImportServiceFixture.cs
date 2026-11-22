@@ -9,6 +9,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Manual;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
@@ -26,6 +27,14 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Manual
         [SetUp]
         public void Setup()
         {
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ParseTitle(It.IsAny<string>()))
+                  .Returns<string>(Parser.Parser.ParseTitle);
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ParsePath(It.IsAny<string>()))
+                  .Returns<string>(Parser.Parser.ParsePath);
+
             _series = Builder<Series>.CreateNew()
                 .With(s => s.Path = @"C:\TV\Series Title".AsOsAgnostic())
                 .With(s => s.OriginalLanguage = Language.English)

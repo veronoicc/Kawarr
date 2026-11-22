@@ -23,7 +23,6 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex GroupRegex = new(@"^\s*\[(?<group>[^\]]+)\][\s._-]*", RegexOptions.Compiled);
         private static readonly Regex HashRegex = new(@"[(\[](?<hash>[0-9A-F]{8})[)\]]\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex DualTitleRegex = new(@"^(?<left>.+?)\s+[|/]\s+(?<right>.+)$", RegexOptions.Compiled);
-        private static readonly Regex ZokuRegex = new(@"^Zoku[\s._-]+(?<rest>.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex NumberedTitleStartRegex = new(@"\s-\s(?=\d)", RegexOptions.Compiled);
 
         private static readonly Regex SeasonEpisodeRegex = new(@"^[\s._-]*S(?<season>\d{1,2})[-_. ]?E(?<episode>\d{1,4})(?:-?E?(?<last>\d{1,4}))?(?:\s*v\d)?(?![A-Za-z0-9])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -42,18 +41,11 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex ExtrasStartRegex = new(@"^(?:animated|commentary|extras?|bonus|soundtrack|ost|making|behind)(?![a-z])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private readonly IAnimeTitleIndex _titleIndex;
-        private readonly ISeriesService _seriesService;
-        private readonly IFranchiseService _franchiseService;
         private readonly Logger _logger;
 
-        public LibraryAwareParser(IAnimeTitleIndex titleIndex,
-                                  ISeriesService seriesService,
-                                  IFranchiseService franchiseService,
-                                  Logger logger)
+        public LibraryAwareParser(IAnimeTitleIndex titleIndex, Logger logger)
         {
             _titleIndex = titleIndex;
-            _seriesService = seriesService;
-            _franchiseService = franchiseService;
             _logger = logger;
         }
 
@@ -92,10 +84,8 @@ namespace NzbDrone.Core.Parser
             if (primaryIndex < 0)
             {
                 // "Zoku Title" is the second season of "Title"
-                var zoku = ZokuRegex.Match(text);
-
-                return forcedOrdinal == null && zoku.Success
-                    ? Parse(title, releaseTitle, group, zoku.Groups["rest"].Value, 2)
+                return forcedOrdinal == null && Parser.TryMatchLeadingZoku(text, out var rest)
+                    ? Parse(title, releaseTitle, group, rest, 2)
                     : null;
             }
 
@@ -137,25 +127,33 @@ namespace NzbDrone.Core.Parser
         private ParsedEpisodeInfo ParseSeasonIndicatorRemainder(string title, string releaseTitle, string group, TitleMatch primary, string remainder, int? ordinal, bool isFinal, int length)
         {
             var tail = remainder.Substring(length);
+            var indicator = remainder.Substring(0, length).Trim();
             var targetTitle = ResolveMainStoryTitle(primary, ordinal, isFinal);
+            var resolved = targetTitle != null;
 
-            if (targetTitle == null)
+            if (!resolved)
             {
                 // Never fall back to the matched entry: the sibling is not in the library and must not receive its episodes
-                _logger.Debug("Season indicator '{0}' of {1} does not resolve to an entry in the library", remainder.Substring(0, length).Trim(), primary.Text);
+                _logger.Debug("Season indicator '{0}' of {1} does not resolve to an entry in the library", indicator, primary.Text);
+
+                if (ordinal == null)
+                {
+                    // "Final season" of nothing known: leave it to the regular parser
+                    return null;
+                }
             }
 
-            var seriesTitle = targetTitle ?? $"{primary.Text} {remainder.Substring(0, length).Trim()}";
+            var seriesTitle = targetTitle ?? $"{primary.Text} {indicator}";
             var info = CreateInfo(title, releaseTitle, group, seriesTitle, tail);
 
             if (TryParseNumbers(tail, info))
             {
-                // Numbers after the indicator are local to the resolved entry
+                // Numbers after the indicator are local to the entry the indicator names
                 if (info.AbsoluteEpisodeNumbers.Any())
                 {
                     info.EpisodeNumbers = info.AbsoluteEpisodeNumbers;
                     info.AbsoluteEpisodeNumbers = Array.Empty<int>();
-                    info.SeasonNumbers = [1];
+                    info.SeasonNumbers = [resolved ? 1 : ordinal.Value];
                 }
 
                 return info;
@@ -170,6 +168,9 @@ namespace NzbDrone.Core.Parser
 
             withoutNumbers.SeriesTitle = seriesTitle;
             withoutNumbers.SeriesTitleInfo = new SeriesTitleInfo { Title = seriesTitle, TitleWithoutYear = seriesTitle };
+
+            // An unresolved indicator keeps its own season number, it is never turned into season 1 of the matched entry
+            withoutNumbers.SeasonNumbers = [resolved ? 1 : ordinal.Value];
 
             return withoutNumbers;
         }
@@ -357,12 +358,13 @@ namespace NzbDrone.Core.Parser
 
             if (franchiseIds.Count == 1)
             {
-                var chain = _franchiseService.GetMainStoryChain(franchiseIds[0]) ?? new List<MainStoryEntry>();
+                // Cached snapshot data only: no franchise walk, AniDB fetch or DB write while parsing a release title
+                var chain = _titleIndex.GetMainStoryChain(franchiseIds[0]) ?? new List<MainStoryEntry>();
                 var target = isFinal ? chain.LastOrDefault() : chain.ElementAtOrDefault((ordinal ?? 0) - 1);
 
                 if (target != null)
                 {
-                    return target.SeriesId.HasValue ? _seriesService.FindSeries(new[] { target.SeriesId.Value }).FirstOrDefault()?.Title : null;
+                    return target.SeriesId.HasValue ? _titleIndex.GetSeriesTitle(target.SeriesId.Value) : null;
                 }
             }
 

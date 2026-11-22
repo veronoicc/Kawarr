@@ -38,12 +38,9 @@ namespace NzbDrone.Core.Test.ParserTests
             };
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetAllSeries()).Returns(() => _library);
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindSeries(It.IsAny<IEnumerable<int>>()))
-                  .Returns((IEnumerable<int> ids) => _library.Where(s => ids.Contains(s.Id)).ToList());
             Mocker.GetMock<IFranchiseRepository>().Setup(f => f.All()).Returns(new List<Franchise>());
             Mocker.GetMock<IFranchiseService>()
-                  .Setup(f => f.GetMainStoryChain(31))
+                  .Setup(f => f.GetCachedMainStoryChain(31))
                   .Returns(new List<MainStoryEntry> { new(1031, 31, 12, 0), new(1032, 32, 12, 12) });
 
             Mocker.SetConstant<IAnimeTitleIndex>(Mocker.Resolve<AnimeTitleIndex>());
@@ -212,6 +209,36 @@ namespace NzbDrone.Core.Test.ParserTests
         }
 
         [Test]
+        public void should_resolve_zoku_suffix_to_second_main_story_entry()
+        {
+            var result = Subject.ParseWithLibrary("[Group] " + KaguyaTitle + " Zoku - 03 [1080p]");
+
+            result.Should().NotBeNull();
+            result.SeriesTitle.Should().Be(KaguyaSecondTitle);
+            result.EpisodeNumbers.Should().Equal(3);
+        }
+
+        [Test]
+        public void should_keep_ordinal_season_when_indicator_target_is_not_in_library()
+        {
+            var result = Subject.ParseWithLibrary("[Group] " + OreimoTitle + " S02 [BD 1080p]");
+
+            result.Should().NotBeNull();
+            result.SeriesTitle.Should().NotBe(OreimoTitle);
+            result.SeasonNumbers.Should().Equal(2);
+            result.FullSeason.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_only_use_cached_franchise_data_while_parsing()
+        {
+            Subject.ParseWithLibrary("[Group] " + KaguyaTitle + " 2nd Season - 05 [1080p]");
+
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.GetMainStoryChain(It.IsAny<int>()), Times.Never());
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.GetCachedMainStoryChain(31), Times.Once());
+        }
+
+        [Test]
         public void should_resolve_zoku_prefix_to_second_main_story_entry()
         {
             var result = Subject.ParseWithLibrary("[Group] Zoku " + KaguyaTitle + " - 03 [1080p]");
@@ -234,7 +261,7 @@ namespace NzbDrone.Core.Test.ParserTests
         public void should_not_map_season_indicator_onto_matched_entry_when_sibling_is_not_in_library()
         {
             Mocker.GetMock<IFranchiseService>()
-                  .Setup(f => f.GetMainStoryChain(31))
+                  .Setup(f => f.GetCachedMainStoryChain(31))
                   .Returns(new List<MainStoryEntry> { new(1031, 31, 12, 0), new(1032, null, 12, 12) });
 
             var result = Subject.ParseWithLibrary("[Group] " + KaguyaTitle + " 2nd Season - 05 [1080p]");

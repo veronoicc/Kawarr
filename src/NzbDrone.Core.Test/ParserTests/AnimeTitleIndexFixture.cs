@@ -4,6 +4,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.Franchises.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
@@ -92,6 +93,61 @@ namespace NzbDrone.Core.Test.ParserTests
         public void should_not_match_inside_a_word_or_later_in_the_text(string text)
         {
             Subject.FindLongestPrefix(text).Should().BeNull();
+        }
+
+        [Test]
+        public void should_not_keep_a_snapshot_that_was_invalidated_while_it_was_built()
+        {
+            var calls = 0;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.GetAllSeries())
+                  .Returns(() =>
+                  {
+                      if (calls++ == 0)
+                      {
+                          Subject.Invalidate();
+                      }
+
+                      return _library;
+                  });
+
+            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("oreimo");
+
+            calls.Should().Be(2);
+        }
+
+        [Test]
+        public void should_invalidate_on_edit_bulk_edit_and_franchise_events()
+        {
+            Subject.FindByTitle("oreimo");
+            Subject.Handle(new SeriesEditedEvent(_library[0], _library[0]));
+            Subject.FindByTitle("oreimo");
+            Subject.Handle(new SeriesBulkEditedEvent(_library));
+            Subject.FindByTitle("oreimo");
+            Subject.Handle(new FranchiseUpdatedEvent());
+            Subject.FindByTitle("oreimo");
+
+            Mocker.GetMock<ISeriesService>().Verify(s => s.GetAllSeries(), Times.Exactly(4));
+        }
+
+        [Test]
+        public void should_cache_the_main_story_chain_until_invalidated()
+        {
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetCachedMainStoryChain(7))
+                  .Returns(new List<MainStoryEntry> { new(7525, 1, 12, 0) });
+
+            Subject.GetMainStoryChain(7).Should().ContainSingle();
+            Subject.GetMainStoryChain(7).Should().ContainSingle();
+
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.GetCachedMainStoryChain(7), Times.Once());
+
+            Subject.Handle(new FranchiseUpdatedEvent());
+            Subject.GetMainStoryChain(7);
+
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.GetCachedMainStoryChain(7), Times.Exactly(2));
         }
 
         [Test]

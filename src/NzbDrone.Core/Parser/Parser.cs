@@ -15,7 +15,8 @@ namespace NzbDrone.Core.Parser
 {
     public static class Parser
     {
-        private const string SeasonIndicatorPattern = @"(?:(?<n>\d{1,2})(?:st|nd|rd|th)[\s._-]+Season|Season[\s._-]+(?<n>\d{1,2})|S(?<n>\d{1,2})|(?<w>Second|Third|Fourth|Fifth|Sixth)[\s._-]+Season|(?-i:(?<r>VIII|VII|III|II|IV|IX|VI|V|X))|(?<k>Kanketsu-?hen|Kan))";
+        private const string ZokuPattern = "(?<z>Zoku)";
+        private const string SeasonIndicatorPattern = @"(?:(?<n>\d{1,2})(?:st|nd|rd|th)[\s._-]+Season|Season[\s._-]+(?<n>\d{1,2})|S(?<n>\d{1,2})|(?<w>Second|Third|Fourth|Fifth|Sixth)[\s._-]+Season|(?-i:(?<r>VIII|VII|III|II|IV|IX|VI|V|X))|(?<k>Kanketsu-?hen|Kan)|" + ZokuPattern + ")";
 
         private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(Parser));
 
@@ -536,8 +537,7 @@ namespace NzbDrone.Core.Parser
 
         private static readonly Regex SeasonIndicatorSuffixRegex = new(@"^(?<base>.+?)[\s._-]+" + SeasonIndicatorPattern + "$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex SeasonIndicatorPrefixRegex = new(@"^[\s._-]*" + SeasonIndicatorPattern + "(?![A-Za-z0-9])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex ZokuPrefixRegex = new(@"^Zoku[\s._-]+(?<base>.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex ZokuSuffixRegex = new(@"^(?<base>.+?)[\s._-]+Zoku$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex ZokuLeadingRegex = new("^" + ZokuPattern + @"[\s._-]+(?<rest>.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static ParsedEpisodeInfo ParsePath(string path)
         {
@@ -904,18 +904,9 @@ namespace NzbDrone.Core.Parser
 
             title = title.Trim();
 
-            var zoku = ZokuPrefixRegex.Match(title);
-
-            if (zoku.Success)
+            if (TryMatchLeadingZoku(title, out var rest))
             {
-                return new SeasonIndicator(zoku.Groups["base"].Value, 2, false);
-            }
-
-            zoku = ZokuSuffixRegex.Match(title);
-
-            if (zoku.Success)
-            {
-                return new SeasonIndicator(zoku.Groups["base"].Value, 2, false);
+                return new SeasonIndicator(rest, 2, false);
             }
 
             var match = SeasonIndicatorSuffixRegex.Match(title);
@@ -928,6 +919,16 @@ namespace NzbDrone.Core.Parser
             var (ordinal, isFinal) = ToSeasonOrdinal(match);
 
             return new SeasonIndicator(match.Groups["base"].Value, ordinal, isFinal);
+        }
+
+        // "Zoku Title" is the second season of "Title"; the leading form is the only one that is not a trailing token.
+        internal static bool TryMatchLeadingZoku(string text, out string rest)
+        {
+            var match = ZokuLeadingRegex.Match(text.Trim());
+
+            rest = match.Success ? match.Groups["rest"].Value : null;
+
+            return match.Success;
         }
 
         internal static bool TryMatchSeasonIndicatorPrefix(string text, out int? ordinal, out bool isFinal, out int length)
@@ -951,6 +952,11 @@ namespace NzbDrone.Core.Parser
 
         private static (int? Ordinal, bool IsFinal) ToSeasonOrdinal(Match match)
         {
+            if (match.Groups["z"].Success)
+            {
+                return (2, false);
+            }
+
             if (match.Groups["k"].Success)
             {
                 return (null, true);

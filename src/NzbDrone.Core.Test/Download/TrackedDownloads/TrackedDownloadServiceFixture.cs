@@ -21,6 +21,14 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
     [TestFixture]
     public class TrackedDownloadServiceFixture : CoreTest<TrackedDownloadService>
     {
+        [SetUp]
+        public void Setup()
+        {
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ParseTitle(It.IsAny<string>()))
+                  .Returns<string>(Parser.Parser.ParseTitle);
+        }
+
         private void GivenDownloadHistory()
         {
             Mocker.GetMock<IHistoryService>()

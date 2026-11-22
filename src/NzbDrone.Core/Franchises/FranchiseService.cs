@@ -10,6 +10,7 @@ using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Franchises.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
@@ -22,6 +23,7 @@ namespace NzbDrone.Core.Franchises
         Franchise GetOrCreateForSeries(Series series);
         void Recompute(int franchiseId);
         List<MainStoryEntry> GetMainStoryChain(int franchiseId);
+        List<MainStoryEntry> GetCachedMainStoryChain(int franchiseId);
         List<int> GetMemberAniDbIds(int aniDbId);
         Franchise Get(int id);
         List<Franchise> All();
@@ -55,6 +57,7 @@ namespace NzbDrone.Core.Franchises
         private readonly IAniDbHttpClient _aniDb;
         private readonly IAniDbCacheRepository _aniDbCache;
         private readonly IConfigService _configService;
+        private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
         public FranchiseService(IFranchiseRepository franchiseRepository,
@@ -63,6 +66,7 @@ namespace NzbDrone.Core.Franchises
                                 IAniDbHttpClient aniDb,
                                 IAniDbCacheRepository aniDbCache,
                                 IConfigService configService,
+                                IEventAggregator eventAggregator,
                                 Logger logger)
         {
             _franchiseRepository = franchiseRepository;
@@ -71,6 +75,7 @@ namespace NzbDrone.Core.Franchises
             _aniDb = aniDb;
             _aniDbCache = aniDbCache;
             _configService = configService;
+            _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
@@ -86,6 +91,7 @@ namespace NzbDrone.Core.Franchises
                 if (series.Id > 0)
                 {
                     _seriesService.UpdateSeries(series, false, false);
+                    _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
                 }
             }
 
@@ -111,6 +117,17 @@ namespace NzbDrone.Core.Franchises
         // (in the library or not) so absolute numbering counts entries that are not added yet.
         public List<MainStoryEntry> GetMainStoryChain(int franchiseId)
         {
+            return BuildMainStoryChain(franchiseId, false);
+        }
+
+        // Same chain from cached AniDB XML only: no fetch, no DB write, safe on the release parse path.
+        public List<MainStoryEntry> GetCachedMainStoryChain(int franchiseId)
+        {
+            return BuildMainStoryChain(franchiseId, true);
+        }
+
+        private List<MainStoryEntry> BuildMainStoryChain(int franchiseId, bool cachedOnly)
+        {
             var library = _seriesService.FindByFranchiseId(franchiseId);
 
             if (!library.Any())
@@ -121,7 +138,7 @@ namespace NzbDrone.Core.Franchises
             var libraryByAniDbId = library.ToDictionary(s => s.AniDbId);
 
             // The library's own format (AniList can refine AniDB's) wins when known.
-            var main = Walk(libraryByAniDbId.Keys, libraryByAniDbId.Keys.ToHashSet())
+            var main = Walk(libraryByAniDbId.Keys, libraryByAniDbId.Keys.ToHashSet(), cachedOnly)
                 .Where(n => MainStoryFormats.Contains(libraryByAniDbId.TryGetValue(n.AniDbId, out var s) && s.Format != AnimeFormat.Unknown ? s.Format : n.Format))
                 .ToDictionary(n => n.AniDbId);
 
@@ -186,17 +203,28 @@ namespace NzbDrone.Core.Franchises
 
         public Franchise Update(Franchise franchise)
         {
-            return _franchiseRepository.Update(franchise);
+            var updated = _franchiseRepository.Update(franchise);
+
+            _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
+
+            return updated;
         }
 
         // Finds or creates the franchise for the BFS membership of the start entries, merging franchises that the BFS joins.
         private Franchise Resolve(IEnumerable<int> startAniDbIds, Series seed)
         {
+            Franchise franchise;
+
             // ponytail: one global lock serialises franchise resolution so concurrent adds cannot create duplicate franchises; the AniDB walk runs under it, shard per franchise if that ever hurts.
             lock (ResolveLock)
             {
-                return ResolveLocked(startAniDbIds, seed);
+                franchise = ResolveLocked(startAniDbIds, seed);
             }
+
+            // Membership, titles or merges may have changed: the title index caches per-franchise data
+            _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
+
+            return franchise;
         }
 
         // Recomputes the stored title of every franchise from its root entry's cached XML (TitleLanguage changed).
@@ -221,6 +249,7 @@ namespace NzbDrone.Core.Franchises
                         // Title only: a full update here could overwrite a concurrent PUT of the user settings.
                         franchise.Title = title;
                         _franchiseRepository.SetFields(franchise, f => f.Title);
+                        _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
                     }
                 }
                 catch (Exception ex)
@@ -307,7 +336,7 @@ namespace NzbDrone.Core.Franchises
             return (DisplayTitle(root), root.AniDbId);
         }
 
-        private List<Node> Walk(IEnumerable<int> startAniDbIds, ISet<int> libraryAniDbIds = null)
+        private List<Node> Walk(IEnumerable<int> startAniDbIds, ISet<int> libraryAniDbIds = null, bool cachedOnly = false)
         {
             var nodes = new Dictionary<int, Node>();
             var seen = new HashSet<int>();
@@ -330,7 +359,14 @@ namespace NzbDrone.Core.Franchises
 
                 try
                 {
-                    (node, relations) = Load(aniDbId, libraryAniDbIds);
+                    var loaded = Load(aniDbId, libraryAniDbIds, cachedOnly);
+
+                    if (loaded == null)
+                    {
+                        continue;
+                    }
+
+                    (node, relations) = loaded.Value;
                 }
                 catch (Exception ex) when (!starts.Contains(aniDbId) && IsUnreachable(ex))
                 {
@@ -355,9 +391,23 @@ namespace NzbDrone.Core.Franchises
 
         // Any-age cache first; only entries never fetched go through the paced client. With libraryAniDbIds set (main story chain),
         // unfinished entries outside the library whose cache is older than 24 h are refetched, since their episode count can still change.
-        private (Node Node, List<AnimeRelation> Relations) Load(int aniDbId, ISet<int> libraryAniDbIds = null)
+        private (Node Node, List<AnimeRelation> Relations)? Load(int aniDbId, ISet<int> libraryAniDbIds = null, bool cachedOnly = false)
         {
             var cached = _aniDbCache.FindByAniDbId(aniDbId);
+
+            // Read-only mode (parse path): never fetch, never write relations, entries without cached XML are simply absent.
+            if (cachedOnly)
+            {
+                if (cached == null)
+                {
+                    return null;
+                }
+
+                var cachedAnime = AniDbAnimeParser.Parse(cached.GetXml());
+
+                return (ToNode(aniDbId, cachedAnime), AnimeRelationParser.FromAnime(cachedAnime));
+            }
+
             var xml = cached == null ? _aniDb.GetAnimeXml(aniDbId) : RefreshIfUnfinished(cached, libraryAniDbIds);
             var anime = AniDbAnimeParser.Parse(xml);
             var relations = AnimeRelationParser.FromAnime(anime);

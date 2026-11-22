@@ -96,29 +96,6 @@ namespace NzbDrone.Core.Organizer
             _singleEpisode = new List<Episode> { _episode1 };
             _multiEpisodes = new List<Episode> { _episode1, _episode2, _episode3 };
 
-            var mediaInfo = new MediaInfoModel
-            {
-                VideoFormat = "AVC",
-                VideoBitDepth = 10,
-                VideoColourPrimaries = "bt2020",
-                VideoTransferCharacteristics = "HLG",
-                AudioStreams =
-                [
-                    new MediaInfoAudioStreamModel
-                    {
-                        Language = "ger",
-                        Format = "dts",
-                        Channels = 6,
-                        ChannelPositions = "5.1",
-                    }
-                ],
-                SubtitleStreams =
-                [
-                    new MediaInfoSubtitleStreamModel { Language = "eng" },
-                    new MediaInfoSubtitleStreamModel { Language = "ger" }
-                ],
-            };
-
             var mediaInfoAnime = new MediaInfoModel
             {
                 VideoFormat = "AVC",

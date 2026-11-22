@@ -1,3 +1,4 @@
+using System.Linq;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Parser;
@@ -519,6 +520,29 @@ namespace NzbDrone.Core.Test.ParserTests
         {
             var result = QualityParser.ParseQuality(title);
             result.Revision.Version.Should().Be(version);
+        }
+
+        [TestCase("[Group] Title - 01 [BD 1080p]", 7)]
+        [TestCase("[Group] Title - 01 [BDRemux 1080p]", 20)]
+        [TestCase("Title - 01 (CR 1080p)", 3)]
+        [TestCase("[Group] Title - 01 [Blu-ray 1080p]", 7)]
+        [TestCase("[Group] Title - 01 [BDRip 1080p]", 7)]
+        [TestCase("Title - 01 [NF 1080p]", 3)]
+        [TestCase("Title - 01 [B-Global 720p]", 5)]
+        [TestCase("[Ohys-Raws] Title - 01 (TX 1280x720 x264 AAC)", 4)]
+        [TestCase("[Group] Title - 01 (AT-X 1280x720 x264 AAC)", 4)]
+        [TestCase("[Group] Title - 01 (BS11 1920x1080 x264 AAC)", 9)]
+        [TestCase("[Group] Title - 01 (MX 1920x1080 x264 AAC)", 9)]
+        public void should_parse_anime_source_markers(string title, int qualityId)
+        {
+            QualityParser.ParseQuality(title).Quality.Id.Should().Be(qualityId);
+        }
+
+        [Test]
+        public void should_display_tv_qualities_with_tv_names()
+        {
+            new[] { Quality.SDTV, Quality.HDTV720p, Quality.HDTV1080p, Quality.HDTV2160p, Quality.RAWHD }.Select(q => q.Name)
+                .Should().Equal("TV 480p", "TV 720p", "TV 1080p", "TV 2160p", "TV Raw TS");
         }
 
         private void ParseAndVerifyQuality(string title, Quality quality, bool proper)

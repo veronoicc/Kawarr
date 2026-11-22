@@ -9438,6 +9438,13 @@
             "format": "int32",
             "nullable": true
           },
+          "releaseAttributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseAttribute"
+            },
+            "nullable": true
+          },
           "releaseType": {
             "$ref": "#/components/schemas/ReleaseType"
           },
@@ -11958,6 +11965,13 @@
           },
           "special": {
             "type": "boolean"
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseAttribute"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -13015,6 +13029,32 @@
           }
         },
         "additionalProperties": false
+      },
+      "ReleaseAttribute": {
+        "enum": [
+          "dualAudio",
+          "multiAudio",
+          "dubOnly",
+          "japaneseAudio",
+          "englishAudio",
+          "softsubs",
+          "hardsubs",
+          "assSubs",
+          "srtSubs",
+          "multiSubs",
+          "officialSubs",
+          "fansub",
+          "tenBit",
+          "hevc",
+          "av1",
+          "miniEncode",
+          "uncensored",
+          "censored",
+          "batch",
+          "remux",
+          "webService"
+        ],
+        "type": "string"
       },
       "ReleaseType": {
         "enum": [

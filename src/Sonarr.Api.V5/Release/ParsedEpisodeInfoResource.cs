@@ -1,3 +1,4 @@
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 
@@ -16,6 +17,7 @@ public class ParsedEpisodeInfoResource
     public bool IsAbsoluteNumbering { get; set; }
     public bool IsPossibleSpecialEpisode { get; set; }
     public bool Special { get; set; }
+    public List<ReleaseAttribute> Attributes { get; set; } = [];
 }
 
 public static class ParsedEpisodeInfoResourceMapper
@@ -35,6 +37,7 @@ public static class ParsedEpisodeInfoResourceMapper
             IsAbsoluteNumbering = parsedEpisodeInfo.IsAbsoluteNumbering,
             IsPossibleSpecialEpisode = parsedEpisodeInfo.IsPossibleSpecialEpisode,
             Special = parsedEpisodeInfo.Special,
+            Attributes = parsedEpisodeInfo.Attributes.ToList(),
         };
     }
 }

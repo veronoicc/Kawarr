@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NzbDrone.Common.Extensions;
+
+namespace NzbDrone.Core.Parser
+{
+    [Flags]
+    public enum ReleaseAttribute : long
+    {
+        None = 0,
+        DualAudio = 1L << 0,
+        MultiAudio = 1L << 1,
+        DubOnly = 1L << 2,
+        JapaneseAudio = 1L << 3,
+        EnglishAudio = 1L << 4,
+        Softsubs = 1L << 5,
+        Hardsubs = 1L << 6,
+        AssSubs = 1L << 7,
+        SrtSubs = 1L << 8,
+        MultiSubs = 1L << 9,
+        OfficialSubs = 1L << 10,
+        Fansub = 1L << 11,
+        TenBit = 1L << 12,
+        Hevc = 1L << 13,
+        Av1 = 1L << 14,
+        MiniEncode = 1L << 15,
+        Uncensored = 1L << 16,
+        Censored = 1L << 17,
+        Batch = 1L << 18,
+        Remux = 1L << 19,
+        WebService = 1L << 20
+    }
+
+    public static class AnimeReleaseAttributeParser
+    {
+        private const RegexOptions Options = RegexOptions.Compiled | RegexOptions.IgnoreCase;
+
+        // Short abbreviations (DA, HC, ASS, SSA, SRT) are upper case only so ordinary title words do not match
+        private static readonly Regex DualAudioRegex = new(@"\bdual[\s._-]?audio\b|\b(?-i:DA)\b", Options);
+        private static readonly Regex MultiAudioRegex = new(@"\bmulti[\s._-]?audio\b", Options);
+        private static readonly Regex DubRegex = new(@"\b(?:eng(?:lish)?[\s._-]?dub(?:bed)?|dub[\s._-]?only)\b", Options);
+        private static readonly Regex JapaneseAudioRegex = new(@"\b(?:jap(?:anese)?|jpn)[\s._-]?audio\b", Options);
+        private static readonly Regex EnglishAudioRegex = new(@"\beng(?:lish)?[\s._-]?audio\b", Options);
+        private static readonly Regex HardsubsRegex = new(@"\bhard[\s._-]?subs?\b|\b(?-i:HC)\b", Options);
+        private static readonly Regex SoftsubsRegex = new(@"\bsoft[\s._-]?subs?\b", Options);
+        private static readonly Regex AssRegex = new(@"\b(?-i:ASS|SSA)\b", Options);
+        private static readonly Regex SrtRegex = new(@"\b(?-i:SRT)\b", Options);
+        private static readonly Regex MultiSubsRegex = new(@"\bmulti[\s._-]?subs?\b", Options);
+        private static readonly Regex TenBitRegex = new(@"\b(?:10[\s._-]?bit|Hi10P?)\b", Options);
+        private static readonly Regex HevcRegex = new(@"\b(?:HEVC|x265|H[\s.]?265)\b", Options);
+        private static readonly Regex Av1Regex = new(@"\bAV1\b", Options);
+        private static readonly Regex MiniRegex = new(@"\b(?:mini|tiny)\b", Options);
+        private static readonly Regex UncensoredRegex = new(@"\buncen(?:sored)?\b", Options);
+        private static readonly Regex CensoredRegex = new(@"\bcensored\b", Options);
+
+        // A bare range has no spaces around the dash so "Title - 05" is not a batch
+        private static readonly Regex BatchRegex = new(@"\b(?:batch|complete)\b|(?<![\w.-])\d{1,4}[~-]\d{1,4}(?![\w.-])", Options);
+        private static readonly Regex RemuxRegex = new(@"remux\b", Options);
+
+        // Short service tags are upper case only so ordinary title words do not match
+        private static readonly Regex WebServiceRegex = new(@"(?<![A-Za-z0-9])(?:CR|ADN|NF|AMZN|DSNP|ABEMA|BILI|B-?Global|HIDI|U-?NEXT|Funi)(?![A-Za-z0-9])|\bHIDIVE\b", RegexOptions.Compiled);
+        private static readonly Regex GroupPrefixRegex = new(@"^\s*\[[^\]]+\]", RegexOptions.Compiled);
+
+        public static ReleaseAttribute Parse(string title, string releaseGroup)
+        {
+            var result = ReleaseAttribute.None;
+
+            if (title.IsNullOrWhiteSpace())
+            {
+                return result;
+            }
+
+            var webService = WebServiceRegex.IsMatch(title);
+            var groupSignal = GroupPrefixRegex.IsMatch(title) || (releaseGroup.IsNotNullOrWhiteSpace() && title.Contains($"[{releaseGroup}]", StringComparison.OrdinalIgnoreCase));
+            var dual = DualAudioRegex.IsMatch(title);
+            var dub = DubRegex.IsMatch(title);
+            var hardsubs = HardsubsRegex.IsMatch(title);
+            var fansub = groupSignal && !webService;
+
+            result = Flag(result, ReleaseAttribute.DualAudio, dual);
+            result = Flag(result, ReleaseAttribute.MultiAudio, MultiAudioRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.DubOnly, dub && !dual);
+            result = Flag(result, ReleaseAttribute.EnglishAudio, dub || EnglishAudioRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.JapaneseAudio, JapaneseAudioRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Hardsubs, hardsubs);
+            result = Flag(result, ReleaseAttribute.Softsubs, SoftsubsRegex.IsMatch(title) || ((fansub || webService) && !hardsubs));
+            result = Flag(result, ReleaseAttribute.AssSubs, AssRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.SrtSubs, SrtRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.MultiSubs, MultiSubsRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.OfficialSubs, webService && !groupSignal);
+            result = Flag(result, ReleaseAttribute.Fansub, fansub);
+            result = Flag(result, ReleaseAttribute.TenBit, TenBitRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Hevc, HevcRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Av1, Av1Regex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.MiniEncode, MiniRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Uncensored, UncensoredRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Censored, CensoredRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Batch, BatchRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Remux, RemuxRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.WebService, webService);
+
+            return result;
+        }
+
+        public static List<ReleaseAttribute> ToList(this ReleaseAttribute attributes)
+        {
+            return Enum.GetValues<ReleaseAttribute>().Where(a => a != ReleaseAttribute.None && attributes.HasFlag(a)).ToList();
+        }
+
+        private static ReleaseAttribute Flag(ReleaseAttribute current, ReleaseAttribute flag, bool set)
+        {
+            return set ? current | flag : current;
+        }
+    }
+}

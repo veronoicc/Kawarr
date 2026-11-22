@@ -33,6 +33,7 @@ namespace NzbDrone.Core.Parser.Model
         public QualityModel Quality { get; set; }
         public List<Language> Languages { get; set; } = [];
         public IndexerFlags IndexerFlags { get; set; }
+        public ReleaseAttribute ReleaseAttributes { get; set; }
         public ReleaseType ReleaseType { get; set; }
         public MediaInfoModel MediaInfo { get; set; }
         public bool ExistingFile { get; set; }
@@ -111,6 +112,7 @@ namespace NzbDrone.Core.Parser.Model
                 ReleaseHash = ReleaseHash,
                 Languages = Languages,
                 IndexerFlags = IndexerFlags,
+                ReleaseAttributes = ReleaseAttributes,
                 ReleaseType = ReleaseType,
                 SceneName = SceneName,
                 OriginalFilePath = GetOriginalFilePath()

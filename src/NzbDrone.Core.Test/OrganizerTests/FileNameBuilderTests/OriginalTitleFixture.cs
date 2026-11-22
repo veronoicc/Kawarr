@@ -80,7 +80,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.AnimeEpisodeFormat = "{Original Title} {Quality Title}";
 
             Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
-                   .Should().Be("My Series - S15E06 - City Sushi HDTV-720p");
+                   .Should().Be("My Series - S15E06 - City Sushi TV 720p");
         }
 
         [Test]
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.AnimeEpisodeFormat = "{Original Title} {Quality Title}";
 
             Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
-                   .Should().Be("My Series - 123 - City Sushi HDTV-720p");
+                   .Should().Be("My Series - 123 - City Sushi TV 720p");
         }
 
         [Test]

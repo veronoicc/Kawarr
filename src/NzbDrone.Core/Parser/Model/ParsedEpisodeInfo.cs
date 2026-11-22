@@ -31,6 +31,9 @@ namespace NzbDrone.Core.Parser.Model
         public int SeasonPart { get; set; }
         public string ReleaseTokens { get; set; }
 
+        // Derived from the full release title so it is the same whichever parse path produced this info
+        public ReleaseAttribute Attributes => AnimeReleaseAttributeParser.Parse(ReleaseTitle, ReleaseGroup);
+
         public ParsedEpisodeInfo()
         {
             EpisodeNumbers = Array.Empty<int>();

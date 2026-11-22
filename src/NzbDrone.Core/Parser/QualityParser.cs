@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Parser
                                                                 )(?:\b|$|[ .])",
                                                                 RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace);
 
-        private static readonly Regex RawHDRegex = new(@"\b(?<rawhd>RawHD|Raw[-_. ]HD)\b",
+        private static readonly Regex RawHDRegex = new(@"\b(?<rawhd>RawHD|Raw[-_. ]HD|TV[-_. ]Raw[-_. ]TS)\b",
                                                                 RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex MPEG2Regex = new(@"\b(?<mpeg2>MPEG[-_. ]?2)\b");
@@ -60,6 +60,13 @@ namespace NzbDrone.Core.Parser
 
         private static readonly Regex AnimeBlurayRegex = new(@"bd(?:720|1080|2160)|(?<=[-_. (\[])bd(?=[-_. )\]])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex AnimeWebDlRegex = new(@"\[WEB\]|[\[\(]WEB[ .]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        // Streaming service tags (case sensitive, they are always upper case) mark web releases that do not say WEB; a tag
+        // that opens the name is the release group ("[CR] Title")
+        private static readonly Regex AnimeServiceRegex = new(@"(?<!^\[)(?<=[\s\[\(._-])(?:CR|ADN|NF|AMZN|DSNP|ABEMA|BILI|B-Global|HIDIVE|HIDI|U-?NEXT|Funi)(?=[\s\]\)._-])", RegexOptions.Compiled);
+
+        // Broadcast capture markers of raw anime releases
+        private static readonly Regex AnimeTvMarkerRegex = new(@"(?<!^\[)(?<=[\s\[\(])(?:TV|TX|BS11|BS-?Fuji|AT-X|MX)(?=[\s\]\)])", RegexOptions.Compiled);
 
         private static readonly Regex HighDefPdtvRegex = new(@"hr[-_. ]ws", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -389,7 +396,7 @@ namespace NzbDrone.Core.Parser
                 return result;
             }
 
-            if (AnimeWebDlRegex.Match(normalizedName).Success)
+            if (AnimeWebDlRegex.Match(normalizedName).Success || AnimeServiceRegex.IsMatch(normalizedName))
             {
                 result.SourceDetectionSource = QualityDetectionSource.Name;
 
@@ -420,6 +427,30 @@ namespace NzbDrone.Core.Parser
                 }
 
                 result.Quality = Quality.WEBDL720p;
+                return result;
+            }
+
+            if (AnimeTvMarkerRegex.IsMatch(normalizedName))
+            {
+                result.SourceDetectionSource = QualityDetectionSource.Name;
+
+                if (resolution == Resolution.R2160p)
+                {
+                    result.Quality = Quality.HDTV2160p;
+                }
+                else if (resolution == Resolution.R1080p)
+                {
+                    result.Quality = Quality.HDTV1080p;
+                }
+                else if (resolution == Resolution.R720p)
+                {
+                    result.Quality = Quality.HDTV720p;
+                }
+                else
+                {
+                    result.Quality = Quality.SDTV;
+                }
+
                 return result;
             }
 

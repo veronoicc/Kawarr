@@ -75,16 +75,16 @@ namespace NzbDrone.Core.Qualities
         }
 
         public static Quality Unknown => new Quality(0,  "Unknown", QualitySource.Unknown, 0);
-        public static Quality SDTV => new Quality(1,  "SDTV", QualitySource.Television, 480);
+        public static Quality SDTV => new Quality(1,  "TV 480p", QualitySource.Television, 480);
         public static Quality DVD => new Quality(2,  "DVD", QualitySource.DVD, 480);
         public static Quality WEBDL1080p => new Quality(3,  "WEBDL-1080p", QualitySource.Web, 1080);
-        public static Quality HDTV720p => new Quality(4,  "HDTV-720p", QualitySource.Television, 720);
+        public static Quality HDTV720p => new Quality(4,  "TV 720p", QualitySource.Television, 720);
         public static Quality WEBDL720p => new Quality(5,  "WEBDL-720p", QualitySource.Web, 720);
         public static Quality Bluray720p => new Quality(6,  "Bluray-720p", QualitySource.Bluray, 720);
         public static Quality Bluray1080p => new Quality(7,  "Bluray-1080p", QualitySource.Bluray, 1080);
         public static Quality WEBDL480p => new Quality(8,  "WEBDL-480p", QualitySource.Web, 480);
-        public static Quality HDTV1080p => new Quality(9,  "HDTV-1080p", QualitySource.Television, 1080);
-        public static Quality RAWHD => new Quality(10, "Raw-HD", QualitySource.TelevisionRaw, 1080);
+        public static Quality HDTV1080p => new Quality(9,  "TV 1080p", QualitySource.Television, 1080);
+        public static Quality RAWHD => new Quality(10, "TV Raw TS", QualitySource.TelevisionRaw, 1080);
 
         // public static Quality HDTV480p    { get { return new Quality(11, "HDTV-480p", QualitySource.Television, 480); } }
         public static Quality WEBRip480p
@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Qualities
             get { return new Quality(15, "WEBRip-1080p", QualitySource.WebRip, 1080); }
         }
 
-        public static Quality HDTV2160p => new Quality(16, "HDTV-2160p", QualitySource.Television, 2160);
+        public static Quality HDTV2160p => new Quality(16, "TV 2160p", QualitySource.Television, 2160);
         public static Quality WEBRip2160p
         {
             get { return new Quality(17, "WEBRip-2160p", QualitySource.WebRip, 2160); }

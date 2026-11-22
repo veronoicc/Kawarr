@@ -76,7 +76,7 @@ namespace NzbDrone.Core.MetadataSource
 
             var schedule = GetSchedule(aniList);
             var episodes = anime.Episodes
-                                .Select(e => MapEpisode(e, series, schedule, pref))
+                                .Select(e => MapEpisode(e, series, schedule, pref, mapping?.AnimeListsMapping))
                                 .Where(e => e != null)
                                 .ToList();
 
@@ -296,7 +296,7 @@ namespace NzbDrone.Core.MetadataSource
             }
         }
 
-        private static Episode MapEpisode(AniDbEpisode source, Series series, List<AniListNextAiring> schedule, TitleLanguage pref)
+        private static Episode MapEpisode(AniDbEpisode source, Series series, List<AniListNextAiring> schedule, TitleLanguage pref, AnimeListsEntry numbering)
         {
             if (source.EpNo.IsNullOrWhiteSpace() || !source.EpNo.Any(char.IsDigit))
             {
@@ -324,6 +324,9 @@ namespace NzbDrone.Core.MetadataSource
                 Runtime = source.Length,
                 AbsoluteEpisodeNumber = type == AniDbEpisodeType.Regular ? number : null
             };
+
+            (episode.TvdbSeasonNumber, episode.TvdbEpisodeNumber) = AnimeListsEpisodeMapper.MapToTvdb(numbering, season, number);
+            (episode.TmdbSeasonNumber, episode.TmdbEpisodeNumber) = AnimeListsEpisodeMapper.MapToTmdb(numbering, season, number);
 
             episode.Title = GetEpisodeDisplayTitle(episode, pref);
 

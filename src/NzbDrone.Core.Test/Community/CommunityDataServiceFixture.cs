@@ -7,6 +7,8 @@ using NUnit.Framework;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Community;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Lifecycle;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Test.Common;
@@ -17,23 +19,29 @@ namespace NzbDrone.Core.Test.Community
     public class CommunityDataServiceFixture : CoreTest<CommunityDataService>
     {
         private const string BaseUrl = "https://example.test/data/";
+        private const string BadUrl = BaseUrl + "bad-releases.json";
+        private const string OrdersUrl = BaseUrl + "watch-orders.json";
 
         private Dictionary<string, CommunityDataEntry> _stored;
         private Dictionary<string, Func<string>> _remote;
         private List<HttpRequest> _requests;
+        private string _configuredUrl;
 
         [SetUp]
         public void Setup()
         {
             _stored = new Dictionary<string, CommunityDataEntry>();
             _requests = new List<HttpRequest>();
+            _configuredUrl = BaseUrl;
             _remote = new Dictionary<string, Func<string>>
             {
-                [BaseUrl + "bad-releases.json"] = () => ReadAllText("Files/Community/bad-releases.json"),
-                [BaseUrl + "watch-orders.json"] = () => ReadAllText("Files/Community/watch-orders.json")
+                [BadUrl] = () => ReadAllText("Files/Community/bad-releases.json"),
+                [OrdersUrl] = () => ReadAllText("Files/Community/watch-orders.json"),
+                ["https://other.test/bad-releases.json"] = () => "{\"version\":1,\"groups\":[\"OtherGroup\"],\"titlePatterns\":[],\"infoHashes\":[]}",
+                ["https://other.test/watch-orders.json"] = () => "{\"version\":1,\"orders\":[]}"
             };
 
-            Mocker.GetMock<IConfigService>().SetupGet(c => c.CommunityDataUrl).Returns(BaseUrl);
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.CommunityDataUrl).Returns(() => _configuredUrl);
 
             Mocker.GetMock<ICommunityDataRepository>()
                   .Setup(r => r.FindByKey(It.IsAny<string>()))
@@ -52,12 +60,14 @@ namespace NzbDrone.Core.Test.Community
                   });
         }
 
+        private void MakeStale() => _stored.Values.ToList().ForEach(e => e.FetchedAt = DateTime.UtcNow.AddDays(-2));
+
         [Test]
         public void should_download_validate_and_store_both_files()
         {
             Subject.UpdateIfStale();
 
-            _stored.Keys.Should().BeEquivalentTo("bad-releases", "watch-orders");
+            _stored.Keys.Should().BeEquivalentTo(BadUrl, OrdersUrl);
             Subject.LastUpdateError.Should().BeNull();
             Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
             Subject.GetWatchOrders().Single().AniDbIds.Should().Equal(7525, 9134);
@@ -75,19 +85,66 @@ namespace NzbDrone.Core.Test.Community
         }
 
         [Test]
+        public void should_refetch_within_24h_on_manual_trigger()
+        {
+            Subject.UpdateIfStale();
+
+            Subject.Execute(new RefreshCommunityDataCommand { Trigger = CommandTrigger.Manual });
+
+            _requests.Should().HaveCount(4);
+        }
+
+        [Test]
+        public void should_not_refetch_within_24h_on_scheduled_trigger()
+        {
+            Subject.UpdateIfStale();
+
+            Subject.Execute(new RefreshCommunityDataCommand { Trigger = CommandTrigger.Unspecified });
+
+            _requests.Should().HaveCount(2);
+        }
+
+        [Test]
+        public void should_add_trailing_slash_to_url()
+        {
+            _configuredUrl = "https://example.test/data";
+
+            Subject.UpdateIfStale();
+
+            _requests.Select(r => r.Url.FullUri).Should().BeEquivalentTo(BadUrl, OrdersUrl);
+            Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
+        }
+
+        [Test]
+        public void should_drop_old_lists_immediately_when_url_changes()
+        {
+            Subject.UpdateIfStale();
+            Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
+
+            _configuredUrl = "https://other.test/";
+
+            Subject.GetBadReleases().Groups.Should().BeEmpty();
+            Subject.GetWatchOrders().Should().BeEmpty();
+
+            Subject.UpdateIfStale();
+
+            Subject.GetBadReleases().Groups.Should().Equal("OtherGroup");
+        }
+
+        [Test]
         public void should_keep_last_good_data_on_invalid_json()
         {
             Subject.UpdateIfStale();
-            var good = _stored["bad-releases"].Json;
-            _stored.Values.ToList().ForEach(e => e.FetchedAt = DateTime.UtcNow.AddDays(-2));
+            var good = _stored[BadUrl].Json;
+            MakeStale();
 
-            _remote[BaseUrl + "bad-releases.json"] = () => "{ not json";
-            _remote[BaseUrl + "watch-orders.json"] = () => "{\"version\":1,\"orders\":\"nope\"}";
+            _remote[BadUrl] = () => "{ not json";
+            _remote[OrdersUrl] = () => "{\"version\":1,\"orders\":\"nope\"}";
 
             Subject.UpdateIfStale();
 
-            _stored["bad-releases"].Json.Should().Be(good);
-            _stored["watch-orders"].Json.Should().Contain("oreimo-true-route");
+            _stored[BadUrl].Json.Should().Be(good);
+            _stored[OrdersUrl].Json.Should().Contain("oreimo-true-route");
             Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
             Subject.GetWatchOrders().Should().HaveCount(1);
             Subject.LastUpdateError.Should().NotBeNullOrEmpty();
@@ -96,11 +153,28 @@ namespace NzbDrone.Core.Test.Community
         }
 
         [Test]
+        public void should_keep_last_good_data_when_required_keys_are_missing()
+        {
+            Subject.UpdateIfStale();
+            MakeStale();
+
+            _remote[BadUrl] = () => "{\"version\":1}";
+            _remote[OrdersUrl] = () => "{\"version\":1}";
+
+            Subject.UpdateIfStale();
+
+            Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
+            Subject.GetWatchOrders().Should().HaveCount(1);
+            Subject.LastUpdateError.Should().NotBeNullOrEmpty();
+            ExceptionVerification.ExpectedWarns(2);
+        }
+
+        [Test]
         public void should_keep_last_good_data_when_download_fails()
         {
             Subject.UpdateIfStale();
-            _stored.Values.ToList().ForEach(e => e.FetchedAt = DateTime.UtcNow.AddDays(-2));
-            _remote[BaseUrl + "bad-releases.json"] = () => throw new System.Net.WebException("down");
+            MakeStale();
+            _remote[BadUrl] = () => throw new System.Net.WebException("down");
 
             Subject.UpdateIfStale();
 
@@ -112,11 +186,11 @@ namespace NzbDrone.Core.Test.Community
         [Test]
         public void should_reject_unknown_version()
         {
-            _remote[BaseUrl + "bad-releases.json"] = () => "{\"version\":2,\"groups\":[\"X\"],\"titlePatterns\":[],\"infoHashes\":[]}";
+            _remote[BadUrl] = () => "{\"version\":2,\"groups\":[\"X\"],\"titlePatterns\":[],\"infoHashes\":[]}";
 
             Subject.UpdateIfStale();
 
-            _stored.Should().NotContainKey("bad-releases");
+            _stored.Should().NotContainKey(BadUrl);
             Subject.GetBadReleases().Groups.Should().BeEmpty();
             Subject.LastUpdateError.Should().Contain("version");
             ExceptionVerification.ExpectedWarns(1);
@@ -125,7 +199,7 @@ namespace NzbDrone.Core.Test.Community
         [Test]
         public void should_disable_when_url_empty()
         {
-            Mocker.GetMock<IConfigService>().SetupGet(c => c.CommunityDataUrl).Returns(string.Empty);
+            _configuredUrl = string.Empty;
 
             Subject.UpdateIfStale();
 
@@ -133,6 +207,26 @@ namespace NzbDrone.Core.Test.Community
             Subject.GetBadReleases().Groups.Should().BeEmpty();
             Subject.GetWatchOrders().Should().BeEmpty();
             Subject.LastUpdateError.Should().BeNull();
+        }
+
+        [Test]
+        public void should_queue_refresh_on_startup_when_no_data_for_current_url()
+        {
+            Subject.Handle(new ApplicationStartedEvent());
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<RefreshCommunityDataCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+        }
+
+        [Test]
+        public void should_not_queue_refresh_on_startup_when_data_exists_or_disabled()
+        {
+            Subject.UpdateIfStale();
+            Subject.Handle(new ApplicationStartedEvent());
+
+            _configuredUrl = string.Empty;
+            Subject.Handle(new ApplicationStartedEvent());
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<RefreshCommunityDataCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
         }
     }
 }

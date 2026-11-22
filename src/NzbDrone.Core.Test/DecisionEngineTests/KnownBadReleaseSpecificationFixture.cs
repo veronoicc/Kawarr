@@ -7,6 +7,7 @@ using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.DecisionEngineTests
 {
@@ -62,6 +63,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be(DownloadRejectionReason.KnownBadRelease);
             decision.Message.Should().StartWith("Release is on the community bad-release list (title matches ");
+            ExceptionVerification.ExpectedWarns(1);
         }
 
         [Test]
@@ -79,6 +81,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void should_accept_clean_release()
         {
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_drop_pattern_that_times_out_and_log_once()
+        {
+            var list = new BadReleaseList { Version = 1, TitlePatterns = new List<string> { "(a+)+$" } };
+            Mocker.GetMock<ICommunityDataService>().Setup(s => s.GetBadReleases()).Returns(list);
+            _remoteEpisode.Release.Title = new string('a', 45) + "!";
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+
+            list.Patterns.Should().BeEmpty();
+            ExceptionVerification.ExpectedWarns(1);
         }
     }
 }

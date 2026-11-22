@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
-using NLog;
 using NzbDrone.Core.Community;
 using NzbDrone.Core.Parser.Model;
 
@@ -10,12 +9,10 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
     public class KnownBadReleaseSpecification : IDownloadDecisionEngineSpecification
     {
         private readonly ICommunityDataService _communityDataService;
-        private readonly Logger _logger;
 
-        public KnownBadReleaseSpecification(ICommunityDataService communityDataService, Logger logger)
+        public KnownBadReleaseSpecification(ICommunityDataService communityDataService)
         {
             _communityDataService = communityDataService;
-            _logger = logger;
         }
 
         public SpecificationPriority Priority => SpecificationPriority.Default;
@@ -51,7 +48,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 }
                 catch (RegexMatchTimeoutException)
                 {
-                    _logger.Warn("Community bad-release pattern {0} timed out, skipping", pattern);
+                    bad.DropPattern(pattern);
                 }
             }
 

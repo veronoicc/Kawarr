@@ -7,6 +7,7 @@ using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 
@@ -31,10 +32,10 @@ namespace NzbDrone.Core.Community
         List<CommunityWatchOrder> GetWatchOrders();
     }
 
-    public class CommunityDataService : ICommunityDataService, IExecute<RefreshCommunityDataCommand>
+    public class CommunityDataService : ICommunityDataService, IExecute<RefreshCommunityDataCommand>, IHandle<ApplicationStartedEvent>
     {
-        private const string BadReleasesKey = "bad-releases";
-        private const string WatchOrdersKey = "watch-orders";
+        private const string BadReleasesFile = "bad-releases.json";
+        private const string WatchOrdersFile = "watch-orders.json";
 
         private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(24);
         private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -42,96 +43,109 @@ namespace NzbDrone.Core.Community
         private readonly IHttpClient _httpClient;
         private readonly ICommunityDataRepository _repository;
         private readonly IConfigService _configService;
+        private readonly IManageCommandQueue _commandQueueManager;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
         private readonly object _lock = new();
-        private BadReleaseList _badReleases;
-        private List<CommunityWatchOrder> _watchOrders;
+        private readonly Dictionary<string, object> _parsed = new();
 
-        public CommunityDataService(IHttpClient httpClient, ICommunityDataRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
+        public CommunityDataService(IHttpClient httpClient,
+                                    ICommunityDataRepository repository,
+                                    IConfigService configService,
+                                    IManageCommandQueue commandQueueManager,
+                                    IEventAggregator eventAggregator,
+                                    Logger logger)
         {
             _httpClient = httpClient;
             _repository = repository;
             _configService = configService;
+            _commandQueueManager = commandQueueManager;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
         public string LastUpdateError { get; private set; }
 
-        public void Execute(RefreshCommunityDataCommand message) => UpdateIfStale();
+        public void Execute(RefreshCommunityDataCommand message) => Update(message.Trigger == CommandTrigger.Manual);
 
-        public void UpdateIfStale()
+        public void UpdateIfStale() => Update(false);
+
+        public void Handle(ApplicationStartedEvent message)
         {
-            var baseUrl = _configService.CommunityDataUrl;
+            var baseUrl = BaseUrl();
 
-            if (string.IsNullOrWhiteSpace(baseUrl))
+            if (baseUrl != null && (_repository.FindByKey(baseUrl + BadReleasesFile) == null || _repository.FindByKey(baseUrl + WatchOrdersFile) == null))
+            {
+                _commandQueueManager.Push(new RefreshCommunityDataCommand());
+            }
+        }
+
+        public BadReleaseList GetBadReleases()
+        {
+            var baseUrl = BaseUrl();
+
+            return baseUrl == null ? new BadReleaseList() : Load(baseUrl + BadReleasesFile, ParseBadReleases) ?? new BadReleaseList();
+        }
+
+        public List<CommunityWatchOrder> GetWatchOrders()
+        {
+            var baseUrl = BaseUrl();
+
+            return baseUrl == null ? new List<CommunityWatchOrder>() : Load(baseUrl + WatchOrdersFile, ParseWatchOrders)?.Orders ?? new List<CommunityWatchOrder>();
+        }
+
+        // Normalized base URL with trailing slash; null when the feature is disabled.
+        private string BaseUrl()
+        {
+            var url = _configService.CommunityDataUrl?.Trim();
+
+            if (string.IsNullOrEmpty(url))
+            {
+                return null;
+            }
+
+            return url.EndsWith('/') ? url : url + "/";
+        }
+
+        private void Update(bool force)
+        {
+            var baseUrl = BaseUrl();
+
+            if (baseUrl == null)
             {
                 LastUpdateError = null;
                 _eventAggregator.PublishEvent(new CommunityDataUpdatedEvent());
                 return;
             }
 
-            if (!baseUrl.EndsWith('/'))
-            {
-                baseUrl += "/";
-            }
-
             var errors = new List<string>();
 
-            Refresh(baseUrl, BadReleasesKey, ParseBadReleases, errors);
-            Refresh(baseUrl, WatchOrdersKey, ParseWatchOrders, errors);
+            Refresh(baseUrl + BadReleasesFile, ParseBadReleases, force, errors);
+            Refresh(baseUrl + WatchOrdersFile, ParseWatchOrders, force, errors);
 
             LastUpdateError = errors.Count == 0 ? null : string.Join("; ", errors);
 
             lock (_lock)
             {
-                _badReleases = null;
-                _watchOrders = null;
+                _parsed.Clear();
             }
 
             _eventAggregator.PublishEvent(new CommunityDataUpdatedEvent());
         }
 
-        public BadReleaseList GetBadReleases()
+        private void Refresh<T>(string url, Func<string, T> parse, bool force, List<string> errors)
         {
-            if (string.IsNullOrWhiteSpace(_configService.CommunityDataUrl))
-            {
-                return new BadReleaseList();
-            }
+            var existing = _repository.FindByKey(url);
 
-            lock (_lock)
-            {
-                return _badReleases ??= Load(BadReleasesKey, ParseBadReleases) ?? new BadReleaseList();
-            }
-        }
-
-        public List<CommunityWatchOrder> GetWatchOrders()
-        {
-            if (string.IsNullOrWhiteSpace(_configService.CommunityDataUrl))
-            {
-                return new List<CommunityWatchOrder>();
-            }
-
-            lock (_lock)
-            {
-                return _watchOrders ??= Load(WatchOrdersKey, ParseWatchOrders)?.Orders ?? new List<CommunityWatchOrder>();
-            }
-        }
-
-        private void Refresh<T>(string baseUrl, string key, Func<string, T> parse, List<string> errors)
-        {
-            var existing = _repository.FindByKey(key);
-
-            if (existing != null && DateTime.UtcNow - existing.FetchedAt < UpdateInterval)
+            if (!force && existing != null && DateTime.UtcNow - existing.FetchedAt < UpdateInterval)
             {
                 return;
             }
 
             try
             {
-                var request = new HttpRequest($"{baseUrl}{key}.json") { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(1), RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "github-raw" };
+                var request = new HttpRequest(url) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(1), RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "github-raw" };
                 request.Headers["User-Agent"] = $"Kawarr/{BuildInfo.Version}";
 
                 var json = Encoding.UTF8.GetString(_httpClient.Execute(request).ResponseData);
@@ -139,33 +153,43 @@ namespace NzbDrone.Core.Community
                 // Validate before touching the stored copy: a bad download never replaces the last good data.
                 parse(json);
 
-                _repository.UpsertByKey(new CommunityDataEntry { Key = key, Json = json, FetchedAt = DateTime.UtcNow });
+                _repository.UpsertByKey(new CommunityDataEntry { Key = url, Json = json, FetchedAt = DateTime.UtcNow });
             }
             catch (Exception ex)
             {
-                errors.Add($"{key}.json: {ex.Message}");
-                _logger.Warn(ex, "Could not update community data {0}, keeping last good copy", key);
+                errors.Add($"{url}: {ex.Message}");
+                _logger.Warn(ex, "Could not update community data {0}, keeping last good copy", url);
             }
         }
 
-        private T Load<T>(string key, Func<string, T> parse)
+        private T Load<T>(string url, Func<string, T> parse)
             where T : class
         {
-            var entry = _repository.FindByKey(key);
+            lock (_lock)
+            {
+                if (_parsed.TryGetValue(url, out var cached))
+                {
+                    return (T)cached;
+                }
 
-            if (entry == null)
-            {
-                return null;
-            }
+                var entry = _repository.FindByKey(url);
 
-            try
-            {
-                return parse(entry.Json);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn(ex, "Stored community data {0} is invalid", key);
-                return null;
+                if (entry == null)
+                {
+                    return null;
+                }
+
+                try
+                {
+                    var result = parse(entry.Json);
+                    _parsed[url] = result;
+                    return result;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warn(ex, "Stored community data {0} is invalid", url);
+                    return null;
+                }
             }
         }
 

@@ -79,5 +79,7 @@ public enum DownloadRejectionReason
     BeforeAirDate,
     MultipleSeries,
     EntryNotInLibrary,
-    KnownBadRelease
+    KnownBadRelease,
+    GroupConsistency,
+    AudioPreference
 }

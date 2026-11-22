@@ -3,7 +3,9 @@ using NLog;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
@@ -62,6 +64,12 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 // Check if any of the existing files can also be upgraded
                 foreach (var file in existingEpisodeFiles)
                 {
+                    if (IsDubUpgrade(file, subject))
+                    {
+                        upgradedCount++;
+                        continue;
+                    }
+
                     _logger.Debug("Comparing file quality with report. Existing file is {0}.", file.Quality);
 
                     if (!_upgradableSpecification.CutoffNotMet(qualityProfile,
@@ -125,11 +133,31 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
             return DownloadSpecDecision.Accept();
         }
 
+        private static bool IsDubUpgrade(NzbDrone.Core.MediaFiles.EpisodeFile file, RemoteEpisode subject)
+        {
+            if (subject.Series.AudioPreference is not (AudioPreference.Dub or AudioPreference.DualAudio) ||
+                (subject.ParsedEpisodeInfo.Attributes & AudioPreferenceSpecification.EnglishAudioAttributes) == 0)
+            {
+                return false;
+            }
+
+            // ISO 639-1/-2 codes or the English name, depending on the ffprobe tags; files without MediaInfo are left alone
+            var streams = file.MediaInfo?.AudioStreams;
+
+            return streams is { Count: > 0 } && !streams.Any(s => s.Language is "en" or "eng" or "english" or "English");
+        }
+
         private DownloadSpecDecision CheckUpgradeSpecification(NzbDrone.Core.MediaFiles.EpisodeFile file, NzbDrone.Core.Profiles.Qualities.QualityProfile qualityProfile, RemoteEpisode subject)
         {
             if (file == null)
             {
                 _logger.Debug("File is no longer available, skipping this file.");
+                return null;
+            }
+
+            if (IsDubUpgrade(file, subject))
+            {
+                _logger.Debug("Existing file has no English audio and release does, accepting as dub upgrade.");
                 return null;
             }
 

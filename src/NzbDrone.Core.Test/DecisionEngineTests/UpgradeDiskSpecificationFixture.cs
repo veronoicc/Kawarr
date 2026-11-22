@@ -133,6 +133,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
+        public void should_allow_dub_upgrade_for_sub_only_file()
+        {
+            _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
+
+            _parseResultSingle.Series.AudioPreference = AudioPreference.Dub;
+            _parseResultSingle.ParsedEpisodeInfo.ReleaseTitle = "[Group] Title - 01 [English Dub]";
+            _firstFile.MediaInfo = new NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoModel
+            {
+                AudioStreams = new List<NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoAudioStreamModel> { new() { Language = "jpn" } }
+            };
+
+            _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+        }
+
+        [Test]
         public void should_return_true_if_single_episode_doesnt_exist_on_disk()
         {
             _parseResultSingle.Episodes = new List<Episode>();

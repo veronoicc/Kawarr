@@ -502,38 +502,6 @@ namespace NzbDrone.Core.Notifications.Discord
             _proxy.SendPayload(payload, Settings);
         }
 
-        public override void OnApplicationUpdate(ApplicationUpdateMessage updateMessage)
-        {
-            var embed = new Embed
-            {
-                Author = new DiscordAuthor
-                {
-                    Name = Settings.Author.IsNullOrWhiteSpace() ? _configFileProvider.InstanceName : Settings.Author,
-                    IconUrl = "https://raw.githubusercontent.com/Sonarr/Sonarr/develop/Logo/256.png"
-                },
-                Title = APPLICATION_UPDATE_TITLE,
-                Timestamp = DateTime.UtcNow.ToString("O"),
-                Color = (int)DiscordColors.Standard,
-                Fields = new List<DiscordField>()
-                {
-                    new()
-                    {
-                        Name = "Previous Version",
-                        Value = updateMessage.PreviousVersion.ToString()
-                    },
-                    new()
-                    {
-                        Name = "New Version",
-                        Value = updateMessage.NewVersion.ToString()
-                    }
-                },
-            };
-
-            var payload = CreatePayload(null, new List<Embed> { embed });
-
-            _proxy.SendPayload(payload, Settings);
-        }
-
         public override void OnManualInteractionRequired(ManualInteractionRequiredMessage message)
         {
             var series = message.Series;

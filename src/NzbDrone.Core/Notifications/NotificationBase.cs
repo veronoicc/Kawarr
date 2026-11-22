@@ -81,10 +81,6 @@ namespace NzbDrone.Core.Notifications
         {
         }
 
-        public virtual void OnApplicationUpdate(ApplicationUpdateMessage updateMessage)
-        {
-        }
-
         public virtual void OnManualInteractionRequired(ManualInteractionRequiredMessage message)
         {
         }
@@ -104,7 +100,6 @@ namespace NzbDrone.Core.Notifications
         public bool SupportsOnEpisodeFileDeleteForUpgrade => SupportsOnEpisodeFileDelete;
         public bool SupportsOnHealthIssue => HasConcreteImplementation("OnHealthIssue");
         public bool SupportsOnHealthRestored => HasConcreteImplementation("OnHealthRestored");
-        public bool SupportsOnApplicationUpdate => HasConcreteImplementation("OnApplicationUpdate");
         public bool SupportsOnManualInteractionRequired => HasConcreteImplementation("OnManualInteractionRequired");
 
         protected TSettings Settings => (TSettings)Definition.Settings;

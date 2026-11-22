@@ -92,14 +92,6 @@ namespace NzbDrone.Core.Notifications.Telegram
             _proxy.SendNotification(title, $"The following issue is now resolved: {previousCheck.Message}", new List<NotificationMetadataLink>(), Settings);
         }
 
-        public override void OnApplicationUpdate(ApplicationUpdateMessage updateMessage)
-        {
-            var title = Settings.IncludeAppNameInTitle ? APPLICATION_UPDATE_TITLE_BRANDED : APPLICATION_UPDATE_TITLE;
-            title = Settings.IncludeInstanceNameInTitle ? $"{title} - {InstanceName}" : title;
-
-            _proxy.SendNotification(title, updateMessage.Message, new List<NotificationMetadataLink>(), Settings);
-        }
-
         public override void OnManualInteractionRequired(ManualInteractionRequiredMessage message)
         {
             var title = Settings.IncludeAppNameInTitle ? MANUAL_INTERACTION_REQUIRED_TITLE_BRANDED : MANUAL_INTERACTION_REQUIRED_TITLE;

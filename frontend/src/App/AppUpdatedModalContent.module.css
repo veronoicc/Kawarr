@@ -1,0 +1,5 @@
+.version {
+  margin: 0 3px;
+  font-weight: 600;
+  font-family: var(--defaultFontFamily);
+}

@@ -172,23 +172,6 @@ namespace NzbDrone.Core.Notifications.Slack
             _proxy.SendPayload(payload, Settings);
         }
 
-        public override void OnApplicationUpdate(ApplicationUpdateMessage updateMessage)
-        {
-            var attachments = new List<Attachment>
-            {
-                new()
-                {
-                    Title = Environment.MachineName,
-                    Text = updateMessage.Message,
-                    Color = "good"
-                }
-            };
-
-            var payload = CreatePayload("Application Updated", attachments);
-
-            _proxy.SendPayload(payload, Settings);
-        }
-
         public override void OnManualInteractionRequired(ManualInteractionRequiredMessage message)
         {
             var attachments = new List<Attachment>

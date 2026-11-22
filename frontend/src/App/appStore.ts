@@ -35,6 +35,8 @@ interface Dimensions {
 interface AppState {
   dimensions: Dimensions;
   version: string;
+  prevVersion?: string;
+  isUpdated: boolean;
   isConnected: boolean;
   isReconnecting: boolean;
   isDisconnected: boolean;
@@ -52,6 +54,7 @@ const useAppStore = create<AppState>()(() => {
   return {
     dimensions,
     version: window.Sonarr.version,
+    isUpdated: false,
     isConnected: true,
     isReconnecting: false,
     isDisconnected: false,
@@ -174,7 +177,21 @@ export const saveDimensions = ({
 };
 
 export const setVersion = ({ version }: { version: string }) => {
-  useAppStore.setState({ version });
+  useAppStore.setState((state) => {
+    const newState: Partial<AppState> = {
+      version,
+    };
+
+    if (state.version !== version) {
+      if (!state.prevVersion) {
+        newState.prevVersion = state.version;
+      }
+
+      newState.isUpdated = true;
+    }
+
+    return newState;
+  });
 };
 
 export const setIsSidebarVisible = ({

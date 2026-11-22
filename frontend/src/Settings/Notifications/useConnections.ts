@@ -26,7 +26,6 @@ export interface NotificationModel extends Provider {
   onHealthIssue: boolean;
   includeHealthWarnings: boolean;
   onHealthRestored: boolean;
-  onApplicationUpdate: boolean;
   onManualInteractionRequired: boolean;
   supportsOnGrab: boolean;
   supportsOnDownload: boolean;
@@ -39,7 +38,6 @@ export interface NotificationModel extends Provider {
   supportsOnEpisodeFileDeleteForUpgrade: boolean;
   supportsOnHealthIssue: boolean;
   supportsOnHealthRestored: boolean;
-  supportsOnApplicationUpdate: boolean;
   supportsOnManualInteractionRequired: boolean;
   tags: number[];
 }
@@ -108,7 +106,6 @@ export const useManageConnection = (
           onEpisodeFileDelete: schema.supportsOnEpisodeFileDelete || false,
           onEpisodeFileDeleteForUpgrade:
             schema.supportsOnEpisodeFileDeleteForUpgrade || false,
-          onApplicationUpdate: schema.supportsOnApplicationUpdate || false,
           onManualInteractionRequired:
             schema.supportsOnManualInteractionRequired || false,
         }

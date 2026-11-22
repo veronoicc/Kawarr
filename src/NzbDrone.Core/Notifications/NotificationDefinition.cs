@@ -20,7 +20,6 @@ namespace NzbDrone.Core.Notifications
         public bool OnHealthIssue { get; set; }
         public bool IncludeHealthWarnings { get; set; }
         public bool OnHealthRestored { get; set; }
-        public bool OnApplicationUpdate { get; set; }
         public bool OnManualInteractionRequired { get; set; }
 
         [MemberwiseEqualityIgnore]
@@ -57,13 +56,10 @@ namespace NzbDrone.Core.Notifications
         public bool SupportsOnHealthRestored { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public bool SupportsOnApplicationUpdate { get; set; }
-
-        [MemberwiseEqualityIgnore]
         public bool SupportsOnManualInteractionRequired { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public override bool Enable => OnGrab || OnDownload || (OnDownload && OnUpgrade) || OnImportComplete || OnRename || OnSeriesAdd || OnSeriesDelete || OnEpisodeFileDelete || (OnEpisodeFileDelete && OnEpisodeFileDeleteForUpgrade) || OnHealthIssue || OnHealthRestored || OnApplicationUpdate || OnManualInteractionRequired;
+        public override bool Enable => OnGrab || OnDownload || (OnDownload && OnUpgrade) || OnImportComplete || OnRename || OnSeriesAdd || OnSeriesDelete || OnEpisodeFileDelete || (OnEpisodeFileDelete && OnEpisodeFileDeleteForUpgrade) || OnHealthIssue || OnHealthRestored || OnManualInteractionRequired;
 
         public bool Equals(NotificationDefinition other)
         {

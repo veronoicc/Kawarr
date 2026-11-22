@@ -18,7 +18,6 @@ public class ConnectionResource : ProviderResource<ConnectionResource>
     public bool OnHealthIssue { get; set; }
     public bool IncludeHealthWarnings { get; set; }
     public bool OnHealthRestored { get; set; }
-    public bool OnApplicationUpdate { get; set; }
     public bool OnManualInteractionRequired { get; set; }
     public bool SupportsOnGrab { get; set; }
     public bool SupportsOnDownload { get; set; }
@@ -31,7 +30,6 @@ public class ConnectionResource : ProviderResource<ConnectionResource>
     public bool SupportsOnEpisodeFileDeleteForUpgrade { get; set; }
     public bool SupportsOnHealthIssue { get; set; }
     public bool SupportsOnHealthRestored { get; set; }
-    public bool SupportsOnApplicationUpdate { get; set; }
     public bool SupportsOnManualInteractionRequired { get; set; }
     public string? TestCommand { get; set; }
 }
@@ -54,7 +52,6 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         resource.OnHealthIssue = definition.OnHealthIssue;
         resource.IncludeHealthWarnings = definition.IncludeHealthWarnings;
         resource.OnHealthRestored = definition.OnHealthRestored;
-        resource.OnApplicationUpdate = definition.OnApplicationUpdate;
         resource.OnManualInteractionRequired = definition.OnManualInteractionRequired;
         resource.SupportsOnGrab = definition.SupportsOnGrab;
         resource.SupportsOnDownload = definition.SupportsOnDownload;
@@ -67,7 +64,6 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         resource.SupportsOnEpisodeFileDeleteForUpgrade = definition.SupportsOnEpisodeFileDeleteForUpgrade;
         resource.SupportsOnHealthIssue = definition.SupportsOnHealthIssue;
         resource.SupportsOnHealthRestored = definition.SupportsOnHealthRestored;
-        resource.SupportsOnApplicationUpdate = definition.SupportsOnApplicationUpdate;
         resource.SupportsOnManualInteractionRequired = definition.SupportsOnManualInteractionRequired;
 
         return resource;
@@ -89,7 +85,6 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         definition.OnHealthIssue = resource.OnHealthIssue;
         definition.IncludeHealthWarnings = resource.IncludeHealthWarnings;
         definition.OnHealthRestored = resource.OnHealthRestored;
-        definition.OnApplicationUpdate = resource.OnApplicationUpdate;
         definition.OnManualInteractionRequired = resource.OnManualInteractionRequired;
         definition.SupportsOnGrab = resource.SupportsOnGrab;
         definition.SupportsOnDownload = resource.SupportsOnDownload;
@@ -102,7 +97,6 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         definition.SupportsOnEpisodeFileDeleteForUpgrade = resource.SupportsOnEpisodeFileDeleteForUpgrade;
         definition.SupportsOnHealthIssue = resource.SupportsOnHealthIssue;
         definition.SupportsOnHealthRestored = resource.SupportsOnHealthRestored;
-        definition.SupportsOnApplicationUpdate = resource.SupportsOnApplicationUpdate;
         definition.SupportsOnManualInteractionRequired = resource.SupportsOnManualInteractionRequired;
 
         return definition;

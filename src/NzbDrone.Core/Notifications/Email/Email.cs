@@ -81,13 +81,6 @@ namespace NzbDrone.Core.Notifications.Email
             SendEmail(Settings, HEALTH_RESTORED_TITLE_BRANDED, $"The following issue is now resolved: {previousMessage.Message}");
         }
 
-        public override void OnApplicationUpdate(ApplicationUpdateMessage updateMessage)
-        {
-            var body = $"{updateMessage.Message}";
-
-            SendEmail(Settings, APPLICATION_UPDATE_TITLE_BRANDED, body);
-        }
-
         public override void OnManualInteractionRequired(ManualInteractionRequiredMessage message)
         {
             var body = $"{message.Message} requires manual interaction.";

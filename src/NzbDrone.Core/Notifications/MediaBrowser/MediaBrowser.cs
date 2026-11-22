@@ -108,14 +108,6 @@ namespace NzbDrone.Core.Notifications.Emby
             }
         }
 
-        public override void OnApplicationUpdate(ApplicationUpdateMessage updateMessage)
-        {
-            if (Settings.Notify)
-            {
-                _mediaBrowserService.Notify(Settings, APPLICATION_UPDATE_TITLE_BRANDED, updateMessage.Message);
-            }
-        }
-
         public override void ProcessQueue()
         {
             _updateQueue.ProcessQueue(Settings.Host, (items) =>

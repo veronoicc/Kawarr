@@ -17,6 +17,7 @@ import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
 import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import Rejection from 'typings/Rejection';
+import ReleaseAttribute from 'typings/ReleaseAttribute';
 import sortByProp from 'Utilities/Array/sortByProp';
 import clientSideFilterAndSort from 'Utilities/Filter/clientSideFilterAndSort';
 import enumToTitle from 'Utilities/String/enumToTitle';
@@ -69,6 +70,7 @@ export interface ParsedInfo {
   isAbsoluteNumbering: boolean;
   isPossibleSpecialEpisode: boolean;
   special: boolean;
+  attributes: ReleaseAttribute[];
 }
 
 export interface ReleaseInfo {

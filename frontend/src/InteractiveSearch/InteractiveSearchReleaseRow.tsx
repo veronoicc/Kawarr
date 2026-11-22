@@ -5,6 +5,7 @@ import Tooltip from 'Components/Tooltip/Tooltip';
 import EpisodeFormats from 'Episode/EpisodeFormats';
 import EpisodeLanguages from 'Episode/EpisodeLanguages';
 import EpisodeQuality from 'Episode/EpisodeQuality';
+import ReleaseAttributes from 'Episode/ReleaseAttributes';
 import { tooltipPositions } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import formatDateTime from 'Utilities/Date/formatDateTime';
@@ -67,6 +68,7 @@ function InteractiveSearchReleaseRow(props: InteractiveSearchReleaseRowProps) {
 
         <div className={styles.details}>
           <EpisodeLanguages languages={languages} />
+          <ReleaseAttributes attributes={parsedInfo.attributes} />
           <ProtocolLabel protocol={protocol} />
           <span className={styles.indexer} title={indexer}>
             {indexer}

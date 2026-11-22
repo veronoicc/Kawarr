@@ -4,6 +4,9 @@ import DescriptionListItem from 'Components/DescriptionList/DescriptionListItem'
 import DescriptionListItemDescription from 'Components/DescriptionList/DescriptionListItemDescription';
 import DescriptionListItemTitle from 'Components/DescriptionList/DescriptionListItemTitle';
 import Link from 'Components/Link/Link';
+import ReleaseAttributes, {
+  parseReleaseAttributes,
+} from 'Episode/ReleaseAttributes';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import {
   DownloadFailedHistory,
@@ -38,6 +41,7 @@ function HistoryDetails(props: HistoryDetailsProps) {
     const {
       indexer,
       releaseGroup,
+      releaseAttributes,
       seriesMatchType,
       releaseSource,
       customFormatScore,
@@ -95,6 +99,17 @@ function HistoryDetails(props: HistoryDetailsProps) {
             descriptionClassName={styles.description}
             title={translate('ReleaseGroup')}
             data={releaseGroup}
+          />
+        ) : null}
+
+        {parseReleaseAttributes(releaseAttributes).length ? (
+          <DescriptionListItem
+            title={translate('ReleaseAttributes')}
+            data={
+              <ReleaseAttributes
+                attributes={parseReleaseAttributes(releaseAttributes)}
+              />
+            }
           />
         ) : null}
 
@@ -201,8 +216,13 @@ function HistoryDetails(props: HistoryDetailsProps) {
   }
 
   if (eventType === 'downloadFolderImported') {
-    const { customFormatScore, droppedPath, importedPath, size } =
-      data as DownloadFolderImportedHistory;
+    const {
+      customFormatScore,
+      droppedPath,
+      importedPath,
+      size,
+      releaseAttributes,
+    } = data as DownloadFolderImportedHistory;
 
     return (
       <DescriptionList>
@@ -239,6 +259,17 @@ function HistoryDetails(props: HistoryDetailsProps) {
           <DescriptionListItem
             title={translate('FileSize')}
             data={formatBytes(size)}
+          />
+        ) : null}
+
+        {parseReleaseAttributes(releaseAttributes).length ? (
+          <DescriptionListItem
+            title={translate('ReleaseAttributes')}
+            data={
+              <ReleaseAttributes
+                attributes={parseReleaseAttributes(releaseAttributes)}
+              />
+            }
           />
         ) : null}
       </DescriptionList>

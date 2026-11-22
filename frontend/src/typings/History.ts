@@ -30,6 +30,7 @@ export interface GrabbedHistoryData {
   seriesMatchType: string;
   releaseSource: string;
   indexerFlags: string;
+  releaseAttributes?: string;
   releaseType: string;
 }
 
@@ -41,6 +42,7 @@ export interface DownloadFailedHistory {
 
 export interface DownloadFolderImportedHistory {
   customFormatScore?: string;
+  releaseAttributes?: string;
   downloadClient: string;
   downloadClientName: string;
   droppedPath: string;

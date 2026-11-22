@@ -6,6 +6,7 @@ import ClipboardButton from 'Components/Link/ClipboardButton';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
 import Popover from 'Components/Tooltip/Popover';
 import EpisodeFormats from 'Episode/EpisodeFormats';
+import { getReleaseAttributeName } from 'Episode/ReleaseAttributes';
 import { EpisodeFile } from 'EpisodeFile/EpisodeFile';
 import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
 import { icons, kinds, sizes, tooltipPositions } from 'Helpers/Props';
@@ -71,6 +72,7 @@ function EpisodeFileCard({
     customFormats,
     customFormatScore,
     releaseGroup,
+    releaseAttributes,
     mediaInfo,
   } = episodeFile;
 
@@ -222,6 +224,12 @@ function EpisodeFileCard({
 
         {releaseGroup ? (
           <FileChip label={translate('Group')}>{releaseGroup}</FileChip>
+        ) : null}
+
+        {releaseAttributes?.length ? (
+          <FileChip label={translate('ReleaseAttributes')}>
+            {releaseAttributes.map(getReleaseAttributeName).join(' · ')}
+          </FileChip>
         ) : null}
       </div>
 

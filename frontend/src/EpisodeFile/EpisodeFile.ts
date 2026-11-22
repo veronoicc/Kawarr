@@ -4,6 +4,7 @@ import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
 import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import MediaInfo from 'typings/MediaInfo';
+import ReleaseAttribute from 'typings/ReleaseAttribute';
 
 export interface EpisodeFile extends ModelBase {
   seriesId: number;
@@ -19,6 +20,7 @@ export interface EpisodeFile extends ModelBase {
   customFormats: CustomFormat[];
   customFormatScore: number;
   indexerFlags: number;
+  releaseAttributes: ReleaseAttribute[];
   releaseType: ReleaseType;
   mediaInfo: MediaInfo;
   qualityCutoffNotMet: boolean;

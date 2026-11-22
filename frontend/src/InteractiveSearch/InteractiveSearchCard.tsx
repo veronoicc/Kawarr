@@ -6,6 +6,7 @@ import Tooltip from 'Components/Tooltip/Tooltip';
 import EpisodeFormats from 'Episode/EpisodeFormats';
 import EpisodeLanguages from 'Episode/EpisodeLanguages';
 import EpisodeQuality from 'Episode/EpisodeQuality';
+import ReleaseAttributes from 'Episode/ReleaseAttributes';
 import { kinds, tooltipPositions } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import formatDateTime from 'Utilities/Date/formatDateTime';
@@ -85,6 +86,7 @@ function InteractiveSearchCard(props: InteractiveSearchCardProps) {
             showRevision={true}
           />
           <EpisodeLanguages languages={languages} />
+          <ReleaseAttributes attributes={parsedInfo.attributes} />
 
           {customFormatScoreText ? (
             <Tooltip

@@ -243,6 +243,45 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
+        public void should_add_remaining_franchise_entries_when_tags_were_omitted()
+        {
+            var newSeries = new Series
+            {
+                AniDbId = 7525,
+                RootFolderPath = @"C:\Test\TV",
+                QualityProfileId = 4,
+                Monitored = true,
+                Tags = null,
+                AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All, AddFranchise = true }
+            };
+
+            GivenValidPath();
+
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Returns<int>(id => new Tuple<Series, List<Episode>>(new Series { AniDbId = id, Title = $"Title {id}", Tags = null }, new List<Episode>()));
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetMemberAniDbIds(7525))
+                  .Returns(new List<int> { 7525, 9134 });
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AllSeriesAniDbIds())
+                  .Returns(new Dictionary<int, int>());
+
+            List<Series> added = null;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
+                  .Callback<List<Series>>(l => added = l)
+                  .Returns<List<Series>>(l => l);
+
+            Subject.AddSeries(newSeries);
+
+            added.Should().ContainSingle().Which.AniDbId.Should().Be(9134);
+        }
+
+        [Test]
         public void should_not_add_franchise_entries_by_default()
         {
             var newSeries = new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV", AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All } };

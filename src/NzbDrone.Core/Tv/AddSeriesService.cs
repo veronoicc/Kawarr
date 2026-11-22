@@ -174,6 +174,9 @@ namespace NzbDrone.Core.Tv
 
             series.ApplyChanges(newSeries);
 
+            // API clients may omit tags; downstream code (franchise add, tag handling) expects a set.
+            series.Tags ??= new HashSet<int>();
+
             return series;
         }
 

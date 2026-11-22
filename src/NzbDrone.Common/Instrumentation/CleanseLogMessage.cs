@@ -55,6 +55,9 @@ namespace NzbDrone.Common.Instrumentation
             new(@"getTorrents\(""(?<secret>[^""]+?)""", RegexOptions.Compiled | RegexOptions.IgnoreCase, MatchTimeout),
             new(@"(?<=\?|&)(authkey|torrent_pass)=(?<secret>[^&=]+?)(?=""|&|$)", RegexOptions.Compiled | RegexOptions.IgnoreCase, MatchTimeout),
 
+            // AnimeBytes (passkey in the download path)
+            new(@"animebytes\.tv/torrent/\d+/download/(?<secret>[a-z0-9]+)", RegexOptions.Compiled | RegexOptions.IgnoreCase, MatchTimeout),
+
             // Plex
             new(@"(?<=\?|&)(X-Plex-Client-Identifier|X-Plex-Token)=(?<secret>[^&=]+?)(?= |&|$)", RegexOptions.Compiled | RegexOptions.IgnoreCase, MatchTimeout),
 

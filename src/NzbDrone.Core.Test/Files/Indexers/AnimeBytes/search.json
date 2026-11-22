@@ -1,0 +1,84 @@
+{
+  "Matches": 2,
+  "Groups": [
+    {
+      "ID": 501,
+      "CategoryName": "Anime",
+      "FullName": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
+      "GroupName": "TV Series",
+      "SeriesName": "Oreimo",
+      "Year": "2010",
+      "Image": "https://animebytes.tv/images/501.jpg",
+      "SynonymnsV2": {
+        "Japanese": "俺の妹がこんなに可愛いわけがない",
+        "Romaji": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
+        "Alternative": "Oreimo, My Little Sister"
+      },
+      "Description": "Kirino and Kyousuke.",
+      "Tags": ["comedy"],
+      "Torrents": [
+        {
+          "ID": 1001,
+          "EditionData": { "EditionTitle": "Episode 05" },
+          "RawDownMultiplier": 1,
+          "RawUpMultiplier": 1,
+          "Link": "https://animebytes.tv/torrent/1001/download/SECRETPASSKEY00000000000000000000",
+          "Property": "Web | MKV | h264 | 1080p | AAC | Softsubs (Kawarr-Subs) | Freeleech",
+          "Snatched": 40,
+          "Seeders": 12,
+          "Leechers": 1,
+          "Size": 1500000000,
+          "FileCount": 1,
+          "FileList": [ { "filename": "[Kawarr-Subs] Oreimo - 05 [1080p].mkv", "size": 1500000000 } ],
+          "UploadTime": "2026-11-22 10:00:00"
+        },
+        {
+          "ID": 1002,
+          "EditionData": { "EditionTitle": "Blu-ray" },
+          "RawDownMultiplier": 0,
+          "RawUpMultiplier": 1,
+          "Link": "https://animebytes.tv/torrent/1002/download/SECRETPASSKEY00000000000000000000",
+          "Property": "Blu-ray | MKV | h264 | 1080p | FLAC | Dual Audio | Softsubs (Kawarr-Subs)",
+          "Snatched": 300,
+          "Seeders": 55,
+          "Leechers": 3,
+          "Size": 40000000000,
+          "FileCount": 13,
+          "FileList": [
+            { "filename": "[Kawarr-Subs] Oreimo - 01 [BD 1080p].mkv", "size": 3000000000 },
+            { "filename": "[Kawarr-Subs] Oreimo - 02 [BD 1080p].mkv", "size": 3000000000 }
+          ],
+          "UploadTime": "2026-11-20 09:00:00"
+        }
+      ]
+    },
+    {
+      "ID": 502,
+      "CategoryName": "Anime",
+      "FullName": "Oreimo Special",
+      "GroupName": "TV Special",
+      "SeriesName": "Oreimo",
+      "Year": "2011",
+      "SynonymnsV2": {},
+      "Description": "",
+      "Tags": [],
+      "Torrents": [
+        {
+          "ID": 1003,
+          "EditionData": { "EditionTitle": "Special" },
+          "RawDownMultiplier": 1,
+          "RawUpMultiplier": 1,
+          "Link": "https://animebytes.tv/torrent/1003/download/SECRETPASSKEY00000000000000000000",
+          "Property": "Web | MKV | h264 | 720p | AAC | Softsubs (Kawarr-Subs)",
+          "Snatched": 1,
+          "Seeders": 1,
+          "Leechers": 0,
+          "Size": 500000000,
+          "FileCount": 1,
+          "FileList": [ { "filename": "special.mkv", "size": 500000000 } ],
+          "UploadTime": "2026-11-21 09:00:00"
+        }
+      ]
+    }
+  ]
+}

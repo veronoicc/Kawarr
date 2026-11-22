@@ -78,5 +78,6 @@ public enum DownloadRejectionReason
     DiskNotUpgrade,
     BeforeAirDate,
     MultipleSeries,
-    EntryNotInLibrary
+    EntryNotInLibrary,
+    KnownBadRelease
 }

@@ -423,6 +423,9 @@ namespace NzbDrone.Core.Parser
                 new Regex(@"^\[(?<subgroup>.+?)\][-_. ]?(?<title>.+?)(?:[-_. ]+(?<special>special|ova|ovd|ncop|nced)).*?(?<hash>[(\[][0-9A-F]{8}[)\]])?(?:$|\.mkv)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
+                // Anime - [SubGroup] Title batch or complete release without episode numbers (full entry)
+                new Regex(@"^\[(?<subgroup>.+?)\][-_. ]?(?<title>.+?)[-_. ]+(?<batch>[\[(]batch[\])]|batch|complete(?:[-_. ]series)?)(?:[-_. \[(]|$).*?(?<hash>[(\[][0-9A-F]{8}[)\]])?$",
+                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Episodes with a title, 3 digit season number, Single episodes (S001E05, 1x05, etc) & Multi-episode (S001E05E06, S001E05-06, S001E05 E06, etc)
                 new Regex(@"^(?<title>.+?)(?:(?:[-_\W](?<![()\[!]))+S?(?<season>(?<!\d+)(?:\d{3})(?!\d+))(?:[ex]|\W[ex]){1,2}(?<episode>\d{2,3}(?!\d+))(?:(?:\-|[ex]|\W[ex]|_){1,2}(?<episode>\d{2,3}(?!\d+)))*)(?:[-_. ]|$)",
@@ -1194,6 +1197,11 @@ namespace NzbDrone.Core.Parser
             else if (distinctSeasons.Count == 2)
             {
                 result.SeasonNumbers = Enumerable.Range(distinctSeasons.First(), distinctSeasons.Last() - distinctSeasons.First() + 1).ToList();
+            }
+            else if (!result.AbsoluteEpisodeNumbers.Any() && !result.EpisodeNumbers.Any() && matchCollection[0].Groups["batch"].Success)
+            {
+                // A batch without numbers is the whole entry, which AniDB addresses as season 1
+                result.SeasonNumbers = [1];
             }
             else if (!result.AbsoluteEpisodeNumbers.Any() && result.EpisodeNumbers.Any())
             {

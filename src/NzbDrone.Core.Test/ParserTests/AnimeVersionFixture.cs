@@ -14,6 +14,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("[SubsPlease] Anime Title - 01 (1080p) [B1F227CF]", 1)]
         [TestCase("[SubsPlease] Anime Title - 01v2 (1080p) [B1F227CF]", 2)]
         [TestCase("[SubsPlease] Anime Title - 01 v2 (1080p) [B1F227CF]", 2)]
+        [TestCase("[SubsPlease] Anime Title - 07v2", 2)]
+        [TestCase("[SubsPlease] Anime Title - 07 v3 [1080p]", 3)]
+        [TestCase("[SubsPlease] Anime Title - 07 [v2] [1080p]", 2)]
+        [TestCase("[SubsPlease] Anime Title - 07 [1080p]", 1)]
         public void should_be_able_to_parse_repack(string title, int version)
         {
             var result = QualityParser.ParseQuality(title);

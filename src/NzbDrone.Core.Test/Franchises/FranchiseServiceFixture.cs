@@ -316,6 +316,63 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_not_start_chain_at_earlier_alternative_version_outside_library()
+        {
+            _xml[9] = Chained(9, "TV Series", "2000-01-01", 20, (1, "Alternative Version"));
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"), (9, "Alternative Version"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            GivenLibrarySeries(1, 7);
+            GivenLibrarySeries(2, 7);
+
+            Subject.GetMainStoryChain(7).Select(e => (e.AniDbId, e.AbsoluteOffset)).Should().Equal((1, 0), (2, 12));
+        }
+
+        [Test]
+        public void should_refetch_stale_unfinished_sibling_outside_library_once()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, Chained(2, "TV Series", "2002-01-01", 0, (1, "Prequel")), DateTime.UtcNow.AddDays(-2)));
+            GivenLibrarySeries(1, 7);
+
+            var chain = Subject.GetMainStoryChain(7);
+
+            _fetched.Count(a => a == 2).Should().Be(1);
+            chain.Single(e => e.AniDbId == 2).EpisodeCount.Should().Be(12);
+        }
+
+        [Test]
+        public void should_not_refetch_finished_sibling_outside_library()
+        {
+            var finished = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel")).Replace("</startdate>", "</startdate><enddate>2002-03-01</enddate>");
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, finished, DateTime.UtcNow.AddDays(-2)));
+            GivenLibrarySeries(1, 7);
+
+            Subject.GetMainStoryChain(7);
+
+            _fetched.Should().NotContain(2);
+        }
+
+        [Test]
+        public void should_not_refetch_fresh_unfinished_sibling_outside_library()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, Chained(2, "TV Series", "2002-01-01", 0, (1, "Prequel")), DateTime.UtcNow.AddHours(-2)));
+            GivenLibrarySeries(1, 7);
+
+            Subject.GetMainStoryChain(7);
+
+            _fetched.Should().NotContain(2);
+        }
+
+        [Test]
         public void should_use_highest_regular_episode_when_count_unknown()
         {
             _xml[1] = Node(1, "TV Series", "2001-01-01", "One", (2, "Sequel"))

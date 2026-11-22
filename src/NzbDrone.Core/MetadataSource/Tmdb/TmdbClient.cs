@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
@@ -91,7 +92,7 @@ namespace NzbDrone.Core.MetadataSource.Tmdb
             {
                 response = _httpClient.Execute(request);
             }
-            catch (Exception ex) when (ex is WebException || ex is HttpException || ex is TimeoutException)
+            catch (Exception ex) when (ex is WebException || ex is HttpRequestException || ex is HttpException || ex is TimeoutException)
             {
                 // The exception message carries the url, which holds the api key for v3 keys; keep it out of the error.
                 throw new TmdbException($"TMDB request for {path} failed ({ex.GetType().Name})");

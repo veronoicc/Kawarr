@@ -108,5 +108,18 @@ namespace NzbDrone.Core.Test.MetadataSource.Tmdb
 
             action.Should().Throw<TmdbException>().Which.Message.Should().NotContain("0123456789abcdef");
         }
+
+        [Test]
+        public void should_wrap_http_request_exceptions()
+        {
+            GivenKey("0123456789abcdef0123456789abcdef");
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                  .Throws(new System.Net.Http.HttpRequestException("failed"));
+
+            Action action = () => Subject.GetSeason(5, 2);
+
+            action.Should().Throw<TmdbException>();
+        }
     }
 }

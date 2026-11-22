@@ -119,17 +119,40 @@ namespace NzbDrone.Core.Franchises
             var libraryByAniDbId = library.ToDictionary(s => s.AniDbId);
 
             // The library's own format (AniList can refine AniDB's) wins when known.
-            var main = Walk(libraryByAniDbId.Keys)
+            var main = Walk(libraryByAniDbId.Keys, libraryByAniDbId.Keys.ToHashSet())
                 .Where(n => MainStoryFormats.Contains(libraryByAniDbId.TryGetValue(n.AniDbId, out var s) && s.Format != AnimeFormat.Unknown ? s.Format : n.Format))
                 .ToDictionary(n => n.AniDbId);
 
-            var start = main.Values.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId).FirstOrDefault();
+            // The earliest main story member whose Sequel closure holds a library entry starts the chain, so an earlier
+            // unrelated parent story or alternative version outside the library cannot reset the numbering.
+            var chain = new List<Node>();
 
-            if (start == null)
+            foreach (var candidate in main.Values.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId))
             {
-                return new List<MainStoryEntry>();
+                chain = SequelClosure(candidate, main);
+
+                if (chain.Any(n => libraryByAniDbId.ContainsKey(n.AniDbId)))
+                {
+                    break;
+                }
+
+                chain.Clear();
             }
 
+            var offset = 0;
+            var entries = new List<MainStoryEntry>();
+
+            foreach (var node in chain.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId))
+            {
+                entries.Add(new MainStoryEntry(node.AniDbId, libraryByAniDbId.TryGetValue(node.AniDbId, out var series) ? series.Id : null, node.Count, offset));
+                offset += node.Count;
+            }
+
+            return entries;
+        }
+
+        private static List<Node> SequelClosure(Node start, Dictionary<int, Node> main)
+        {
             var chain = new List<Node> { start };
             var queue = new Queue<Node>();
             queue.Enqueue(start);
@@ -146,16 +169,7 @@ namespace NzbDrone.Core.Franchises
                 }
             }
 
-            var offset = 0;
-            var entries = new List<MainStoryEntry>();
-
-            foreach (var node in chain.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId))
-            {
-                entries.Add(new MainStoryEntry(node.AniDbId, libraryByAniDbId.TryGetValue(node.AniDbId, out var series) ? series.Id : null, node.Count, offset));
-                offset += node.Count;
-            }
-
-            return entries;
+            return chain;
         }
 
         public Franchise Get(int id)
@@ -291,7 +305,7 @@ namespace NzbDrone.Core.Franchises
             return (DisplayTitle(root), root.AniDbId);
         }
 
-        private List<Node> Walk(IEnumerable<int> startAniDbIds)
+        private List<Node> Walk(IEnumerable<int> startAniDbIds, ISet<int> libraryAniDbIds = null)
         {
             var nodes = new Dictionary<int, Node>();
             var seen = new HashSet<int>();
@@ -314,10 +328,9 @@ namespace NzbDrone.Core.Franchises
 
                 try
                 {
-                    (node, relations) = Load(aniDbId);
+                    (node, relations) = Load(aniDbId, libraryAniDbIds);
                 }
-                catch (Exception ex) when (!starts.Contains(aniDbId) &&
-                                           (ex is SeriesNotFoundException || ex is AniDbException || ex is HttpException || ex is TimeoutException || ex is XmlException))
+                catch (Exception ex) when (!starts.Contains(aniDbId) && IsUnreachable(ex))
                 {
                     // A missing/unreachable relative only makes the franchise incomplete; a later Recompute heals it.
                     _logger.Warn(ex, "Skipping AniDB entry {0} while building franchise", aniDbId);
@@ -338,16 +351,50 @@ namespace NzbDrone.Core.Franchises
             return nodes.Values.ToList();
         }
 
-        // Any-age cache first; only entries never fetched go through the paced client.
-        private (Node Node, List<AnimeRelation> Relations) Load(int aniDbId)
+        // Any-age cache first; only entries never fetched go through the paced client. With libraryAniDbIds set (main story chain),
+        // unfinished entries outside the library whose cache is older than 24 h are refetched, since their episode count can still change.
+        private (Node Node, List<AnimeRelation> Relations) Load(int aniDbId, ISet<int> libraryAniDbIds = null)
         {
-            var xml = _aniDbCache.FindByAniDbId(aniDbId)?.GetXml() ?? _aniDb.GetAnimeXml(aniDbId);
+            var cached = _aniDbCache.FindByAniDbId(aniDbId);
+            var xml = cached == null ? _aniDb.GetAnimeXml(aniDbId) : RefreshIfUnfinished(cached, libraryAniDbIds);
             var anime = AniDbAnimeParser.Parse(xml);
             var relations = AnimeRelationParser.FromAnime(anime);
 
             _relationRepository.ReplaceFor(aniDbId, relations);
 
             return (ToNode(aniDbId, anime), relations);
+        }
+
+        private string RefreshIfUnfinished(AniDbCache cached, ISet<int> libraryAniDbIds)
+        {
+            var xml = cached.GetXml();
+
+            if (libraryAniDbIds == null || libraryAniDbIds.Contains(cached.AniDbId) || cached.FetchedAt > DateTime.UtcNow.AddHours(-24))
+            {
+                return xml;
+            }
+
+            var end = AniDbAnimeParser.Parse(xml).EndDate;
+
+            if (end.HasValue && end.Value <= cached.FetchedAt)
+            {
+                return xml;
+            }
+
+            try
+            {
+                return _aniDb.GetAnimeXml(cached.AniDbId);
+            }
+            catch (Exception ex) when (IsUnreachable(ex))
+            {
+                _logger.Warn(ex, "Using stale AniDB data of entry {0}", cached.AniDbId);
+                return xml;
+            }
+        }
+
+        private static bool IsUnreachable(Exception ex)
+        {
+            return ex is SeriesNotFoundException || ex is AniDbException || ex is HttpException || ex is TimeoutException || ex is XmlException;
         }
 
         private static Node ToNode(int aniDbId, AniDbAnime anime)

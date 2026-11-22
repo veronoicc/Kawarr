@@ -110,7 +110,9 @@ namespace NzbDrone.Core.DecisionEngine
                         }
                         else if (remoteEpisode.Episodes.Empty())
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownEpisode, "Unable to identify correct episode(s) using release name "));
+                            decision = remoteEpisode.MissingSiblingAniDbId.HasValue
+                                ? new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.EntryNotInLibrary, $"Entry not in library: {remoteEpisode.MissingSiblingTitle} (AniDB {remoteEpisode.MissingSiblingAniDbId})"))
+                                : new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownEpisode, "Unable to identify correct episode(s) using release name "));
                         }
                         else
                         {

@@ -85,6 +85,14 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
                 }
             }
 
+            if (episodes.Empty())
+            {
+                var missing = _parsingService.ResolveEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series, null, true);
+
+                localEpisode.MissingSiblingAniDbId = missing?.MissingSiblingAniDbId;
+                localEpisode.MissingSiblingTitle = missing?.MissingSiblingTitle;
+            }
+
             return episodes;
         }
 

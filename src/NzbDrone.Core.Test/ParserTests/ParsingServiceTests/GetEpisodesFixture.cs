@@ -53,6 +53,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 Episodes = _episodes
             };
 
+            Mocker.SetConstant<IFranchiseEpisodeResolver>(Mocker.Resolve<FranchiseEpisodeResolver>());
+
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindAllByTitle(It.IsAny<string>()))
                   .Returns(new List<Series> { _series });
@@ -99,7 +101,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.ImdbId, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IEpisodeService>()
-                .Verify(v => v.FindEpisode(It.IsAny<int>(), 1), Times.Once());
+                .Verify(v => v.FindEpisode(It.IsAny<int>(), 1, 1), Times.Once());
         }
 
         [Test]

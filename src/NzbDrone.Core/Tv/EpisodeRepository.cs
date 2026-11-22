@@ -48,16 +48,19 @@ namespace NzbDrone.Core.Tv
                 return episode;
             });
 
+        // AniDB addresses are not unique within an entry (One Piece P101 and O1 are both (0,401)): the first one wins.
         public Episode Find(int seriesId, int season, int episodeNumber)
         {
             return Query(s => s.SeriesId == seriesId && s.SeasonNumber == season && s.EpisodeNumber == episodeNumber)
-                               .SingleOrDefault();
+                               .OrderBy(e => e.Id)
+                               .FirstOrDefault();
         }
 
         public Episode Find(int seriesId, int absoluteEpisodeNumber)
         {
             return Query(s => s.SeriesId == seriesId && s.AbsoluteEpisodeNumber == absoluteEpisodeNumber)
-                        .SingleOrDefault();
+                        .OrderBy(e => e.Id)
+                        .FirstOrDefault();
         }
 
         public List<Episode> GetEpisodes(int seriesId)

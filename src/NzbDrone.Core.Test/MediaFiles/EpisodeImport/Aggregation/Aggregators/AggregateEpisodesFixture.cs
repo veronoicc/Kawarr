@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FizzWare.NBuilder;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Extensions;
@@ -176,6 +177,31 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
 
             Mocker.GetMock<IParsingService>()
                   .Verify(v => v.GetEpisodes(specialEpisodeInfo, _series, null), Times.Once());
+        }
+
+        [Test]
+        public void should_flag_missing_sibling_entry_when_no_episodes_are_found()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.GetEpisodes(fileEpisodeInfo, _series, null))
+                  .Returns(new List<Episode>());
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveEpisodes(fileEpisodeInfo, _series, null, true))
+                  .Returns(new FranchiseResolution { Entry = _series, MissingSiblingAniDbId = 9134, MissingSiblingTitle = "Oreimo 2" });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.MissingSiblingAniDbId.Should().Be(9134);
+            localEpisode.MissingSiblingTitle.Should().Be("Oreimo 2");
         }
     }
 }

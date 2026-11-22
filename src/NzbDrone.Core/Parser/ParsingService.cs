@@ -18,6 +18,7 @@ namespace NzbDrone.Core.Parser
         RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, Series series);
         RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds);
         List<Episode> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null);
+        FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null, bool restrictToEntry = false);
         ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, string imdbId, SearchCriteriaBase searchCriteria = null);
         ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, Series series);
         ParsedEpisodeInfo ParseTitle(string title);
@@ -30,18 +31,21 @@ namespace NzbDrone.Core.Parser
         private readonly ISeriesService _seriesService;
         private readonly IAnimeTitleIndex _titleIndex;
         private readonly ILibraryAwareParser _libraryAwareParser;
+        private readonly IFranchiseEpisodeResolver _franchiseEpisodeResolver;
         private readonly Logger _logger;
 
         public ParsingService(IEpisodeService episodeService,
                               ISeriesService seriesService,
                               IAnimeTitleIndex titleIndex,
                               ILibraryAwareParser libraryAwareParser,
+                              IFranchiseEpisodeResolver franchiseEpisodeResolver,
                               Logger logger)
         {
             _episodeService = episodeService;
             _seriesService = seriesService;
             _titleIndex = titleIndex;
             _libraryAwareParser = libraryAwareParser;
+            _franchiseEpisodeResolver = franchiseEpisodeResolver;
             _logger = logger;
         }
 
@@ -253,7 +257,12 @@ namespace NzbDrone.Core.Parser
 
                 if (seasonNumber.HasValue)
                 {
-                    remoteEpisode.Episodes = GetEpisodes(parsedEpisodeInfo, series, seasonNumber.Value, searchCriteria);
+                    var resolution = Resolve(series, parsedEpisodeInfo, seasonNumber.Value, searchCriteria, false);
+
+                    remoteEpisode.Series = resolution.Entry;
+                    remoteEpisode.Episodes = resolution.Episodes;
+                    remoteEpisode.MissingSiblingAniDbId = resolution.MissingSiblingAniDbId;
+                    remoteEpisode.MissingSiblingTitle = resolution.MissingSiblingTitle;
                 }
             }
 
@@ -275,47 +284,18 @@ namespace NzbDrone.Core.Parser
 
         public List<Episode> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null)
         {
-            if (parsedEpisodeInfo.SeasonNumbers.Empty())
-            {
-                return new List<Episode>();
-            }
-
-            return GetEpisodes(parsedEpisodeInfo, series, parsedEpisodeInfo.SeasonNumbers.First(), searchCriteria);
+            // Import maps a file into the entry it was matched to; other entries of the franchise are P6.3's per-file resolution
+            return ResolveEpisodes(parsedEpisodeInfo, series, searchCriteria, true).Episodes;
         }
 
-        private List<Episode> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, int mappedSeasonNumber, SearchCriteriaBase searchCriteria)
+        public FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null, bool restrictToEntry = false)
         {
-            if (parsedEpisodeInfo.FullSeason)
+            if (parsedEpisodeInfo.SeasonNumbers.Empty())
             {
-                if (parsedEpisodeInfo.IsMultiSeason)
-                {
-                    return GetMultiSeasonEpisodes(parsedEpisodeInfo, series);
-                }
-
-                return _episodeService.GetEpisodesBySeason(series.Id, mappedSeasonNumber);
+                return new FranchiseResolution { Entry = series };
             }
 
-            if (parsedEpisodeInfo.IsAbsoluteNumbering)
-            {
-                return GetAnimeEpisodes(series, parsedEpisodeInfo);
-            }
-
-            if (parsedEpisodeInfo.IsPossibleSceneSeasonSpecial)
-            {
-                var parsedSpecialEpisodeInfo = ParseSpecialEpisodeTitle(parsedEpisodeInfo, parsedEpisodeInfo.ReleaseTitle, series);
-
-                if (parsedSpecialEpisodeInfo != null)
-                {
-                    return GetStandardEpisodes(series, parsedSpecialEpisodeInfo, parsedSpecialEpisodeInfo.SeasonNumbers.First(), searchCriteria);
-                }
-            }
-
-            if (parsedEpisodeInfo.Special && mappedSeasonNumber != 0)
-            {
-                return new List<Episode>();
-            }
-
-            return GetStandardEpisodes(series, parsedEpisodeInfo, mappedSeasonNumber, searchCriteria);
+            return Resolve(series, parsedEpisodeInfo, parsedEpisodeInfo.SeasonNumbers.First(), searchCriteria, restrictToEntry);
         }
 
         public ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, string imdbId, SearchCriteriaBase searchCriteria = null)
@@ -574,11 +554,18 @@ namespace NzbDrone.Core.Parser
             return _seriesService.FindSeries(ids) ?? new List<Series>();
         }
 
-        private static Series SelectTitleMatch(List<Series> titleMatches, List<Series> ambiguousSeries)
+        private Series SelectTitleMatch(List<Series> titleMatches, List<Series> ambiguousSeries)
         {
             if (titleMatches.Count == 1)
             {
                 return titleMatches.First();
+            }
+
+            var franchiseEntry = SelectFranchiseEntry(titleMatches);
+
+            if (franchiseEntry != null)
+            {
+                return franchiseEntry;
             }
 
             AddAmbiguousSeries(titleMatches, ambiguousSeries);
@@ -586,72 +573,68 @@ namespace NzbDrone.Core.Parser
             return null;
         }
 
+        // Entries of one franchise often share a title ("Title" and "Title." for two cours): the franchise resolver sorts the numbers
+        // out, so the first main story entry stands for all of them instead of the title being ambiguous.
+        private Series SelectFranchiseEntry(List<Series> matches)
+        {
+            if (matches.Count < 2 || matches[0].FranchiseId <= 0 || matches.Any(m => m.FranchiseId != matches[0].FranchiseId))
+            {
+                return null;
+            }
+
+            var chain = _titleIndex.GetMainStoryChain(matches[0].FranchiseId);
+
+            return chain?.Select(c => matches.FirstOrDefault(m => m.Id == c.SeriesId)).FirstOrDefault(m => m != null)
+                   ?? matches.OrderBy(m => m.FirstAired ?? DateTime.MaxValue).ThenBy(m => m.AniDbId).First();
+        }
+
         private static void AddAmbiguousSeries(List<Series> matches, List<Series> ambiguousSeries)
         {
             ambiguousSeries?.AddRange(matches.Where(s => ambiguousSeries.All(a => a.Id != s.Id)));
         }
 
-        private List<Episode> GetAnimeEpisodes(Series series, ParsedEpisodeInfo parsedEpisodeInfo)
+        private FranchiseResolution Resolve(Series series, ParsedEpisodeInfo parsedEpisodeInfo, int mappedSeasonNumber, SearchCriteriaBase searchCriteria, bool restrictToEntry)
         {
-            var result = new List<Episode>();
-
-            foreach (var absoluteEpisodeNumber in parsedEpisodeInfo.AbsoluteEpisodeNumbers)
+            if (parsedEpisodeInfo.FullSeason)
             {
-                var episode = parsedEpisodeInfo.Special
-                    ? _episodeService.FindEpisode(series.Id, 0, absoluteEpisodeNumber)
-                    : null;
-
-                episode ??= _episodeService.FindEpisode(series.Id, absoluteEpisodeNumber);
-
-                if (episode != null)
+                return new FranchiseResolution
                 {
-                    _logger.Debug("Using absolute episode number {0} for: {1} - {2}x{3:00}",
-                                absoluteEpisodeNumber,
-                                series.Title,
-                                episode.SeasonNumber,
-                                episode.EpisodeNumber);
+                    Entry = series,
+                    Episodes = parsedEpisodeInfo.IsMultiSeason
+                        ? GetMultiSeasonEpisodes(parsedEpisodeInfo, series)
+                        : _episodeService.GetEpisodesBySeason(series.Id, mappedSeasonNumber)
+                };
+            }
 
-                    result.Add(episode);
+            if (!parsedEpisodeInfo.IsAbsoluteNumbering)
+            {
+                if (parsedEpisodeInfo.IsPossibleSceneSeasonSpecial)
+                {
+                    var parsedSpecialEpisodeInfo = ParseSpecialEpisodeTitle(parsedEpisodeInfo, parsedEpisodeInfo.ReleaseTitle, series);
+
+                    if (parsedSpecialEpisodeInfo != null)
+                    {
+                        return _franchiseEpisodeResolver.Resolve(series, parsedSpecialEpisodeInfo, restrictToEntry);
+                    }
+                }
+
+                if (parsedEpisodeInfo.Special && mappedSeasonNumber != 0)
+                {
+                    return new FranchiseResolution { Entry = series };
+                }
+
+                // The episodes the search asked for need no lookup
+                var requested = parsedEpisodeInfo.EpisodeNumbers?
+                    .Select(n => searchCriteria?.Episodes.SingleOrDefault(e => e.SeasonNumber == mappedSeasonNumber && e.EpisodeNumber == n))
+                    .ToList();
+
+                if (requested is { Count: > 0 } && requested.All(e => e != null))
+                {
+                    return new FranchiseResolution { Entry = series, Episodes = requested };
                 }
             }
 
-            return result;
-        }
-
-        private List<Episode> GetStandardEpisodes(Series series, ParsedEpisodeInfo parsedEpisodeInfo, int mappedSeasonNumber, SearchCriteriaBase searchCriteria)
-        {
-            var result = new List<Episode>();
-
-            if (parsedEpisodeInfo.EpisodeNumbers == null)
-            {
-                return new List<Episode>();
-            }
-
-            foreach (var episodeNumber in parsedEpisodeInfo.EpisodeNumbers)
-            {
-                Episode episodeInfo = null;
-
-                if (searchCriteria != null)
-                {
-                    episodeInfo = searchCriteria.Episodes.SingleOrDefault(e => e.SeasonNumber == mappedSeasonNumber && e.EpisodeNumber == episodeNumber);
-                }
-
-                if (episodeInfo == null)
-                {
-                    episodeInfo = _episodeService.FindEpisode(series.Id, mappedSeasonNumber, episodeNumber);
-                }
-
-                if (episodeInfo != null)
-                {
-                    result.Add(episodeInfo);
-                }
-                else
-                {
-                    _logger.Debug("Unable to find {0}", parsedEpisodeInfo);
-                }
-            }
-
-            return result;
+            return _franchiseEpisodeResolver.Resolve(series, parsedEpisodeInfo, restrictToEntry);
         }
     }
 }

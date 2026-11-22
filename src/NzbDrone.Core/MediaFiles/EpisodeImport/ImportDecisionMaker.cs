@@ -129,7 +129,11 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
 
                 if (localEpisode.Episodes.Empty())
                 {
-                    if (IsPartialSeason(localEpisode))
+                    if (localEpisode.MissingSiblingAniDbId.HasValue)
+                    {
+                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, $"Entry not in library: {localEpisode.MissingSiblingTitle} (AniDB {localEpisode.MissingSiblingAniDbId})"));
+                    }
+                    else if (IsPartialSeason(localEpisode))
                     {
                         decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.PartialSeason, "Partial season packs are not supported"));
                     }

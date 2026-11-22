@@ -99,6 +99,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
+        public void should_reject_release_for_entry_not_in_library()
+        {
+            GivenSpecifications(_pass1);
+
+            _remoteEpisode.Episodes = new List<Episode>();
+            _remoteEpisode.MissingSiblingAniDbId = 9134;
+            _remoteEpisode.MissingSiblingTitle = "Oreimo 2";
+
+            var decision = Subject.GetRssDecision(_reports).Single();
+
+            decision.Approved.Should().BeFalse();
+            decision.Rejections.Should().ContainSingle(r => r.Reason == DownloadRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Oreimo 2 (AniDB 9134)");
+        }
+
+        [Test]
         public void should_call_all_specifications()
         {
             GivenSpecifications(_pass1, _pass2, _pass3, _fail1, _fail2, _fail3);

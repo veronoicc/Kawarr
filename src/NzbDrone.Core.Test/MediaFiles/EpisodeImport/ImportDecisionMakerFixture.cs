@@ -174,6 +174,26 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         }
 
         [Test]
+        public void should_reject_file_of_entry_not_in_library()
+        {
+            GivenSpecifications(_pass1);
+
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
+                  {
+                      localEpisode.Episodes = new List<Episode>();
+                      localEpisode.MissingSiblingAniDbId = 9134;
+                      localEpisode.MissingSiblingTitle = "Oreimo 2";
+                  });
+
+            var result = Subject.GetImportDecisions(_videoFiles, _series).Single();
+
+            result.Approved.Should().BeFalse();
+            result.Rejections.Should().ContainSingle(r => r.Reason == ImportRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Oreimo 2 (AniDB 9134)");
+        }
+
+        [Test]
         public void should_not_blowup_the_process_due_to_failed_parse()
         {
             GivenSpecifications(_pass1);

@@ -38,11 +38,12 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Returns((IEnumerable<int> ids) => _library.Where(s => ids.Contains(s.Id)).ToList());
             Mocker.GetMock<ISeriesService>().Setup(s => s.FindByTvdbId(It.IsAny<int>())).Returns((int id) => _library.FirstOrDefault(s => s.TvdbId == id));
             Mocker.GetMock<IFranchiseRepository>().Setup(f => f.All()).Returns(new List<Franchise>());
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.FindEpisode(1, 11)).Returns(_episode11);
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.FindEpisode(1, 1, 11)).Returns(_episode11);
             Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodesBySeason(2, 1)).Returns([new Episode { Id = 21, SeriesId = 2, SeasonNumber = 1, EpisodeNumber = 1 }]);
 
             Mocker.SetConstant<IAnimeTitleIndex>(Mocker.Resolve<AnimeTitleIndex>());
             Mocker.SetConstant<ILibraryAwareParser>(Mocker.Resolve<LibraryAwareParser>());
+            Mocker.SetConstant<IFranchiseEpisodeResolver>(Mocker.Resolve<FranchiseEpisodeResolver>());
         }
 
         [Test]

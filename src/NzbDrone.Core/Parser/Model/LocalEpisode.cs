@@ -22,6 +22,10 @@ namespace NzbDrone.Core.Parser.Model
         public ParsedEpisodeInfo FolderEpisodeInfo { get; set; }
         public Series Series { get; set; }
         public List<Episode> Episodes { get; set; } = [];
+
+        // Set when the file's numbers belong to a main story entry that is not in the library
+        public int? MissingSiblingAniDbId { get; set; }
+        public string MissingSiblingTitle { get; set; }
         public List<DeletedEpisodeFile> OldFiles { get; set; }
         public QualityModel Quality { get; set; }
         public List<Language> Languages { get; set; } = [];

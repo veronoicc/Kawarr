@@ -6,6 +6,7 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser;
@@ -29,6 +30,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             _series = Builder<Series>.CreateNew()
                 .With(s => s.Title = "30 Stone")
                 .With(s => s.CleanTitle = "stone")
+                .With(s => s.FranchiseId = 0)
                 .Build();
 
             _episodes = Builder<Episode>.CreateListOfSize(1)
@@ -53,6 +55,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 SeasonNumber = _episodes.First().SeasonNumber,
                 Episodes = _episodes
             };
+
+            Mocker.SetConstant<IFranchiseEpisodeResolver>(Mocker.Resolve<FranchiseEpisodeResolver>());
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(It.IsAny<int>()))
@@ -371,6 +375,26 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             result.Series.Should().BeNull();
             result.AmbiguousSeries.Should().BeEquivalentTo(new[] { series, otherSeries });
+        }
+
+        [Test]
+        public void should_pick_first_main_story_entry_when_title_matches_entries_of_one_franchise()
+        {
+            var first = new Series { Id = 1, AniDbId = 11, FranchiseId = 7 };
+            var second = new Series { Id = 2, AniDbId = 12, FranchiseId = 7 };
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindAllByTitle(It.IsAny<string>()))
+                  .Returns(new List<Series> { second, first });
+
+            Mocker.GetMock<IAnimeTitleIndex>()
+                  .Setup(i => i.GetMainStoryChain(7))
+                  .Returns(new List<MainStoryEntry> { new(11, 1, 12, 0), new(12, 2, 12, 12) });
+
+            var result = Subject.Map(_parsedEpisodeInfo, 0, imdbId: null);
+
+            result.Series.Should().Be(first);
+            result.AmbiguousSeries.Should().BeEmpty();
         }
     }
 }

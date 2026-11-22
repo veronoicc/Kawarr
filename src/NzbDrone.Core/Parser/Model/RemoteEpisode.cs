@@ -16,6 +16,10 @@ namespace NzbDrone.Core.Parser.Model
         public Series Series { get; set; }
         public List<Series> AmbiguousSeries { get; set; } = new List<Series>();
         public List<Episode> Episodes { get; set; }
+
+        // Set when the release's numbers belong to a main story entry that is not in the library (no episodes are mapped then)
+        public int? MissingSiblingAniDbId { get; set; }
+        public string MissingSiblingTitle { get; set; }
         public bool EpisodeRequested { get; set; }
         public bool DownloadAllowed { get; set; }
         public TorrentSeedConfiguration SeedConfiguration { get; set; }

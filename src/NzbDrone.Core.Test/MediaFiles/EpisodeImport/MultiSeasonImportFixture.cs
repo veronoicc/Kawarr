@@ -134,6 +134,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                   .Setup(s => s.ProvideImportItem(It.IsAny<DownloadClientItem>(), It.IsAny<DownloadClientItem>()))
                   .Returns<DownloadClientItem, DownloadClientItem>((i, _) => i);
 
+            Mocker.SetConstant<IFranchiseEpisodeResolver>(Mocker.Resolve<FranchiseEpisodeResolver>());
             Mocker.SetConstant<IParsingService>(Mocker.Resolve<ParsingService>());
 
             Mocker.SetConstant<IEnumerable<IAggregateLocalEpisode>>(new IAggregateLocalEpisode[]

@@ -259,14 +259,14 @@ namespace NzbDrone.Core.Parser
                 if (seasonNumber.HasValue)
                 {
                     // The grab-derived re-resolutions restrict to the grabbed entry, the grab itself resolves unrestricted
-                    var resolution = Resolve(series, parsedEpisodeInfo, seasonNumber.Value, searchCriteria, grabMode.HasValue, grabMode == GrabResolutionMode.Title);
+                    var resolution = Resolve(series, parsedEpisodeInfo, seasonNumber.Value, searchCriteria, grabMode.HasValue, grabMode);
 
                     remoteEpisode.Series = resolution.Entry;
                     remoteEpisode.Episodes = resolution.Episodes;
 
-                    // Decided once at grab time: explicit only when the searched entry itself owns the resolved episodes
+                    // Decided once at grab time: explicit only when the search short-circuit supplied the series (the input series is the searched entry)
                     remoteEpisode.ResolutionMode = grabMode ??
-                        (searchCriteria != null && resolution.Entry?.Id == searchCriteria.Series.Id ? GrabResolutionMode.Explicit : GrabResolutionMode.Title);
+                        (searchCriteria != null && series.Id == searchCriteria.Series.Id ? GrabResolutionMode.Explicit : GrabResolutionMode.Title);
                     remoteEpisode.MissingSiblingAniDbId = resolution.MissingSiblingAniDbId;
                     remoteEpisode.MissingSiblingTitle = resolution.MissingSiblingTitle;
                 }
@@ -296,22 +296,22 @@ namespace NzbDrone.Core.Parser
 
         public FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null, bool restrictToEntry = false)
         {
-            return ResolveEpisodes(parsedEpisodeInfo, series, searchCriteria, restrictToEntry, false);
+            return ResolveEpisodes(parsedEpisodeInfo, series, searchCriteria, restrictToEntry, null);
         }
 
         public FranchiseResolution ResolveGrabbedEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, GrabResolutionMode mode)
         {
-            return ResolveEpisodes(parsedEpisodeInfo, series, null, true, mode == GrabResolutionMode.Title);
+            return ResolveEpisodes(parsedEpisodeInfo, series, null, true, mode);
         }
 
-        private FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria, bool restrictToEntry, bool fromGrab)
+        private FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria, bool restrictToEntry, GrabResolutionMode? mode)
         {
             if (parsedEpisodeInfo.SeasonNumbers.Empty())
             {
                 return new FranchiseResolution { Entry = series };
             }
 
-            return Resolve(series, parsedEpisodeInfo, parsedEpisodeInfo.SeasonNumbers.First(), searchCriteria, restrictToEntry, fromGrab);
+            return Resolve(series, parsedEpisodeInfo, parsedEpisodeInfo.SeasonNumbers.First(), searchCriteria, restrictToEntry, mode);
         }
 
         public ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, string imdbId, SearchCriteriaBase searchCriteria = null)
@@ -614,7 +614,7 @@ namespace NzbDrone.Core.Parser
             ambiguousSeries?.AddRange(matches.Where(s => ambiguousSeries.All(a => a.Id != s.Id)));
         }
 
-        private FranchiseResolution Resolve(Series series, ParsedEpisodeInfo parsedEpisodeInfo, int mappedSeasonNumber, SearchCriteriaBase searchCriteria, bool restrictToEntry, bool fromGrab = false)
+        private FranchiseResolution Resolve(Series series, ParsedEpisodeInfo parsedEpisodeInfo, int mappedSeasonNumber, SearchCriteriaBase searchCriteria, bool restrictToEntry, GrabResolutionMode? mode = null)
         {
             if (parsedEpisodeInfo.FullSeason)
             {
@@ -631,7 +631,7 @@ namespace NzbDrone.Core.Parser
                 }
 
                 // "Title S02" while the entry has no season 2: the second main story entry
-                return ResolveInFranchise(series, parsedEpisodeInfo, restrictToEntry, fromGrab);
+                return ResolveInFranchise(series, parsedEpisodeInfo, restrictToEntry, mode);
             }
 
             if (!parsedEpisodeInfo.IsAbsoluteNumbering)
@@ -642,7 +642,7 @@ namespace NzbDrone.Core.Parser
 
                     if (parsedSpecialEpisodeInfo != null)
                     {
-                        return ResolveInFranchise(series, parsedSpecialEpisodeInfo, restrictToEntry, fromGrab);
+                        return ResolveInFranchise(series, parsedSpecialEpisodeInfo, restrictToEntry, mode);
                     }
                 }
 
@@ -662,14 +662,15 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
-            return ResolveInFranchise(series, parsedEpisodeInfo, restrictToEntry, fromGrab);
+            return ResolveInFranchise(series, parsedEpisodeInfo, restrictToEntry, mode);
         }
 
         // Explicit entry (disk scan, manual import, entry search): that entry's own numbers win.
         // From a grab (tracked/pending/completed download): resolved from the title like the grab did, so "Title - 13" is S2e1 every time.
-        private FranchiseResolution ResolveInFranchise(Series series, ParsedEpisodeInfo info, bool restrictToEntry, bool fromGrab)
+        private FranchiseResolution ResolveInFranchise(Series series, ParsedEpisodeInfo info, bool restrictToEntry, GrabResolutionMode? mode)
         {
-            var start = FindTitleEntryInFranchise(series, info, fromGrab) ?? series;
+            // Manual (interactive override): the chosen entry's own numbers, the title is ignored
+            var start = (mode == GrabResolutionMode.Manual ? null : FindTitleEntryInFranchise(series, info, mode == GrabResolutionMode.Title)) ?? series;
             var result = _franchiseEpisodeResolver.Resolve(start, info, restrictToEntry, series.Id);
 
             if (restrictToEntry)

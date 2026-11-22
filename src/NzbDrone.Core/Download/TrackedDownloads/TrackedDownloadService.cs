@@ -134,13 +134,19 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     .OrderByDescending(h => h.Date)
                     .ToList();
 
+                var grabbedItems = historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed).ToList();
+
+                // Legacy grabs carry no key: title mode
+                var mode = grabbedItems.FirstOrDefault()?.Data?.GetValueOrDefault("kawarrResolution") switch
+                {
+                    "explicit" => GrabResolutionMode.Explicit,
+                    "manual" => GrabResolutionMode.Manual,
+                    _ => GrabResolutionMode.Title
+                };
+
                 if (parsedEpisodeInfo != null)
                 {
-                    var grabbedItems = historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed).ToList();
                     var grabbedSeries = grabbedItems.Any() ? _seriesService.GetSeries(grabbedItems[0].SeriesId) : null;
-
-                    // Legacy grabs carry no key: title mode
-                    var mode = grabbedItems.FirstOrDefault()?.Data?.GetValueOrDefault("kawarrResolution") == "explicit" ? GrabResolutionMode.Explicit : GrabResolutionMode.Title;
 
                     if (downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported })
                     {
@@ -185,8 +191,12 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                         {
                             trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo,
                                 firstHistoryItem.SeriesId,
-                                historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed)
-                                    .Select(h => h.EpisodeId).Distinct());
+                                grabbedItems.Select(h => h.EpisodeId).Distinct());
+
+                            if (trackedDownload.RemoteEpisode != null)
+                            {
+                                trackedDownload.RemoteEpisode.ResolutionMode = mode;
+                            }
                         }
                     }
 

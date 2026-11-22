@@ -120,7 +120,8 @@ public class ReleaseController : RestController<ReleaseResource>
                     CustomFormats = remoteEpisode.CustomFormats,
                     CustomFormatScore = remoteEpisode.CustomFormatScore,
                     SeriesMatchType = remoteEpisode.SeriesMatchType,
-                    ReleaseSource = remoteEpisode.ReleaseSource
+                    ReleaseSource = remoteEpisode.ReleaseSource,
+                    ResolutionMode = GrabResolutionMode.Manual
                 };
 
                 remoteEpisode.Series = _seriesService.GetSeries(overrideInfo.SeriesId!.Value);

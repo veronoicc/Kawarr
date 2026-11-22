@@ -108,6 +108,43 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Subject.ResolveGrabbedEpisodes(Absolute("Title", 17), _library[1], GrabResolutionMode.Title).Episodes.Select(e => e.Id).Should().Equal(2005);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void should_keep_the_chosen_entry_for_manual_overrides(bool identicalTitles)
+        {
+            if (!identicalTitles)
+            {
+                _library[1].Title = "Title Second";
+                _library[1].CleanTitle = "titlesecond";
+            }
+
+            var info = Absolute("Title", 5);
+
+            Subject.Map(info, _library[1], GrabResolutionMode.Manual).Episodes.Select(e => e.Id).Should().Equal(2005);
+            Subject.ResolveGrabbedEpisodes(info, _library[1], GrabResolutionMode.Manual).Episodes.Select(e => e.Id).Should().Equal(2005);
+
+            if (!identicalTitles)
+            {
+                // The title names only S1: without the manual mode the grabbed entry's numbers are lost
+                Subject.ResolveGrabbedEpisodes(info, _library[1], GrabResolutionMode.Explicit).Episodes.Should().BeEmpty();
+            }
+        }
+
+        [Test]
+        public void should_use_title_mode_when_the_entry_search_did_not_short_circuit_to_the_searched_entry()
+        {
+            _library[1].CleanTitle = "other";
+
+            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
+            var info = Absolute("Title", 13);
+            var grabbed = Subject.Map(info, 0, null, criteria);
+
+            grabbed.ResolutionMode.Should().Be(GrabResolutionMode.Title);
+            grabbed.Series.Id.Should().Be(2);
+            grabbed.Episodes.Select(e => e.Id).Should().Equal(2001);
+            Subject.ResolveGrabbedEpisodes(info, _library[1], grabbed.ResolutionMode).Episodes.Select(e => e.Id).Should().Equal(2001);
+        }
+
         [Test]
         public void should_resolve_explicit_entry_own_numbers_even_with_identical_titles()
         {

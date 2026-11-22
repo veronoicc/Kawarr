@@ -101,7 +101,8 @@ namespace Sonarr.Api.V3.Indexers
                         CustomFormats = remoteEpisode.CustomFormats,
                         CustomFormatScore = remoteEpisode.CustomFormatScore,
                         SeriesMatchType = remoteEpisode.SeriesMatchType,
-                        ReleaseSource = remoteEpisode.ReleaseSource
+                        ReleaseSource = remoteEpisode.ReleaseSource,
+                        ResolutionMode = GrabResolutionMode.Manual
                     };
 
                     remoteEpisode.Series = _seriesService.GetSeries(release.SeriesId!.Value);

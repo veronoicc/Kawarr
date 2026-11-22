@@ -56,7 +56,10 @@ namespace NzbDrone.Core.Parser.Model
         Title = 0,
 
         // Against the searched entry's own numbers
-        Explicit = 1
+        Explicit = 1,
+
+        // Chosen by the user in an interactive search override: the chosen entry's own numbers, the title is ignored
+        Manual = 2
     }
 
     public enum ReleaseSourceType

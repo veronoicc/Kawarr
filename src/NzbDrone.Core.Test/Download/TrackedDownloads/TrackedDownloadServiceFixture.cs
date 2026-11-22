@@ -146,6 +146,18 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         }
 
         [Test]
+        public void should_map_with_the_persisted_manual_mode()
+        {
+            var mapped = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+            var fromIds = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 9 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+
+            var tracked = TrackWithGrabbedEntry(mapped, fromIds, "manual", GrabResolutionMode.Manual);
+
+            tracked.RemoteEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+            tracked.RemoteEpisode.ResolutionMode.Should().Be(GrabResolutionMode.Manual);
+        }
+
+        [Test]
         public void should_map_with_the_persisted_explicit_mode()
         {
             var mapped = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };

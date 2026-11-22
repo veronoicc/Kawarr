@@ -1,4 +1,5 @@
 Copyright (C)  
+2025 Kawarr contributors (fork of Sonarr)  
 2014-2017 Mark McDowall, Keivan Beigi, Taloth Saldono and contributors  
 2010-2014 Mark McDowall, Keivan Beigi and contributors  
 

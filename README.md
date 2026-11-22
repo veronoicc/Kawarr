@@ -1,85 +1,49 @@
-# <img width="24px" src="./Logo/256.png" alt="Sonarr"></img> Sonarr
+# <img width="24px" src="./Logo/256.png" alt="Kawarr"></img> Kawarr
 
-[![Translated](https://translate.servarr.com/widget/servarr/sonarr/svg-badge.svg)](https://translate.servarr.com/engage/servarr/)
-[![Backers on Open Collective](https://opencollective.com/Sonarr/backers/badge.svg)](#backers)
-[![Sponsors on Open Collective](https://opencollective.com/Sonarr/sponsors/badge.svg)](#sponsors)
-[![Mega Sponsors on Open Collective](https://opencollective.com/Sonarr/megasponsors/badge.svg)](#mega-sponsors)
-
-Sonarr is a PVR for Usenet and BitTorrent users. It can monitor multiple RSS feeds for new episodes of your favorite shows and will grab, sort and rename them. It can also be configured to automatically upgrade the quality of files already downloaded when a better quality format becomes available.
-
-## Getting Started
-
-- [Download/Installation](https://sonarr.tv/#downloads-v3)
-- [FAQ](https://wiki.servarr.com/sonarr/faq)
-- [Wiki](https://wiki.servarr.com/Sonarr)
-- [API Documentation](https://sonarr.tv/docs/api)
-- [Donate](https://sonarr.tv/donate)
-
-## Support
-
-Note: GitHub Issues are for Bugs and Feature Requests Only
-
-- [Forums](https://forums.sonarr.tv/)
-- [Discord](https://discord.gg/M6BvZn5)
-- [GitHub - Bugs and Feature Requests Only](https://github.com/Sonarr/Sonarr/issues)
-- [IRC](https://web.libera.chat/?channels=#sonarr)
-- [Reddit](https://www.reddit.com/r/sonarr)
-- [Wiki](https://wiki.servarr.com/sonarr)
+Kawarr is an anime-only PVR for Usenet and BitTorrent users, forked from [Sonarr](https://github.com/Sonarr/Sonarr). Every library entry is an AniDB entry (a cour, sequel, OVA, ONA, special or movie), grouped into franchises, with absolute/AniDB numbering and fansub-aware release parsing.
 
 ## Features
 
-### Current Features
+- AniDB entries grouped into franchises through AniDB relations; metadata from AniDB, enriched by AniList
+- TVDB/TMDB episode numbering through Anime-Lists and Fribb mappings, so output is compatible with media servers
+- Absolute, AniDB and per-cour numbering; specials, OVAs, credits, trailers and movies
+- Fansub release parsing: groups, batches, versions, CRC32, dual audio, subtitles, fractional episodes
+- Anime quality profiles and custom formats based on TRaSH Guides
+- AniDB ID search on AnimeTosho; native AnimeBytes, BakaBT, Anidex and SubsPlease indexers
+- Airing schedule, streaming and dub times, delay tracking, seasonal chart
+- Watch orders and alternative-ending routes per franchise
+- Franchise folder layout, NFO output, Jellyfin and Plex collections and playlists
+- Download clients, notifications, custom formats, import and the web UI inherited from Sonarr
 
-- Support for major platforms: Windows, Linux, macOS, Raspberry Pi, etc.
-- Automatically detects new episodes
-- Can scan your existing library and download any missing episodes
-- Can watch for better quality of the episodes you already have and do an automatic upgrade. _eg. from DVD to Blu-Ray_
-- Automatic failed download handling will try another release if one fails
-- Manual search so you can pick any release or to see why a release was not downloaded automatically
-- Fully configurable episode renaming
-- Full integration with SABnzbd and NZBGet
-- Full integration with Kodi, Plex (notification, library update, metadata)
-- Full support for specials and multi-episode releases
-- And a beautiful UI
+## Getting started
 
-## Contributing
+Kawarr listens on port **9797** by default (SSL port 9798) and stores its data in a `Kawarr` application data folder.
 
-### Development
+## Building
 
-This project exists thanks to all the people who contribute. [Contribute](CONTRIBUTING.md).
+Requirements: .NET SDK 10.0.404, Node.js and Yarn 1.22.22 (via `corepack`).
 
-<a href="https://github.com/Sonarr/Sonarr/graphs/contributors"><img src="https://opencollective.com/Sonarr/contributors.svg?width=890&button=false" /></a>
+```bash
+dotnet build src/Sonarr.sln
+corepack yarn install --frozen-lockfile
+corepack yarn build
+_output/net10.0/Kawarr -nobrowser -data=/tmp/kawarr-data
+```
 
-### Supporters
+Tests: `dotnet test src/Sonarr.sln --no-build --filter "TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest"`
 
-This project would not be possible without the support of our users and software providers.
-[**Become a sponsor or backer**](https://opencollective.com/sonarr) to help us out!
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-#### Mega Sponsors
+## Data sources
 
-[![Sponsors](https://opencollective.com/sonarr/tiers/mega-sponsor.svg?width=890)](https://opencollective.com/sonarr/contribute/mega-sponsor-21443/checkout)
+- [AniDB](https://anidb.net) - entries, episodes, titles and relations
+- [AniList](https://anilist.co) - artwork, seasons, airing schedule, studios
+- [Anime-Lists](https://github.com/Anime-Lists/anime-lists) and [Fribb anime-lists](https://github.com/Fribb/anime-lists) - ID and episode mappings
+- [TRaSH Guides](https://github.com/TRaSH-Guides/Guides) (MIT) - bundled anime custom format definitions
+- [Jikan](https://jikan.moe) - filler and recap flags
+- [AnimeSchedule](https://animeschedule.net) - streaming and dub times
+- [TMDB](https://www.themoviedb.org) - episode groups and arcs. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-#### Sponsors
+## License
 
-[![Flexible Sponsors](https://opencollective.com/sonarr/sponsors.svg?width=890)](https://opencollective.com/sonarr/contribute/sponsor-21457/checkout)
-
-#### Backers
-
-[![Backers](https://opencollective.com/sonarr/backers.svg?width=890)](https://opencollective.com/sonarr/contribute/backer-21442/checkout)
-
-#### JetBrains
-
-Thank you to [<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.png" alt="JetBrains" width="96">](http://www.jetbrains.com/) for providing us with free licenses to their great tools
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/TeamCity.png" alt="TeamCity" width="64">](http://www.jetbrains.com/teamcity/)
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/ReSharper.png" alt="ReSharper" width="64">](http://www.jetbrains.com/resharper/)
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/dotTrace.png" alt="dotTrace" width="64">](http://www.jetbrains.com/dottrace/)
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/Rider.png" alt="Rider" width="64">](http://www.jetbrains.com/rider/)
-
-### Licenses
-
-- [GNU GPL v3](http://www.gnu.org/licenses/gpl.html)
-- Copyright 2010-2025
+[GNU GPL v3](http://www.gnu.org/licenses/gpl.html). Kawarr is a fork of Sonarr; see [COPYRIGHT.md](COPYRIGHT.md).

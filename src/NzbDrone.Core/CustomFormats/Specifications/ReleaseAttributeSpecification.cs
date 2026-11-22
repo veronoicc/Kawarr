@@ -26,6 +26,8 @@ namespace NzbDrone.Core.CustomFormats
         {
             return attribute switch
             {
+                ReleaseAttribute.AssSubs => "ASS Subs",
+                ReleaseAttribute.SrtSubs => "SRT Subs",
                 ReleaseAttribute.TenBit => "10-bit",
                 ReleaseAttribute.Hevc => "HEVC",
                 ReleaseAttribute.Av1 => "AV1",

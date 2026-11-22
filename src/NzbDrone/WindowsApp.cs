@@ -24,7 +24,7 @@ namespace NzbDrone
             {
                 var startupArgs = new StartupContext(args);
 
-                NzbDroneLogger.Register(startupArgs, false, true);
+                NzbDroneLogger.Register(startupArgs, true);
 
                 Bootstrap.Start(args, e => { e.ConfigureServices((_, s) => s.AddSingleton<IHostedService, SystemTrayApp>()); });
             }

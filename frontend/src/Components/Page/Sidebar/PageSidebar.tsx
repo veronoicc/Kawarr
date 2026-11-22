@@ -175,7 +175,6 @@ const GROUPS: SidebarGroup[] = [
           },
           { title: () => translate('Tasks'), to: '/system/tasks' },
           { title: () => translate('Backups'), to: '/system/backups' },
-          { title: () => translate('Updates'), to: '/system/updates' },
           { title: () => translate('Events'), to: '/system/events' },
           { title: () => translate('LogFiles'), to: '/system/logs/files' },
         ],

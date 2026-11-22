@@ -32,7 +32,6 @@ function AppLogFiles() {
       isDeleteFilesExecuting={isDeleteFilesExecuting}
       isFetching={isFetching}
       items={data}
-      type="app"
       onRefreshPress={handleRefreshPress}
       onDeleteFilesPress={handleDeleteFilesPress}
     />

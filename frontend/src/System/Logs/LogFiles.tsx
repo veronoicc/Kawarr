@@ -5,9 +5,7 @@ import InlineMarkdown from 'Components/Markdown/InlineMarkdown';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
-import { OverflowDivider } from 'Components/Page/Toolbar/Overflow';
 import PageToolbar from 'Components/Page/Toolbar/PageToolbar';
-import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
 import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
@@ -18,7 +16,6 @@ import LogFile from 'typings/LogFile';
 import combinePath from 'Utilities/String/combinePath';
 import translate from 'Utilities/String/translate';
 import LogFilesTableRow from './LogFilesTableRow';
-import LogsNavMenu from './LogsNavMenu';
 import styles from './LogFiles.module.css';
 
 const columns: Column[] = [
@@ -39,13 +36,10 @@ const columns: Column[] = [
   },
 ];
 
-type LogFileType = 'app' | 'update';
-
 interface LogFilesProps {
   isFetching: boolean;
   items: ReadonlyArray<LogFile>;
   isDeleteFilesExecuting: boolean;
-  type: LogFileType;
   onRefreshPress: () => void;
   onDeleteFilesPress: () => void;
 }
@@ -54,31 +48,17 @@ function LogFiles({
   isFetching,
   items,
   isDeleteFilesExecuting,
-  type,
   onRefreshPress,
   onDeleteFilesPress,
   ...otherProps
 }: LogFilesProps) {
   const { appData, isWindows } = useSystemStatusData();
 
-  const currentLogView =
-    type === 'update' ? translate('UpdaterLogFiles') : translate('LogFiles');
-
-  const location = combinePath(isWindows, appData, [
-    type === 'update' ? 'UpdateLogs' : 'logs',
-  ]);
+  const location = combinePath(isWindows, appData, ['logs']);
 
   return (
     <PageContent title={translate('LogFiles')}>
       <PageToolbar>
-        <ToolbarItem id="logs-nav" pinned={true}>
-          <LogsNavMenu current={currentLogView} />
-        </ToolbarItem>
-
-        <OverflowDivider groupId="left">
-          <PageToolbarSeparator />
-        </OverflowDivider>
-
         <ToolbarItem
           id="refresh"
           priority={1}
@@ -113,11 +93,9 @@ function LogFiles({
             })}
           </div>
 
-          {currentLogView === 'Log Files' ? (
-            <div>
-              <InlineMarkdown data={translate('TheLogLevelDefault')} />
-            </div>
-          ) : null}
+          <div>
+            <InlineMarkdown data={translate('TheLogLevelDefault')} />
+          </div>
         </Alert>
 
         {isFetching ? <LoadingIndicator /> : null}

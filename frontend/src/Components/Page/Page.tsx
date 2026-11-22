@@ -1,7 +1,6 @@
 import moment from 'moment-timezone';
 import React, { useCallback, useEffect, useState } from 'react';
 import { saveDimensions, useAppValue } from 'App/appStore';
-import AppUpdatedModal from 'App/AppUpdatedModal';
 import ConnectionLostModal from 'App/ConnectionLostModal';
 import SignalRListener from 'Components/SignalRListener';
 import AuthenticationRequiredModal from 'FirstRun/AuthenticationRequiredModal';
@@ -19,12 +18,10 @@ interface PageProps {
 }
 
 function Page({ children }: PageProps) {
-  const isUpdated = useAppValue('isUpdated');
   const isDisconnected = useAppValue('isDisconnected');
   const version = useAppValue('version');
   const { hasError, errors, isPopulated, isLocalStorageSupported } =
     useAppPage();
-  const [isUpdatedModalOpen, setIsUpdatedModalOpen] = useState(false);
   const [isConnectionLostModalOpen, setIsConnectionLostModalOpen] =
     useState(false);
 
@@ -53,12 +50,6 @@ function Page({ children }: PageProps) {
       setIsConnectionLostModalOpen(true);
     }
   }, [isDisconnected]);
-
-  useEffect(() => {
-    if (isUpdated) {
-      setIsUpdatedModalOpen(true);
-    }
-  }, [isUpdated]);
 
   useEffect(() => {
     try {
@@ -96,8 +87,6 @@ function Page({ children }: PageProps) {
 
         {children}
       </div>
-
-      <AppUpdatedModal isOpen={isUpdatedModalOpen} />
 
       <ConnectionLostModal isOpen={isConnectionLostModalOpen} />
 

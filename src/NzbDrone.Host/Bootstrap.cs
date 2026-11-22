@@ -131,7 +131,7 @@ namespace NzbDrone.Host
                 if (shouldRestart)
                 {
                     Logger.Info("Application restart requested, reinitializing host");
-                    NzbDroneLogger.ResetAllTargets(startupContext, false, true);
+                    NzbDroneLogger.ResetAllTargets(startupContext, true);
                     Thread.Sleep(1000);
                 }
             }

@@ -27,7 +27,6 @@ do
   echo "Setting permissions"
   find $sonarrFolder -name "ffprobe" -exec chmod a+x {} \;
   find $sonarrFolder -name "Kawarr" -exec chmod a+x {} \;
-  find $sonarrFolder -name "Sonarr.Update" -exec chmod a+x {} \;
   
   if [[ "$name" == *"osx"* ]]; then
     echo "Creating macOS package"
@@ -43,10 +42,6 @@ do
       
     echo "Copying Binaries"
     cp -r $sonarrFolder/* $packageFolder/Kawarr.app/Contents/MacOS
-      
-    echo "Removing Update Folder"
-    rm -r $packageFolder/Kawarr.app/Contents/MacOS/Sonarr.Update
-              
     echo "Packaging macOS app Artifact"
     (cd $packageFolder; zip -rq "../../$artifactsFolder/$archiveName-app.zip" ./Kawarr.app)
   fi

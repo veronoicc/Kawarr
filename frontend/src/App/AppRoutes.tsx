@@ -28,10 +28,8 @@ import Statistics from 'Statistics/Statistics';
 import Backups from 'System/Backup/Backups';
 import LogsTable from 'System/Events/LogsTable';
 import AppLogFiles from 'System/Logs/App/AppLogFiles';
-import UpdateLogFiles from 'System/Logs/Update/UpdateLogFiles';
 import Status from 'System/Status/Status';
 import Tasks from 'System/Tasks/Tasks';
-import Updates from 'System/Updates/Updates';
 import CutoffUnmet from 'Wanted/CutoffUnmet/CutoffUnmet';
 import Missing from 'Wanted/Missing/Missing';
 
@@ -151,13 +149,9 @@ export function appRouteElements() {
 
       <Route path="/system/backups" element={<Backups />} />
 
-      <Route path="/system/updates" element={<Updates />} />
-
       <Route path="/system/events" element={<LogsTable />} />
 
       <Route path="/system/logs/files" element={<AppLogFiles />} />
-
-      <Route path="/system/logs/files/update" element={<UpdateLogFiles />} />
 
       {/*
         Not Found

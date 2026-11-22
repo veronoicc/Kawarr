@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Instrumentation
     {
     }
 
-    public class DeleteLogFilesService : IDeleteLogFilesService, IExecute<DeleteLogFilesCommand>, IExecute<DeleteUpdateLogFilesCommand>
+    public class DeleteLogFilesService : IDeleteLogFilesService, IExecute<DeleteLogFilesCommand>
     {
         private readonly IDiskProvider _diskProvider;
         private readonly IAppFolderInfo _appFolderInfo;
@@ -28,12 +28,6 @@ namespace NzbDrone.Core.Instrumentation
         {
             _logger.Debug("Deleting all files in: {0}", _appFolderInfo.GetLogFolder());
             _diskProvider.EmptyFolder(_appFolderInfo.GetLogFolder());
-        }
-
-        public void Execute(DeleteUpdateLogFilesCommand message)
-        {
-            _logger.Debug("Deleting all files in: {0}", _appFolderInfo.GetUpdateLogFolder());
-            _diskProvider.EmptyFolder(_appFolderInfo.GetUpdateLogFolder());
         }
     }
 }

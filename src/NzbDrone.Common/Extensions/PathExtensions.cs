@@ -16,14 +16,6 @@ namespace NzbDrone.Common.Extensions
         private const string DB_RESTORE = "sonarr.restore";
         private const string LOG_DB = "logs.db";
         private const string NLOG_CONFIG_FILE = "nlog.config";
-        private const string UPDATE_CLIENT_EXE_NAME = "Sonarr.Update";
-
-        private static readonly string UPDATE_SANDBOX_FOLDER_NAME = "sonarr_update" + Path.DirectorySeparatorChar;
-        private static readonly string UPDATE_PACKAGE_FOLDER_NAME = "Sonarr" + Path.DirectorySeparatorChar;
-        private static readonly string UPDATE_BACKUP_FOLDER_NAME = "sonarr_backup" + Path.DirectorySeparatorChar;
-        private static readonly string UPDATE_BACKUP_APPDATA_FOLDER_NAME = "sonarr_appdata_backup" + Path.DirectorySeparatorChar;
-        private static readonly string UPDATE_CLIENT_FOLDER_NAME = "Sonarr.Update" + Path.DirectorySeparatorChar;
-        private static readonly string UPDATE_LOG_FOLDER_NAME = "UpdateLogs" + Path.DirectorySeparatorChar;
 
         public static string CleanFilePath(this string path)
         {
@@ -364,51 +356,6 @@ namespace NzbDrone.Common.Extensions
         public static string GetMediaCoverPath(this IAppFolderInfo appFolderInfo)
         {
             return Path.Combine(GetAppDataPath(appFolderInfo), "MediaCover");
-        }
-
-        public static string GetUpdateLogFolder(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetAppDataPath(appFolderInfo), UPDATE_LOG_FOLDER_NAME);
-        }
-
-        public static string GetUpdateSandboxFolder(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(appFolderInfo.TempFolder, UPDATE_SANDBOX_FOLDER_NAME);
-        }
-
-        public static string GetUpdateBackUpFolder(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdateSandboxFolder(appFolderInfo), UPDATE_BACKUP_FOLDER_NAME);
-        }
-
-        public static string GetUpdateBackUpAppDataFolder(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdateSandboxFolder(appFolderInfo), UPDATE_BACKUP_APPDATA_FOLDER_NAME);
-        }
-
-        public static string GetUpdateBackupConfigFile(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdateBackUpAppDataFolder(appFolderInfo), APP_CONFIG_FILE);
-        }
-
-        public static string GetUpdateBackupDatabase(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdateBackUpAppDataFolder(appFolderInfo), DB);
-        }
-
-        public static string GetUpdatePackageFolder(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdateSandboxFolder(appFolderInfo), UPDATE_PACKAGE_FOLDER_NAME);
-        }
-
-        public static string GetUpdateClientFolder(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdatePackageFolder(appFolderInfo), UPDATE_CLIENT_FOLDER_NAME);
-        }
-
-        public static string GetUpdateClientExePath(this IAppFolderInfo appFolderInfo)
-        {
-            return Path.Combine(GetUpdateSandboxFolder(appFolderInfo), UPDATE_CLIENT_EXE_NAME).ProcessNameToExe();
         }
 
         public static string GetDatabase(this IAppFolderInfo appFolderInfo)

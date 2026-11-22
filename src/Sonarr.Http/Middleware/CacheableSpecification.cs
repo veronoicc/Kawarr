@@ -64,8 +64,7 @@ namespace Sonarr.Http.Middleware
                 return false;
             }
 
-            if ((path.StartsWith("/logfile", StringComparison.CurrentCultureIgnoreCase) ||
-                path.StartsWith("/updatelogfile", StringComparison.CurrentCultureIgnoreCase)) &&
+            if (path.StartsWith("/logfile", StringComparison.CurrentCultureIgnoreCase) &&
                 path.EndsWith(".txt", StringComparison.CurrentCultureIgnoreCase))
             {
                 return false;

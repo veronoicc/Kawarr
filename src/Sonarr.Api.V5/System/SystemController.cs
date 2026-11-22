@@ -87,9 +87,7 @@ public class SystemController : Controller
             RuntimeName = PlatformInfo.PlatformName,
             StartTime = _runtimeInfo.StartTime,
             PackageVersion = _deploymentInfoProvider.PackageVersion,
-            PackageAuthor = _deploymentInfoProvider.PackageAuthor,
-            PackageUpdateMechanism = _deploymentInfoProvider.PackageUpdateMechanism,
-            PackageUpdateMechanismMessage = _deploymentInfoProvider.PackageUpdateMechanismMessage
+            PackageAuthor = _deploymentInfoProvider.PackageAuthor
         });
     }
 

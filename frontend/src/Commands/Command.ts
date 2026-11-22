@@ -109,12 +109,10 @@ export interface CommandBodyMap {
   ManualImport: ManualImportCommandBody;
   DownloadedEpisodesScan: SeriesCommandBody | BaseCommandBody;
   RssSync: BaseCommandBody;
-  ApplicationUpdate: BaseCommandBody;
   Backup: BaseCommandBody;
   ClearBlocklist: BaseCommandBody;
   ClearLog: BaseCommandBody;
   DeleteLogFiles: BaseCommandBody;
-  DeleteUpdateLogFiles: BaseCommandBody;
   RefreshMonitoredDownloads: BaseCommandBody;
   ResetApiKey: BaseCommandBody;
   ResetQualityDefinitions: BaseCommandBody;

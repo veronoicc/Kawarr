@@ -1,12 +1,10 @@
 enum CommandNames {
-  ApplicationUpdate = 'ApplicationUpdate',
   Backup = 'Backup',
   ClearBlocklist = 'ClearBlocklist',
   ClearLog = 'ClearLog',
   CutoffUnmetEpisodeSearch = 'CutoffUnmetEpisodeSearch',
   DeleteLogFiles = 'DeleteLogFiles',
   DeleteSeriesFiles = 'DeleteSeriesFiles',
-  DeleteUpdateLogFiles = 'DeleteUpdateLogFiles',
   DownloadedEpisodesScan = 'DownloadedEpisodesScan',
   EpisodeSearch = 'EpisodeSearch',
   ManualImport = 'ManualImport',

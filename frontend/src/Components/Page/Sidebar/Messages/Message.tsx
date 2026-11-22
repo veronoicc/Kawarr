@@ -19,8 +19,6 @@ function Message({ id, hideAfter, name, message, type }: MessageProps) {
 
   const icon: IconName = useMemo(() => {
     switch (name) {
-      case 'ApplicationUpdate':
-        return icons.RESTART;
       case 'Backup':
         return icons.BACKUP;
       case 'CheckHealth':

@@ -54,7 +54,7 @@ Name: "none"; Description: "Do not start automatically"; GroupDescription: "Star
 
 [Files]
 Source: "..\..\..\_output\{#Runtime}\{#Framework}\Kawarr\Kawarr.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\..\_output\{#Runtime}\{#Framework}\Kawarr\*"; Excludes: "Sonarr.Update"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\..\_output\{#Runtime}\{#Framework}\Kawarr\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

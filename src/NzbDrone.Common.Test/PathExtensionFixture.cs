@@ -304,36 +304,6 @@ namespace NzbDrone.Common.Test
         }
 
         [Test]
-        public void Sandbox()
-        {
-            GetIAppDirectoryInfo().GetUpdateSandboxFolder().Should().BeEquivalentTo(@"C:\Temp\sonarr_update\".AsOsAgnostic());
-        }
-
-        [Test]
-        public void GetUpdatePackageFolder()
-        {
-            GetIAppDirectoryInfo().GetUpdatePackageFolder().Should().BeEquivalentTo(@"C:\Temp\sonarr_update\Sonarr\".AsOsAgnostic());
-        }
-
-        [Test]
-        public void GetUpdateClientFolder()
-        {
-            GetIAppDirectoryInfo().GetUpdateClientFolder().Should().BeEquivalentTo(@"C:\Temp\sonarr_update\Sonarr\Sonarr.Update\".AsOsAgnostic());
-        }
-
-        [Test]
-        public void GetUpdateClientExePath()
-        {
-            GetIAppDirectoryInfo().GetUpdateClientExePath().Should().BeEquivalentTo(@"C:\Temp\sonarr_update\Sonarr.Update".AsOsAgnostic().ProcessNameToExe());
-        }
-
-        [Test]
-        public void GetUpdateLogFolder()
-        {
-            GetIAppDirectoryInfo().GetUpdateLogFolder().Should().BeEquivalentTo(@"C:\Sonarr\UpdateLogs\".AsOsAgnostic());
-        }
-
-        [Test]
         public void GetAncestorFolders_should_return_all_ancestors_in_path_Windows()
         {
             WindowsOnly();

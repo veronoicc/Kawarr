@@ -106,6 +106,10 @@ namespace NzbDrone.Core.Test.Configuration
                 {
                     value = (double)DateTime.Now.Millisecond;
                 }
+                else if (propertyInfo.PropertyType == typeof(DateTime))
+                {
+                    value = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+                }
                 else if (propertyInfo.PropertyType == typeof(bool))
                 {
                     value = true;

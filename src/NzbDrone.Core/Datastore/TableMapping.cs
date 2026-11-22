@@ -27,6 +27,7 @@ using NzbDrone.Core.Jobs;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser.Model;
@@ -109,6 +110,8 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(d => d.Protocol);
 
             Mapper.Entity<SceneMapping>("SceneMappings").RegisterModel();
+
+            Mapper.Entity<AniDbCache>("AniDbCache").RegisterModel();
 
             Mapper.Entity<EpisodeHistory>("History").RegisterModel();
 

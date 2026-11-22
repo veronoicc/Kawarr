@@ -56,6 +56,10 @@ namespace NzbDrone.Core.HealthCheck
     public enum HealthCheckReason
     {
         AllowedHostsNotConfigured,
+        AniDbBanned,
+        AniDbClientRejected,
+        AniDbTitlesOutdated,
+        AnimeMappingsOutdated,
         AppDataLocation,
         DownloadClientCheckNoneAvailable,
         DownloadClientCheckUnableToCommunicate,

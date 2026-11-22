@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NzbDrone.Common.Http.Proxy;
 using NzbDrone.Core.ImportLists;
@@ -103,5 +104,10 @@ namespace NzbDrone.Core.Configuration
 
         CertificateValidationType CertificateValidation { get; }
         string ApplicationUrl { get; }
+
+        // Metadata sources (persisted timestamps, UTC; DateTime.MinValue = never)
+        DateTime AniDbBannedUntil { get; set; }
+        DateTime AniDbTitlesLastDownload { get; set; }
+        DateTime AnimeMappingsLastDownload { get; set; }
     }
 }

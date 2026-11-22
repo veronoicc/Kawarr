@@ -446,6 +446,34 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("TrustCgnatIpAddresses", value); }
         }
 
+        public DateTime AniDbBannedUntil
+        {
+            get { return GetValueDate("AniDbBannedUntil"); }
+            set { SetValue("AniDbBannedUntil", value); }
+        }
+
+        public DateTime AniDbTitlesLastDownload
+        {
+            get { return GetValueDate("AniDbTitlesLastDownload"); }
+            set { SetValue("AniDbTitlesLastDownload", value); }
+        }
+
+        public DateTime AnimeMappingsLastDownload
+        {
+            get { return GetValueDate("AnimeMappingsLastDownload"); }
+            set { SetValue("AnimeMappingsLastDownload", value); }
+        }
+
+        private DateTime GetValueDate(string key)
+        {
+            return DateTime.Parse(GetValue(key, DateTime.MinValue.ToString("o", CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        }
+
+        private void SetValue(string key, DateTime value)
+        {
+            SetValue(key, value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+        }
+
         private string GetValue(string key)
         {
             return GetValue(key, string.Empty);

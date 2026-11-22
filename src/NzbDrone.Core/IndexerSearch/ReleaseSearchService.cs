@@ -107,6 +107,8 @@ namespace NzbDrone.Core.IndexerSearch
             searchSpec.SeasonNumber = episode.SeasonNumber;
             searchSpec.EpisodeNumber = episode.EpisodeNumber;
             searchSpec.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber ?? 0;
+            searchSpec.AniDbId = series.AniDbId;
+            searchSpec.AniDbEpisodeId = episode.AniDbEpisodeId;
 
             var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
 
@@ -164,6 +166,7 @@ namespace NzbDrone.Core.IndexerSearch
             {
                 var searchSpec = Get<AnimeSeasonSearchCriteria>(series, seasonEpisodes.ToList(), monitoredOnly, userInvokedSearch, interactiveSearch);
                 searchSpec.SeasonNumber = seasonEpisodes.Key;
+                searchSpec.AniDbId = series.AniDbId;
 
                 var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
                 downloadDecisions.AddRange(decisions);

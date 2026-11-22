@@ -10,6 +10,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers.Newznab;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Validation;
 
 namespace NzbDrone.Core.Indexers.Torznab
@@ -45,6 +46,14 @@ namespace NzbDrone.Core.Indexers.Torznab
             return new TorznabRssParser();
         }
 
+        public override IEnumerable<ProviderDefinition> DefaultDefinitions
+        {
+            get
+            {
+                yield return GetDefinition("AnimeTosho", GetSettings("https://feed.animetosho.net", apiPath: "/api/torznab", apiKey: "0", animeCategories: new[] { 5070 }));
+            }
+        }
+
         private IndexerDefinition GetDefinition(string name, TorznabSettings settings)
         {
             return new IndexerDefinition
@@ -55,15 +64,20 @@ namespace NzbDrone.Core.Indexers.Torznab
                 Name = name,
                 Implementation = GetType().Name,
                 Settings = settings,
-                Protocol = DownloadProtocol.Usenet,
+                Protocol = DownloadProtocol.Torrent,
                 SupportsRss = SupportsRss,
                 SupportsSearch = SupportsSearch
             };
         }
 
-        private TorznabSettings GetSettings(string url, string apiPath = null, int[] categories = null, int[] animeCategories = null)
+        private TorznabSettings GetSettings(string url, string apiPath = null, int[] categories = null, int[] animeCategories = null, string apiKey = null)
         {
             var settings = new TorznabSettings { BaseUrl = url };
+
+            if (apiKey != null)
+            {
+                settings.ApiKey = apiKey;
+            }
 
             if (categories != null)
             {

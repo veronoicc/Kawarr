@@ -58,6 +58,28 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         }
 
         [Test]
+        public void should_parse_anidb_search_params()
+        {
+            GivenCapsResponse(ReadAllText("Files/Indexers/Newznab/animetosho_caps.xml"));
+
+            var caps = Subject.GetCapabilities(_settings);
+
+            caps.SupportsAniDbAnimeSearch.Should().BeTrue();
+            caps.SupportsAniDbEpisodeSearch.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_not_support_anidb_search_without_params()
+        {
+            GivenCapsResponse(_caps);
+
+            var caps = Subject.GetCapabilities(_settings);
+
+            caps.SupportsAniDbAnimeSearch.Should().BeFalse();
+            caps.SupportsAniDbEpisodeSearch.Should().BeFalse();
+        }
+
+        [Test]
         public void should_use_default_pagesize_if_missing()
         {
             GivenCapsResponse(_caps.Replace("<limits", "<abclimits"));

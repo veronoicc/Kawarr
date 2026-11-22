@@ -423,5 +423,54 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             var results = Subject.GetSearchRequests(_seasonSearchCriteria);
             results.GetTier(0).Should().HaveCount(0);
         }
+
+        [Test]
+        public void should_search_by_eid_when_supported()
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q", "aid", "eid" };
+            _capabilities.SupportsAniDbEpisodeSearch = true;
+            _animeSearchCriteria.AniDbEpisodeId = 126577;
+
+            var results = Subject.GetSearchRequests(_animeSearchCriteria);
+
+            results.GetAllTiers().Should().HaveCount(1);
+
+            var url = results.GetAllTiers().First().First().Url.FullUri;
+
+            url.Should().Contain("?t=search&");
+            url.Should().Contain("&eid=126577");
+            url.Should().NotContain("q=");
+            url.Should().NotContain("tvdbid");
+        }
+
+        [Test]
+        public void should_search_by_aid_for_entry_search()
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q", "aid", "eid" };
+            _capabilities.SupportsAniDbAnimeSearch = true;
+            _animeSeasonSearchCriteria.AniDbId = 7525;
+            _animeSeasonSearchCriteria.SeasonNumber = 1;
+
+            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
+
+            results.GetAllTiers().Should().HaveCount(1);
+
+            var url = results.GetAllTiers().First().First().Url.FullUri;
+
+            url.Should().Contain("?t=search&");
+            url.Should().Contain("&aid=7525");
+            url.Should().NotContain("q=");
+        }
+
+        [Test]
+        public void should_fall_back_to_text_without_caps()
+        {
+            _animeSearchCriteria.AniDbEpisodeId = 126577;
+
+            var results = Subject.GetSearchRequests(_animeSearchCriteria);
+
+            results.GetAllTiers().SelectMany(t => t).Should().OnlyContain(r => !r.Url.FullUri.Contains("eid="));
+            results.GetAllTiers().SelectMany(t => t).Should().Contain(r => r.Url.FullUri.Contains("q="));
+        }
     }
 }

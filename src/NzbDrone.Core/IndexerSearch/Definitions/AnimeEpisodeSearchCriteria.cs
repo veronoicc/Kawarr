@@ -3,6 +3,8 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
     public class AnimeEpisodeSearchCriteria : SearchCriteriaBase
     {
         public int AbsoluteEpisodeNumber { get; set; }
+        public int AniDbId { get; set; }
+        public int AniDbEpisodeId { get; set; }
         public int EpisodeNumber { get; set; }
         public int SeasonNumber { get; set; }
         public bool IsSeasonSearch { get; set; }

@@ -9,6 +9,8 @@ namespace NzbDrone.Core.Indexers.Newznab
         public string[] SupportedSearchParameters { get; set; }
         public string[] SupportedTvSearchParameters { get; set; }
         public bool SupportsAggregateIdSearch { get; set; }
+        public bool SupportsAniDbAnimeSearch { get; set; }
+        public bool SupportsAniDbEpisodeSearch { get; set; }
         public string TextSearchEngine { get; set; }
         public string TvTextSearchEngine { get; set; }
         public List<NewznabCategory> Categories { get; set; }

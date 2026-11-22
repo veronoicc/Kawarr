@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using NLog;
@@ -131,6 +132,8 @@ namespace NzbDrone.Core.Indexers.Newznab
                     if (xmlBasicSearch.Attribute("supportedParams") != null)
                     {
                         capabilities.SupportedSearchParameters = xmlBasicSearch.Attribute("supportedParams").Value.Split(',');
+                        capabilities.SupportsAniDbAnimeSearch = capabilities.SupportedSearchParameters.Contains("aid");
+                        capabilities.SupportsAniDbEpisodeSearch = capabilities.SupportedSearchParameters.Contains("eid");
                     }
 
                     capabilities.TextSearchEngine = xmlBasicSearch.Attribute("searchEngine")?.Value ?? capabilities.TextSearchEngine;

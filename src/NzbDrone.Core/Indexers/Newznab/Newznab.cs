@@ -49,6 +49,7 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             get
             {
+                yield return GetDefinition("AnimeTosho", GetSettings("https://feed.animetosho.net", apiKey: "0", animeCategories: new[] { 5070 }));
                 yield return GetDefinition("DOGnzb", GetSettings("https://api.dognzb.cr"));
                 yield return GetDefinition("DrunkenSlug", GetSettings("https://drunkenslug.com"));
                 yield return GetDefinition("Nzb.life", GetSettings("https://api.nzb.life"));
@@ -77,9 +78,14 @@ namespace NzbDrone.Core.Indexers.Newznab
             };
         }
 
-        private NewznabSettings GetSettings(string url, string apiPath = null, int[] categories = null, int[] animeCategories = null)
+        private NewznabSettings GetSettings(string url, string apiPath = null, int[] categories = null, int[] animeCategories = null, string apiKey = null)
         {
             var settings = new NewznabSettings { BaseUrl = url };
+
+            if (apiKey != null)
+            {
+                settings.ApiKey = apiKey;
+            }
 
             if (categories != null)
             {

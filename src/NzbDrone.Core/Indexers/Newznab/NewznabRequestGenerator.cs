@@ -149,6 +149,10 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
         }
 
+        private bool SupportsAniDbEpisodeSearch => _capabilitiesProvider.GetCapabilities(Settings).SupportsAniDbEpisodeSearch;
+
+        private bool SupportsAniDbAnimeSearch => _capabilitiesProvider.GetCapabilities(Settings).SupportsAniDbAnimeSearch;
+
         private string TextSearchEngine
         {
             get
@@ -259,6 +263,13 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
+            if (SupportsAniDbEpisodeSearch && searchCriteria.AniDbEpisodeId > 0)
+            {
+                pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", $"&eid={searchCriteria.AniDbEpisodeId}"));
+
+                return pageableRequests;
+            }
+
             if (SupportsSearch)
             {
                 AddTvIdPageableRequests(pageableRequests,
@@ -303,6 +314,13 @@ namespace NzbDrone.Core.Indexers.Newznab
         public virtual IndexerPageableRequestChain GetSearchRequests(AnimeSeasonSearchCriteria searchCriteria)
         {
             var pageableRequests = new IndexerPageableRequestChain();
+
+            if (SupportsAniDbAnimeSearch && searchCriteria.AniDbId > 0)
+            {
+                pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", $"&aid={searchCriteria.AniDbId}"));
+
+                return pageableRequests;
+            }
 
             if (!SupportsSearch || searchCriteria.SeasonNumber <= 0)
             {

@@ -464,6 +464,72 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("AnimeMappingsLastDownload", value); }
         }
 
+        public TitleLanguage TitleLanguage
+        {
+            get { return GetValueEnum("TitleLanguage", TitleLanguage.Romaji); }
+            set { SetValue("TitleLanguage", value); }
+        }
+
+        public string AniDbUsername
+        {
+            get { return GetValue("AniDbUsername", string.Empty); }
+            set { SetValue("AniDbUsername", value); }
+        }
+
+        public string AniDbPassword
+        {
+            get { return GetValue("AniDbPassword", string.Empty); }
+            set { SetValue("AniDbPassword", value); }
+        }
+
+        public int AniDbUdpPort
+        {
+            get { return GetValueInt("AniDbUdpPort", 9791); }
+            set { SetValue("AniDbUdpPort", value); }
+        }
+
+        public string AniListClientId
+        {
+            get { return GetValue("AniListClientId", string.Empty); }
+            set { SetValue("AniListClientId", value); }
+        }
+
+        public string MalClientId
+        {
+            get { return GetValue("MalClientId", string.Empty); }
+            set { SetValue("MalClientId", value); }
+        }
+
+        public string TmdbApiKey
+        {
+            get { return GetValue("TmdbApiKey", string.Empty); }
+            set { SetValue("TmdbApiKey", value); }
+        }
+
+        public string AnimeScheduleToken
+        {
+            get { return GetValue("AnimeScheduleToken", string.Empty); }
+            set { SetValue("AnimeScheduleToken", value); }
+        }
+
+        public string CommunityDataUrl
+        {
+            get { return GetValue("CommunityDataUrl", "https://raw.githubusercontent.com/veronoicc/kawarr-data/main/"); }
+            set { SetValue("CommunityDataUrl", value); }
+        }
+
+        public int StreamingDelayMinutes
+        {
+            get { return GetValueInt("StreamingDelayMinutes", 60); }
+            set { SetValue("StreamingDelayMinutes", value); }
+        }
+
+        public int GroupFallbackHours
+        {
+            get { return GetValueInt("GroupFallbackHours", 48); }
+            set { SetValue("GroupFallbackHours", value); }
+        }
+
         private DateTime GetValueDate(string key)
         {
             return DateTime.Parse(GetValue(key, DateTime.MinValue.ToString("o", CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);

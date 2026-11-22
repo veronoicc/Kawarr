@@ -1,14 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
-using NzbDrone.Core.Parser;
 using NzbDrone.Core.SeriesStats;
 using Sonarr.Http;
-using Sonarr.Http.REST;
 
 namespace Sonarr.Api.V3.Series
 {
@@ -27,18 +24,10 @@ namespace Sonarr.Api.V3.Series
         }
 
         [HttpGet]
-        public IEnumerable<SeriesResource> Search([FromQuery] string term, [FromQuery] int? language = null)
+        public IEnumerable<SeriesResource> Search([FromQuery] string term)
         {
-            var languageId = language ?? Language.English.Id;
-            var searchLanguage = Language.All.FirstOrDefault(l => l.Id == languageId);
-
-            if (searchLanguage == null || IsoLanguages.Get(searchLanguage) == null)
-            {
-                throw new BadRequestException($"Invalid language: {languageId}");
-            }
-
-            var tvDbResults = _searchProxy.SearchForNewSeries(term, searchLanguage);
-            return MapToResource(tvDbResults);
+            var results = _searchProxy.SearchForNewSeries(term);
+            return MapToResource(results);
         }
 
         private IEnumerable<SeriesResource> MapToResource(IEnumerable<NzbDrone.Core.Tv.Series> series)

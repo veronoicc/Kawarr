@@ -158,7 +158,7 @@ namespace NzbDrone.Core.ImportLists
                 // Map by IMDb ID if we have it
                 if (item.TvdbId <= 0 && item.ImdbId.IsNotNullOrWhiteSpace())
                 {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByImdbId(item.ImdbId, importList.Language)
+                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByImdbId(item.ImdbId)
                         .FirstOrDefault();
 
                     if (mappedSeries != null)
@@ -171,7 +171,7 @@ namespace NzbDrone.Core.ImportLists
                 // Map by TMDb ID if we have it
                 if (item.TvdbId <= 0 && item.TmdbId > 0)
                 {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByTmdbId(item.TmdbId, importList.Language)
+                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByTmdbId(item.TmdbId)
                         .FirstOrDefault();
 
                     if (mappedSeries != null)
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.ImportLists
                 // Map by AniList ID if we have it
                 if (item.TvdbId <= 0 && item.AniListId > 0)
                 {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByAniListId(item.AniListId, importList.Language)
+                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByAniListId(item.AniListId)
                         .FirstOrDefault();
 
                     if (mappedSeries == null)
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.ImportLists
                 // Map by MyAniList ID if we have it
                 if (item.TvdbId <= 0 && item.MalId > 0)
                 {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByMyAnimeListId(item.MalId, importList.Language)
+                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByMyAnimeListId(item.MalId)
                         .FirstOrDefault();
 
                     if (mappedSeries == null)

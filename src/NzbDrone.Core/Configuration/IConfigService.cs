@@ -109,5 +109,18 @@ namespace NzbDrone.Core.Configuration
         DateTime AniDbBannedUntil { get; set; }
         DateTime AniDbTitlesLastDownload { get; set; }
         DateTime AnimeMappingsLastDownload { get; set; }
+
+        // Metadata sources (user settings)
+        TitleLanguage TitleLanguage { get; set; }
+        string AniDbUsername { get; set; }
+        string AniDbPassword { get; set; }
+        int AniDbUdpPort { get; set; }
+        string AniListClientId { get; set; }
+        string MalClientId { get; set; }
+        string TmdbApiKey { get; set; }
+        string AnimeScheduleToken { get; set; }
+        string CommunityDataUrl { get; set; }
+        int StreamingDelayMinutes { get; set; }
+        int GroupFallbackHours { get; set; }
     }
 }

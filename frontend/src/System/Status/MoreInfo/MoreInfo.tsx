@@ -19,32 +19,6 @@ function MoreInfo() {
           </Link>
         </DescriptionListItemDescription>
 
-        <DescriptionListItemTitle>{translate('Wiki')}</DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="https://wiki.servarr.com/sonarr">
-            wiki.servarr.com/sonarr
-          </Link>
-        </DescriptionListItemDescription>
-
-        <DescriptionListItemTitle>
-          {translate('Twitter')}
-        </DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="https://twitter.com/sonarrtv">@sonarrtv</Link>
-        </DescriptionListItemDescription>
-
-        <DescriptionListItemTitle>{translate('IRC')}</DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="irc://irc.libera.chat/#sonarr">
-            {translate('IRCLinkText')}
-          </Link>
-        </DescriptionListItemDescription>
-        <DescriptionListItemDescription>
-          <Link to="https://web.libera.chat/?channels=#sonarr">
-            {translate('LiberaWebchat')}
-          </Link>
-        </DescriptionListItemDescription>
-
         <DescriptionListItemTitle>
           {translate('Source')}
         </DescriptionListItemTitle>

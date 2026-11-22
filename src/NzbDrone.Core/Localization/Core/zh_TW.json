@@ -69,8 +69,6 @@
     "NotificationsPushoverSettingsTtlHelpText": "訊息過期前的秒數。設置為 0 表示無期限",
     "NotificationsPushoverSettingsUserKey": "使用者金鑰",
     "UnselectAll": "取消全選",
-    "UpdateAppDirectlyLoadError": "無法直接更新 {appName}，",
-    "UpdateAvailableHealthCheckMessage": "可用的新版本: {version}",
     "Uptime": "上線時間",
     "Version": "版本"
 }

@@ -11,6 +11,5 @@
     "AutomaticAdd": "Tự động thêm",
     "BlocklistRelease": "Chặn bản phát hành",
     "BlocklistReleases": "Phát hành danh sách đen",
-    "CalendarOptions": "Tùy chọn lịch",
-    "UpdateMechanismHelpText": "Sử dụng trình cập nhật tích hợp của {appName} hoặc một tập lệnh"
+    "CalendarOptions": "Tùy chọn lịch"
 }

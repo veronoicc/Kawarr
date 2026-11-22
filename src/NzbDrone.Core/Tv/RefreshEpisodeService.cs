@@ -78,7 +78,7 @@ namespace NzbDrone.Core.Tv
                     episodeToUpdate.FractionalNumber ??= episode.FractionalNumber;
                     episodeToUpdate.EpisodeNumber = episode.EpisodeNumber;
                     episodeToUpdate.SeasonNumber = episode.SeasonNumber;
-                    episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber + (series.AbsoluteOffsetOverride ?? series.AbsoluteOffset);
+                    episodeToUpdate.AbsoluteEpisodeNumber = AbsoluteNumberingService.ToAbsolute(series, episode.AbsoluteEpisodeNumber);
                     episodeToUpdate.TvdbSeasonNumber = episode.TvdbSeasonNumber;
                     episodeToUpdate.TvdbEpisodeNumber = episode.TvdbEpisodeNumber;
                     episodeToUpdate.TmdbSeasonNumber = episode.TmdbSeasonNumber;

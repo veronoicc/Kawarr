@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using FluentValidation;
@@ -8,6 +9,7 @@ using FluentValidation.Results;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
@@ -28,13 +30,18 @@ namespace NzbDrone.Core.Test.TvTests
             _fakeSeries = Builder<Series>
                 .CreateNew()
                 .With(s => s.Path = null)
+                .With(s => s.AniDbId = 7525)
                 .Build();
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AllSeriesAniDbIds())
+                  .Returns(new Dictionary<int, int>());
         }
 
-        private void GivenValidSeries(int tvdbId)
+        private void GivenValidSeries(int aniDbId)
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(tvdbId, Language.English))
+                  .Setup(s => s.GetSeriesInfo(aniDbId))
                   .Returns(new Tuple<Series, List<Episode>>(_fakeSeries, new List<Episode>()));
         }
 
@@ -54,12 +61,12 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                TvdbId = 1,
+                AniDbId = 7525,
                 RootFolderPath = @"C:\Test\TV",
                 Language = Language.English
             };
 
-            GivenValidSeries(newSeries.TvdbId);
+            GivenValidSeries(newSeries.AniDbId);
             GivenValidPath();
 
             var series = Subject.AddSeries(newSeries);
@@ -72,12 +79,12 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
                             {
-                                TvdbId = 1,
+                                AniDbId = 7525,
                                 RootFolderPath = @"C:\Test\TV",
                                 Language = Language.English
                             };
 
-            GivenValidSeries(newSeries.TvdbId);
+            GivenValidSeries(newSeries.AniDbId);
             GivenValidPath();
 
             var series = Subject.AddSeries(newSeries);
@@ -90,12 +97,12 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                TvdbId = 1,
+                AniDbId = 7525,
                 Path = @"C:\Test\TV\Title1",
                 Language = Language.English
             };
 
-            GivenValidSeries(newSeries.TvdbId);
+            GivenValidSeries(newSeries.AniDbId);
 
             Mocker.GetMock<IAddSeriesValidator>()
                   .Setup(s => s.Validate(It.IsAny<Series>()))
@@ -112,14 +119,14 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                TvdbId = 1,
+                AniDbId = 7525,
                 Path = @"C:\Test\TV\Title1",
                 Language = Language.English
             };
 
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(newSeries.TvdbId, Language.English))
-                  .Throws(new SeriesNotFoundException(newSeries.TvdbId));
+                  .Setup(s => s.GetSeriesInfo(newSeries.AniDbId))
+                  .Throws(new SeriesNotFoundException(newSeries.AniDbId));
 
             Mocker.GetMock<IAddSeriesValidator>()
                   .Setup(s => s.Validate(It.IsAny<Series>()))
@@ -134,19 +141,16 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_fetch_series_info_using_the_language_on_the_series()
+        public void should_fetch_series_info_by_anidb_id()
         {
             var newSeries = new Series
             {
-                TvdbId = 1,
+                AniDbId = 7525,
                 RootFolderPath = @"C:\Test\TV",
                 Language = Language.Spanish
             };
 
-            Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(newSeries.TvdbId, Language.Spanish))
-                  .Returns(new Tuple<Series, List<Episode>>(_fakeSeries, new List<Episode>()));
-
+            GivenValidSeries(newSeries.AniDbId);
             GivenValidPath();
 
             var series = Subject.AddSeries(newSeries);
@@ -154,7 +158,128 @@ namespace NzbDrone.Core.Test.TvTests
             series.Language.Should().Be(Language.Spanish);
 
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Verify(s => s.GetSeriesInfo(newSeries.TvdbId, Language.Spanish), Times.Once());
+                  .Verify(s => s.GetSeriesInfo(7525), Times.Once());
+        }
+
+        [Test]
+        public void should_keep_tvdb_id_from_metadata()
+        {
+            var newSeries = new Series { AniDbId = 7525, TvdbId = 0, RootFolderPath = @"C:\Test\TV" };
+            _fakeSeries.TvdbId = 133391;
+
+            GivenValidSeries(7525);
+            GivenValidPath();
+
+            Subject.AddSeries(newSeries).TvdbId.Should().Be(133391);
+        }
+
+        [Test]
+        public void should_assign_franchise_before_inserting()
+        {
+            var newSeries = new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV" };
+
+            GivenValidSeries(7525);
+            GivenValidPath();
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetOrCreateForSeries(It.IsAny<Series>()))
+                  .Callback<Series>(s => s.FranchiseId = 42)
+                  .Returns(new Franchise { Id = 42 });
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<Series>()))
+                  .Callback<Series>(s => s.FranchiseId.Should().Be(42))
+                  .Returns<Series>(s => s);
+
+            Subject.AddSeries(newSeries);
+
+            Mocker.GetMock<ISeriesService>().Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Once());
+        }
+
+        [Test]
+        public void should_add_remaining_franchise_entries_when_requested()
+        {
+            var newSeries = new Series
+            {
+                AniDbId = 7525,
+                RootFolderPath = @"C:\Test\TV",
+                QualityProfileId = 4,
+                Monitored = true,
+                Tags = new HashSet<int> { 3 },
+                AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.Future, AddFranchise = true, SearchForMissingEpisodes = true }
+            };
+
+            GivenValidPath();
+
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Returns<int>(id => new Tuple<Series, List<Episode>>(new Series { AniDbId = id, Title = $"Title {id}" }, new List<Episode>()));
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetMemberAniDbIds(7525))
+                  .Returns(new List<int> { 7525, 9134, 11981 });
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AllSeriesAniDbIds())
+                  .Returns(new Dictionary<int, int> { { 5, 11981 } });
+
+            List<Series> added = null;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
+                  .Callback<List<Series>>(l => added = l)
+                  .Returns<List<Series>>(l => l);
+
+            Subject.AddSeries(newSeries);
+
+            added.Should().ContainSingle();
+            added[0].AniDbId.Should().Be(9134);
+            added[0].QualityProfileId.Should().Be(4);
+            added[0].RootFolderPath.Should().Be(@"C:\Test\TV");
+            added[0].Tags.Should().BeEquivalentTo(new[] { 3 });
+            added[0].AddOptions.Monitor.Should().Be(MonitorTypes.Future);
+            added[0].AddOptions.AddFranchise.Should().BeFalse();
+            added[0].AddOptions.SearchForMissingEpisodes.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_not_add_franchise_entries_by_default()
+        {
+            var newSeries = new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV", AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All } };
+
+            GivenValidSeries(7525);
+            GivenValidPath();
+
+            Subject.AddSeries(newSeries);
+
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.GetMemberAniDbIds(It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_skip_entries_already_in_the_library_when_adding_a_list()
+        {
+            GivenValidPath();
+
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Returns<int>(id => new Tuple<Series, List<Episode>>(new Series { AniDbId = id, Title = $"Title {id}" }, new List<Episode>()));
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AllSeriesAniDbIds())
+                  .Returns(new Dictionary<int, int> { { 1, 7525 } });
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
+                  .Returns<List<Series>>(l => l);
+
+            var result = Subject.AddSeries(new List<Series>
+            {
+                new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = 9134, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = 9134, RootFolderPath = @"C:\Test\TV" }
+            });
+
+            result.Select(s => s.AniDbId).Should().Equal(9134);
         }
     }
 }

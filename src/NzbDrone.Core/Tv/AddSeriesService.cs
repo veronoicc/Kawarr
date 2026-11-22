@@ -8,6 +8,7 @@ using NLog;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
@@ -24,18 +25,21 @@ namespace NzbDrone.Core.Tv
     {
         private readonly ISeriesService _seriesService;
         private readonly IProvideSeriesInfo _seriesInfo;
+        private readonly IFranchiseService _franchiseService;
         private readonly IBuildFileNames _fileNameBuilder;
         private readonly IAddSeriesValidator _addSeriesValidator;
         private readonly Logger _logger;
 
         public AddSeriesService(ISeriesService seriesService,
                                 IProvideSeriesInfo seriesInfo,
+                                IFranchiseService franchiseService,
                                 IBuildFileNames fileNameBuilder,
                                 IAddSeriesValidator addSeriesValidator,
                                 Logger logger)
         {
             _seriesService = seriesService;
             _seriesInfo = seriesInfo;
+            _franchiseService = franchiseService;
             _fileNameBuilder = fileNameBuilder;
             _addSeriesValidator = addSeriesValidator;
             _logger = logger;
@@ -45,11 +49,21 @@ namespace NzbDrone.Core.Tv
         {
             Ensure.That(newSeries, () => newSeries).IsNotNull();
 
-            newSeries = AddSkyhookData(newSeries);
+            var addFranchise = newSeries.AddOptions?.AddFranchise == true;
+
+            newSeries = AddMetadata(newSeries);
             newSeries = SetPropertiesAndValidate(newSeries);
+
+            // FranchiseId is set before the insert so the row is never stored without it.
+            _franchiseService.GetOrCreateForSeries(newSeries);
 
             _logger.Info("Adding Series {0} Path: [{1}]", newSeries, newSeries.Path);
             _seriesService.AddSeries(newSeries);
+
+            if (addFranchise)
+            {
+                AddRemainingFranchiseEntries(newSeries);
+            }
 
             return newSeries;
         }
@@ -58,7 +72,7 @@ namespace NzbDrone.Core.Tv
         {
             var added = DateTime.UtcNow;
             var seriesToAdd = new List<Series>();
-            var existingSeriesTvdbIds = _seriesService.AllSeriesTvdbIds();
+            var existingAniDbIds = _seriesService.AllSeriesAniDbIds();
 
             foreach (var s in newSeries)
             {
@@ -73,20 +87,23 @@ namespace NzbDrone.Core.Tv
 
                 try
                 {
-                    var series = AddSkyhookData(s);
-                    series = SetPropertiesAndValidate(series);
-                    series.Added = added;
-                    if (existingSeriesTvdbIds.ContainsValue(series.TvdbId))
+                    if (existingAniDbIds.ContainsValue(s.AniDbId))
                     {
-                        _logger.Debug("TVDB ID {0} was not added due to validation failure: Series {1} already exists in database", s.TvdbId, s);
+                        _logger.Debug("AniDB ID {0} was not added due to validation failure: Series {1} already exists in database", s.AniDbId, s);
                         continue;
                     }
 
-                    if (seriesToAdd.Any(f => f.TvdbId == series.TvdbId))
+                    if (seriesToAdd.Any(f => f.AniDbId == s.AniDbId))
                     {
-                        _logger.Trace("TVDB ID {0} was already added from another import list, not adding series {1} again", s.TvdbId, s);
+                        _logger.Trace("AniDB ID {0} was already added from another import list, not adding series {1} again", s.AniDbId, s);
                         continue;
                     }
+
+                    var series = AddMetadata(s);
+                    series = SetPropertiesAndValidate(series);
+                    series.Added = added;
+
+                    _franchiseService.GetOrCreateForSeries(series);
 
                     seriesToAdd.Add(series);
                 }
@@ -97,39 +114,73 @@ namespace NzbDrone.Core.Tv
                         throw;
                     }
 
-                    _logger.Debug("Series {0} with TVDB ID {1} was not added due to validation failures. {2}", s, s.TvdbId, ex.Message);
+                    _logger.Debug("Series {0} with AniDB ID {1} was not added due to validation failures. {2}", s, s.AniDbId, ex.Message);
                 }
             }
 
             return _seriesService.AddSeries(seriesToAdd);
         }
 
-        private Series AddSkyhookData(Series newSeries)
+        private Series AddMetadata(Series newSeries)
         {
             Tuple<Series, List<Episode>> tuple;
 
             try
             {
-                tuple = _seriesInfo.GetSeriesInfo(newSeries.TvdbId, newSeries.Language);
+                tuple = _seriesInfo.GetSeriesInfo(newSeries.AniDbId);
             }
             catch (SeriesNotFoundException)
             {
-                _logger.Error("Series {0} with TVDB ID {1} was not found, it may have been removed from TheTVDB. Path: {2}", newSeries, newSeries.TvdbId, newSeries.Path);
+                _logger.Error("Series {0} with AniDB ID {1} was not found, it may have been removed from AniDB. Path: {2}", newSeries, newSeries.AniDbId, newSeries.Path);
 
                 throw new ValidationException(new List<ValidationFailure>
                                               {
-                                                  new ValidationFailure("TvdbId", $"A series with this ID was not found. Path: {newSeries.Path}", newSeries.TvdbId)
+                                                  new ValidationFailure("AniDbId", $"An anime with this ID was not found. Path: {newSeries.Path}", newSeries.AniDbId)
                                               });
             }
 
             var series = tuple.Item1;
 
-            // If seasons were passed in on the new series use them, otherwise use the seasons from Skyhook
+            // If seasons were passed in on the new series use them, otherwise use the seasons from the metadata
             newSeries.Seasons = newSeries.Seasons != null && newSeries.Seasons.Any() ? newSeries.Seasons : series.Seasons;
 
             series.ApplyChanges(newSeries);
 
             return series;
+        }
+
+        // Adds every other BFS member of the franchise, with the same profile/root/tags and the same monitor option.
+        private void AddRemainingFranchiseEntries(Series source)
+        {
+            var existing = _seriesService.AllSeriesAniDbIds();
+
+            var missing = _franchiseService.GetMemberAniDbIds(source.AniDbId)
+                                           .Where(aniDbId => aniDbId != source.AniDbId && !existing.ContainsValue(aniDbId))
+                                           .Select(aniDbId => new Series
+                                           {
+                                               AniDbId = aniDbId,
+                                               QualityProfileId = source.QualityProfileId,
+                                               RootFolderPath = source.RootFolderPath,
+                                               SeasonFolder = source.SeasonFolder,
+                                               Monitored = source.Monitored,
+                                               MonitorNewItems = source.MonitorNewItems,
+                                               Tags = new HashSet<int>(source.Tags),
+                                               Language = source.Language,
+                                               AddOptions = new AddSeriesOptions
+                                               {
+                                                   Monitor = source.AddOptions.Monitor,
+                                                   IgnoreEpisodesWithFiles = source.AddOptions.IgnoreEpisodesWithFiles,
+                                                   IgnoreEpisodesWithoutFiles = source.AddOptions.IgnoreEpisodesWithoutFiles
+                                               }
+                                           })
+                                           .ToList();
+
+            if (missing.Any())
+            {
+                _logger.Info("Adding {0} more entries of the franchise of {1}", missing.Count, source);
+
+                AddSeries(missing, true);
+            }
         }
 
         private Series SetPropertiesAndValidate(Series newSeries)

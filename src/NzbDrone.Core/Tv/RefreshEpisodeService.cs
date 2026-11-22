@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Tv
             {
                 try
                 {
-                    var episodeToUpdate = existingEpisodes.FirstOrDefault(e => e.SeasonNumber == episode.SeasonNumber && e.EpisodeNumber == episode.EpisodeNumber);
+                    var episodeToUpdate = existingEpisodes.FirstOrDefault(e => e.AniDbEpisodeId == episode.AniDbEpisodeId);
 
                     if (episodeToUpdate != null)
                     {
@@ -72,13 +72,21 @@ namespace NzbDrone.Core.Tv
                     }
 
                     episodeToUpdate.SeriesId = series.Id;
+                    episodeToUpdate.AniDbEpisodeId = episode.AniDbEpisodeId;
+                    episodeToUpdate.EpisodeType = episode.EpisodeType;
+                    episodeToUpdate.AniDbEpisodeNumber = episode.AniDbEpisodeNumber;
+                    episodeToUpdate.FractionalNumber ??= episode.FractionalNumber;
                     episodeToUpdate.EpisodeNumber = episode.EpisodeNumber;
                     episodeToUpdate.SeasonNumber = episode.SeasonNumber;
-                    episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber;
-                    episodeToUpdate.AiredAfterSeasonNumber = episode.AiredAfterSeasonNumber;
-                    episodeToUpdate.AiredBeforeSeasonNumber = episode.AiredBeforeSeasonNumber;
-                    episodeToUpdate.AiredBeforeEpisodeNumber = episode.AiredBeforeEpisodeNumber;
+                    episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber + (series.AbsoluteOffsetOverride ?? series.AbsoluteOffset);
+                    episodeToUpdate.TvdbSeasonNumber = episode.TvdbSeasonNumber;
+                    episodeToUpdate.TvdbEpisodeNumber = episode.TvdbEpisodeNumber;
+                    episodeToUpdate.TmdbSeasonNumber = episode.TmdbSeasonNumber;
+                    episodeToUpdate.TmdbEpisodeNumber = episode.TmdbEpisodeNumber;
                     episodeToUpdate.Title = episode.Title ?? "TBA";
+                    episodeToUpdate.TitleRomaji = episode.TitleRomaji;
+                    episodeToUpdate.TitleEnglish = episode.TitleEnglish;
+                    episodeToUpdate.TitleNative = episode.TitleNative;
                     episodeToUpdate.Overview = episode.Overview;
                     episodeToUpdate.AirDate = episode.AirDate;
                     episodeToUpdate.AirDateUtc = episode.AirDateUtc;
@@ -140,6 +148,12 @@ namespace NzbDrone.Core.Tv
 
         private bool GetMonitoredStatus(Episode episode, IEnumerable<Season> seasons, Series series)
         {
+            // Credits, trailers, parodies and other extras are always added unmonitored.
+            if (episode.EpisodeType != AniDbEpisodeType.Regular && episode.EpisodeType != AniDbEpisodeType.Special)
+            {
+                return false;
+            }
+
             if (episode.EpisodeNumber == 0 && episode.SeasonNumber != 1)
             {
                 return false;

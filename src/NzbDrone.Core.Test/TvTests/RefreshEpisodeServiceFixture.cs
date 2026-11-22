@@ -6,8 +6,9 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.MetadataSource.SkyHook;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.MetadataSource;
+using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
@@ -20,27 +21,28 @@ namespace NzbDrone.Core.Test.TvTests
         private List<Episode> _insertedEpisodes;
         private List<Episode> _updatedEpisodes;
         private List<Episode> _deletedEpisodes;
-        private Tuple<Series, List<Episode>> _gameOfThrones;
+        private Tuple<Series, List<Episode>> _oreimo;
 
         [OneTimeSetUp]
         public void TestFixture()
         {
-            UseRealHttp();
+            var anime = AniDbAnimeParser.Parse(ReadAllText("Files/AniDb/7525.xml"));
+            var (series, episodes) = AniDbSeriesMapper.Map(anime, null, null, TitleLanguage.Romaji);
 
-            _gameOfThrones = Mocker.Resolve<SkyHookProxy>().GetSeriesInfo(121361, Language.English); // Game of thrones
+            // Regular episodes only.
+            episodes.RemoveAll(e => e.SeasonNumber == 0);
 
-            // Remove specials.
-            _gameOfThrones.Item2.RemoveAll(v => v.SeasonNumber == 0);
+            _oreimo = Tuple.Create(series, episodes);
         }
 
         private List<Episode> GetEpisodes()
         {
-            return _gameOfThrones.Item2.JsonClone();
+            return _oreimo.Item2.JsonClone();
         }
 
         private Series GetSeries()
         {
-            var series = _gameOfThrones.Item1.JsonClone();
+            var series = _oreimo.Item1.JsonClone();
 
             return series;
         }
@@ -48,8 +50,21 @@ namespace NzbDrone.Core.Test.TvTests
         private Series GetAnimeSeries()
         {
             var series = Builder<Series>.CreateNew().Build();
+            series.AbsoluteOffset = 0;
+            series.AbsoluteOffsetOverride = null;
 
             return series;
+        }
+
+        // NBuilder leaves AniDbEpisodeId at 0, but episodes are matched by it.
+        private static List<Episode> WithUniqueIds(List<Episode> episodes)
+        {
+            for (var i = 0; i < episodes.Count; i++)
+            {
+                episodes[i].AniDbEpisodeId = i + 1;
+            }
+
+            return episodes;
         }
 
         [SetUp]
@@ -215,6 +230,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void should_set_absolute_episode_number_even_if_not_previously_set_for_anime()
         {
             var episodes = Builder<Episode>.CreateListOfSize(3).Build().ToList();
+            WithUniqueIds(episodes);
 
             var existingEpisodes = episodes.JsonClone();
             existingEpisodes.ForEach(e => e.AbsoluteEpisodeNumber = null);
@@ -338,20 +354,21 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_match_anime_episodes_by_season_and_episode_numbers()
+        public void should_match_episodes_by_anidb_episode_id()
         {
             var episodes = Builder<Episode>.CreateListOfSize(2)
                 .Build()
                 .ToList();
+            WithUniqueIds(episodes);
 
             episodes[0].AbsoluteEpisodeNumber = null;
-            episodes[0].SeasonNumber.Should().NotBe(episodes[1].SeasonNumber);
-            episodes[0].EpisodeNumber.Should().NotBe(episodes[1].EpisodeNumber);
+            episodes[0].AniDbEpisodeId.Should().NotBe(episodes[1].AniDbEpisodeId);
 
             var existingEpisode = new Episode
             {
-                SeasonNumber = episodes[0].SeasonNumber,
-                EpisodeNumber = episodes[0].EpisodeNumber,
+                AniDbEpisodeId = episodes[0].AniDbEpisodeId,
+                SeasonNumber = 9,
+                EpisodeNumber = 99,
                 AbsoluteEpisodeNumber = episodes[1].AbsoluteEpisodeNumber
             };
 
@@ -360,13 +377,126 @@ namespace NzbDrone.Core.Test.TvTests
 
             Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
 
+            _updatedEpisodes.Should().ContainSingle().Which.Should().BeSameAs(existingEpisode);
             _updatedEpisodes.First().SeasonNumber.Should().Be(episodes[0].SeasonNumber);
             _updatedEpisodes.First().EpisodeNumber.Should().Be(episodes[0].EpisodeNumber);
             _updatedEpisodes.First().AbsoluteEpisodeNumber.Should().Be(episodes[0].AbsoluteEpisodeNumber);
 
+            _insertedEpisodes.Should().ContainSingle();
+            _insertedEpisodes.First().AniDbEpisodeId.Should().Be(episodes[1].AniDbEpisodeId);
             _insertedEpisodes.First().SeasonNumber.Should().Be(episodes[1].SeasonNumber);
             _insertedEpisodes.First().EpisodeNumber.Should().Be(episodes[1].EpisodeNumber);
             _insertedEpisodes.First().AbsoluteEpisodeNumber.Should().Be(episodes[1].AbsoluteEpisodeNumber);
+        }
+
+        [Test]
+        public void should_not_match_episodes_by_season_and_episode_number_alone()
+        {
+            var episodes = Builder<Episode>.CreateListOfSize(1).Build().ToList();
+
+            var existingEpisode = new Episode
+            {
+                AniDbEpisodeId = episodes[0].AniDbEpisodeId + 1000,
+                SeasonNumber = episodes[0].SeasonNumber,
+                EpisodeNumber = episodes[0].EpisodeNumber
+            };
+
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode> { existingEpisode });
+
+            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
+
+            _updatedEpisodes.Should().BeEmpty();
+            _insertedEpisodes.Should().ContainSingle();
+            _deletedEpisodes.Should().ContainSingle().Which.Should().BeSameAs(existingEpisode);
+        }
+
+        [Test]
+        public void should_add_extras_unmonitored_and_regular_episodes_monitored()
+        {
+            var series = GetSeries();
+            series.Seasons = new List<Season> { new Season { SeasonNumber = 0, Monitored = true }, new Season { SeasonNumber = 1, Monitored = true } };
+
+            var episodes = new List<Episode>
+            {
+                new Episode { AniDbEpisodeId = 1, SeasonNumber = 1, EpisodeNumber = 1, EpisodeType = AniDbEpisodeType.Regular },
+                new Episode { AniDbEpisodeId = 2, SeasonNumber = 0, EpisodeNumber = 1, EpisodeType = AniDbEpisodeType.Special },
+                new Episode { AniDbEpisodeId = 3, SeasonNumber = 0, EpisodeNumber = 101, EpisodeType = AniDbEpisodeType.Credit },
+                new Episode { AniDbEpisodeId = 4, SeasonNumber = 0, EpisodeNumber = 201, EpisodeType = AniDbEpisodeType.Trailer },
+                new Episode { AniDbEpisodeId = 5, SeasonNumber = 0, EpisodeNumber = 301, EpisodeType = AniDbEpisodeType.Parody },
+                new Episode { AniDbEpisodeId = 6, SeasonNumber = 0, EpisodeNumber = 401, EpisodeType = AniDbEpisodeType.Other }
+            };
+
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode>());
+
+            Subject.RefreshEpisodeInfo(series, episodes);
+
+            _insertedEpisodes.Where(e => e.EpisodeType == AniDbEpisodeType.Regular || e.EpisodeType == AniDbEpisodeType.Special)
+                             .Should().OnlyContain(e => e.Monitored);
+            _insertedEpisodes.Where(e => e.EpisodeType != AniDbEpisodeType.Regular && e.EpisodeType != AniDbEpisodeType.Special)
+                             .Should().HaveCount(4).And.OnlyContain(e => !e.Monitored);
+        }
+
+        [Test]
+        public void should_apply_absolute_offset_to_regular_episodes_only()
+        {
+            var series = GetAnimeSeries();
+            series.AbsoluteOffset = 12;
+
+            var episodes = new List<Episode>
+            {
+                new Episode { AniDbEpisodeId = 1, SeasonNumber = 1, EpisodeNumber = 1, EpisodeType = AniDbEpisodeType.Regular, AbsoluteEpisodeNumber = 1 },
+                new Episode { AniDbEpisodeId = 2, SeasonNumber = 0, EpisodeNumber = 1, EpisodeType = AniDbEpisodeType.Special }
+            };
+
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode>());
+
+            Subject.RefreshEpisodeInfo(series, episodes);
+
+            _insertedEpisodes.Single(e => e.AniDbEpisodeId == 1).AbsoluteEpisodeNumber.Should().Be(13);
+            _insertedEpisodes.Single(e => e.AniDbEpisodeId == 2).AbsoluteEpisodeNumber.Should().BeNull();
+
+            series.AbsoluteOffsetOverride = 100;
+            _insertedEpisodes.Clear();
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode>());
+
+            Subject.RefreshEpisodeInfo(series, episodes);
+
+            _insertedEpisodes.Single(e => e.AniDbEpisodeId == 1).AbsoluteEpisodeNumber.Should().Be(101);
+        }
+
+        [Test]
+        public void should_not_overwrite_user_or_scheduler_owned_episode_fields()
+        {
+            var existing = new Episode
+            {
+                AniDbEpisodeId = 1,
+                IsFiller = true,
+                IsRecap = true,
+                FractionalNumber = 5.5m,
+                StreamAirDateUtc = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                DelayedUntilUtc = new DateTime(2020, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+                AiredBeforeSeasonNumber = 2,
+                AiredBeforeEpisodeNumber = 1
+            };
+
+            var remote = new Episode { AniDbEpisodeId = 1, SeasonNumber = 1, EpisodeNumber = 1, EpisodeType = AniDbEpisodeType.Regular, AbsoluteEpisodeNumber = 1, FractionalNumber = 1.5m };
+
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode> { existing });
+
+            Subject.RefreshEpisodeInfo(GetAnimeSeries(), new List<Episode> { remote });
+
+            existing.IsFiller.Should().BeTrue();
+            existing.IsRecap.Should().BeTrue();
+            existing.FractionalNumber.Should().Be(5.5m);
+            existing.StreamAirDateUtc.Should().NotBeNull();
+            existing.DelayedUntilUtc.Should().NotBeNull();
+            existing.AiredBeforeSeasonNumber.Should().Be(2);
+            existing.AiredBeforeEpisodeNumber.Should().Be(1);
         }
 
         [Test]
@@ -375,6 +505,7 @@ namespace NzbDrone.Core.Test.TvTests
             var episodes = Builder<Episode>.CreateListOfSize(3)
                 .Build()
                 .ToList();
+            WithUniqueIds(episodes);
 
             var existingEpisodes = new List<Episode>
             {
@@ -407,11 +538,14 @@ namespace NzbDrone.Core.Test.TvTests
             var episodes = Builder<Episode>.CreateListOfSize(2)
                 .All()
                 .With(e => e.SeasonNumber = 1)
+                .With(e => e.EpisodeType = AniDbEpisodeType.Regular)
                 .Build()
                 .ToList();
+            WithUniqueIds(episodes);
 
             var existingEpisode = new Episode
             {
+                AniDbEpisodeId = episodes[0].AniDbEpisodeId,
                 SeasonNumber = episodes[0].SeasonNumber,
                 EpisodeNumber = episodes[0].EpisodeNumber,
                 Monitored = true
@@ -437,11 +571,14 @@ namespace NzbDrone.Core.Test.TvTests
             var episodes = Builder<Episode>.CreateListOfSize(2)
                 .All()
                 .With(e => e.SeasonNumber = 1)
+                .With(e => e.EpisodeType = AniDbEpisodeType.Regular)
                 .Build()
                 .ToList();
+            WithUniqueIds(episodes);
 
             var existingEpisode = new Episode
             {
+                AniDbEpisodeId = episodes[0].AniDbEpisodeId,
                 SeasonNumber = episodes[0].SeasonNumber,
                 EpisodeNumber = episodes[0].EpisodeNumber,
                 Monitored = true

@@ -13,8 +13,11 @@ namespace NzbDrone.Core.Tv
     {
         public AddSeriesValidator(RootFolderValidator rootFolderValidator,
                                   SeriesPathValidator seriesPathValidator,
-                                  SeriesAncestorValidator seriesAncestorValidator)
+                                  SeriesAncestorValidator seriesAncestorValidator,
+                                  SeriesExistsValidator seriesExistsValidator)
         {
+            RuleFor(c => c.AniDbId).GreaterThan(0).SetValidator(seriesExistsValidator);
+
             RuleFor(c => c.Path).Cascade(CascadeMode.Stop)
                 .IsValidPath()
                                 .SetValidator(rootFolderValidator)

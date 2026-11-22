@@ -16,12 +16,14 @@ namespace NzbDrone.Core.Tv
         List<Series> FindByTitleInexact(string cleanTitle);
         List<Series> FindByTitleInAllTitles(string cleanTitle);
         Series FindByAniDbId(int aniDbId);
+        List<Series> FindByFranchiseId(int franchiseId);
         Series FindByTvdbId(int tvdbId);
         List<Series> FindByImdbId(string imdbId);
         Series FindByPath(string path);
         List<Series> FindByIds(List<int> ids);
         List<Series> FindByStatus(SeriesStatusType status);
         Dictionary<int, int> AllSeriesTvdbIds();
+        Dictionary<int, int> AllSeriesAniDbIds();
         Dictionary<int, string> AllSeriesPaths();
         Dictionary<int, List<int>> AllSeriesTags();
         Dictionary<int, int> AllSeriesQualityProfiles();
@@ -109,6 +111,20 @@ namespace NzbDrone.Core.Tv
         public List<Series> FindByStatus(SeriesStatusType status)
         {
             return Query(s => s.Status == status);
+        }
+
+        public List<Series> FindByFranchiseId(int franchiseId)
+        {
+            return Query(s => s.FranchiseId == franchiseId);
+        }
+
+        public Dictionary<int, int> AllSeriesAniDbIds()
+        {
+            using (var conn = _database.OpenConnection())
+            {
+                var strSql = "SELECT \"Id\" AS Key, \"AniDbId\" AS Value FROM \"Series\"";
+                return conn.Query<KeyValuePair<int, int>>(strSql).ToDictionary(x => x.Key, x => x.Value);
+            }
         }
 
         public Dictionary<int, int> AllSeriesTvdbIds()

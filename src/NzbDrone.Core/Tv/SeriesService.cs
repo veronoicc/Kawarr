@@ -22,6 +22,8 @@ namespace NzbDrone.Core.Tv
         List<Series> FindSeries(IEnumerable<int> seriesIds);
         Series AddSeries(Series newSeries);
         List<Series> AddSeries(List<Series> newSeries);
+        Series FindByAniDbId(int aniDbId);
+        List<Series> FindByFranchiseId(int franchiseId);
         Series FindByTvdbId(int tvdbId);
         List<Series> FindByImdbId(string imdbId);
         List<Series> FindAllByTitle(string title);
@@ -34,6 +36,7 @@ namespace NzbDrone.Core.Tv
         List<Series> GetAllSeries();
         List<Series> GetSeriesByStatus(SeriesStatusType status);
         Dictionary<int, int> AllSeriesTvdbIds();
+        Dictionary<int, int> AllSeriesAniDbIds();
         Dictionary<int, string> GetAllSeriesPaths();
         Dictionary<int, List<int>> GetAllSeriesTags();
         List<Series> AllForTag(int tagId);
@@ -106,6 +109,16 @@ namespace NzbDrone.Core.Tv
             _eventAggregator.PublishEvent(new SeriesImportedEvent(newSeries.Select(s => s.Id).ToList()));
 
             return newSeries;
+        }
+
+        public Series FindByAniDbId(int aniDbId)
+        {
+            return _seriesRepository.FindByAniDbId(aniDbId);
+        }
+
+        public List<Series> FindByFranchiseId(int franchiseId)
+        {
+            return _seriesRepository.FindByFranchiseId(franchiseId);
         }
 
         public Series FindByTvdbId(int tvdbId)
@@ -218,6 +231,11 @@ namespace NzbDrone.Core.Tv
         public Dictionary<int, int> AllSeriesTvdbIds()
         {
             return _seriesRepository.AllSeriesTvdbIds();
+        }
+
+        public Dictionary<int, int> AllSeriesAniDbIds()
+        {
+            return _seriesRepository.AllSeriesAniDbIds();
         }
 
         public Dictionary<int, string> GetAllSeriesPaths()

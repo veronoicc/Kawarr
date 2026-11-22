@@ -1,15 +1,17 @@
 ﻿using System;
-using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
+using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.MetadataSource.AniDb;
+using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.TvTests
 {
     [TestFixture]
-    public class ShouldRefreshSeriesFixture : TestBase<ShouldRefreshSeries>
+    public class ShouldRefreshSeriesFixture : CoreTest<ShouldRefreshSeries>
     {
         private Series _series;
 
@@ -17,147 +19,112 @@ namespace NzbDrone.Core.Test.TvTests
         public void Setup()
         {
             _series = Builder<Series>.CreateNew()
-                                     .With(v => v.Status = SeriesStatusType.Continuing)
+                                     .With(s => s.AniDbId = 7525)
+                                     .With(s => s.Status = SeriesStatusType.Continuing)
+                                     .With(s => s.LastAired = DateTime.UtcNow.AddDays(-2))
+                                     .With(s => s.LastInfoSync = DateTime.UtcNow.AddDays(-1))
                                      .Build();
 
-            Mocker.GetMock<IEpisodeService>()
-                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                  .Returns(Builder<Episode>.CreateListOfSize(2)
-                                           .All()
-                                           .With(e => e.AirDateUtc = DateTime.Today.AddDays(-100))
-                                           .Build()
-                                           .ToList());
+            GivenCacheAge(TimeSpan.FromHours(30));
         }
 
-        private void GivenSeriesIsEnded()
+        private void GivenCacheAge(TimeSpan age)
         {
-            _series.Status = SeriesStatusType.Ended;
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(7525))
+                  .Returns(AniDbCache.Create(7525, "<anime id=\"7525\"/>", DateTime.UtcNow - age));
         }
 
-        private void GivenSeriesIsDeleted()
+        [Test]
+        public void should_refresh_airing_series_when_cache_older_than_24_hours()
         {
-            _series.Status = SeriesStatusType.Deleted;
+            Subject.ShouldRefresh(_series).Should().BeTrue();
         }
 
-        private void GivenSeriesIsUpcoming()
+        [Test]
+        public void should_not_refresh_airing_series_when_cache_younger_than_24_hours()
+        {
+            GivenCacheAge(TimeSpan.FromHours(23));
+
+            Subject.ShouldRefresh(_series).Should().BeFalse();
+        }
+
+        [Test]
+        public void should_refresh_airing_series_without_cache_row()
+        {
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(7525))
+                  .Returns((AniDbCache)null);
+
+            Subject.ShouldRefresh(_series).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_refresh_upcoming_series_when_cache_older_than_24_hours()
         {
             _series.Status = SeriesStatusType.Upcoming;
-        }
-
-        private void GivenSeriesLastRefreshedMonthsAgo()
-        {
-            _series.LastInfoSync = DateTime.UtcNow.AddDays(-90);
-        }
-
-        private void GivenSeriesLastRefreshedYesterday()
-        {
-            _series.LastInfoSync = DateTime.UtcNow.AddDays(-1);
-        }
-
-        private void GivenSeriesLastRefreshedHalfADayAgo()
-        {
-            _series.LastInfoSync = DateTime.UtcNow.AddHours(-12);
-        }
-
-        private void GivenSeriesLastRefreshedRecently()
-        {
-            _series.LastInfoSync = DateTime.UtcNow.AddMinutes(-30);
-        }
-
-        private void GivenRecentlyAired()
-        {
-            Mocker.GetMock<IEpisodeService>()
-                              .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                              .Returns(Builder<Episode>.CreateListOfSize(2)
-                                                       .TheFirst(1)
-                                                       .With(e => e.AirDateUtc = DateTime.Today.AddDays(-7))
-                                                       .TheLast(1)
-                                                       .With(e => e.AirDateUtc = DateTime.Today.AddDays(-100))
-                                                       .Build()
-                                                       .ToList());
-        }
-
-        [Test]
-        public void should_return_true_if_running_series_last_refreshed_more_than_6_hours_ago()
-        {
-            GivenSeriesLastRefreshedHalfADayAgo();
+            _series.LastAired = null;
 
             Subject.ShouldRefresh(_series).Should().BeTrue();
         }
 
         [Test]
-        public void should_return_false_if_running_series_last_refreshed_less_than_6_hours_ago()
+        public void should_refresh_ended_series_that_aired_within_30_days()
         {
-            GivenSeriesLastRefreshedRecently();
+            _series.Status = SeriesStatusType.Ended;
+            _series.LastAired = DateTime.UtcNow.AddDays(-10);
+
+            Subject.ShouldRefresh(_series).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_not_refresh_series_that_ended_more_than_30_days_ago_before_a_week_passed()
+        {
+            _series.Status = SeriesStatusType.Ended;
+            _series.LastAired = DateTime.UtcNow.AddDays(-31);
+            _series.LastInfoSync = DateTime.UtcNow.AddDays(-6);
 
             Subject.ShouldRefresh(_series).Should().BeFalse();
         }
 
         [Test]
-        public void should_return_false_if_ended_series_last_refreshed_yesterday()
+        public void should_refresh_any_series_when_last_sync_older_than_a_week()
         {
-            GivenSeriesIsEnded();
-            GivenSeriesLastRefreshedYesterday();
+            _series.Status = SeriesStatusType.Ended;
+            _series.LastAired = DateTime.UtcNow.AddYears(-5);
+            _series.LastInfoSync = DateTime.UtcNow.AddDays(-8);
+
+            Subject.ShouldRefresh(_series).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_refresh_series_that_was_never_synced()
+        {
+            _series.LastInfoSync = null;
+
+            Subject.ShouldRefresh(_series).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_not_refresh_deleted_series_before_a_week_passed()
+        {
+            _series.Status = SeriesStatusType.Deleted;
+            _series.LastAired = DateTime.UtcNow.AddYears(-5);
+            _series.LastInfoSync = DateTime.UtcNow.AddDays(-2);
 
             Subject.ShouldRefresh(_series).Should().BeFalse();
         }
 
         [Test]
-        public void should_return_true_if_series_last_refreshed_more_than_30_days_ago()
+        public void should_refresh_when_the_check_fails()
         {
-            GivenSeriesIsEnded();
-            GivenSeriesLastRefreshedMonthsAgo();
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(It.IsAny<int>()))
+                  .Throws(new InvalidOperationException("db"));
 
             Subject.ShouldRefresh(_series).Should().BeTrue();
-        }
 
-        [Test]
-        public void should_return_true_if_episode_aired_in_last_30_days()
-        {
-            GivenSeriesIsEnded();
-            GivenSeriesLastRefreshedYesterday();
-
-            GivenRecentlyAired();
-
-            Subject.ShouldRefresh(_series).Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_false_when_recently_refreshed_ended_show_has_not_aired_for_30_days()
-        {
-            GivenSeriesIsEnded();
-            GivenSeriesLastRefreshedYesterday();
-
-            Subject.ShouldRefresh(_series).Should().BeFalse();
-        }
-
-        [Test]
-        public void should_return_false_when_recently_refreshed_ended_show_aired_in_last_30_days()
-        {
-            GivenSeriesIsEnded();
-            GivenSeriesLastRefreshedRecently();
-
-            GivenRecentlyAired();
-
-            Subject.ShouldRefresh(_series).Should().BeFalse();
-        }
-
-        [Test]
-        public void should_return_true_if_deleted_series_last_refreshed_more_than_6_hours_ago()
-        {
-            GivenSeriesLastRefreshedHalfADayAgo();
-            GivenSeriesIsDeleted();
-
-            Subject.ShouldRefresh(_series).Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_if_upcoming_series_last_refreshed_more_than_6_hours_ago()
-        {
-            GivenSeriesLastRefreshedHalfADayAgo();
-            GivenSeriesIsUpcoming();
-
-            Subject.ShouldRefresh(_series).Should().BeTrue();
+            ExceptionVerification.ExpectedErrors(1);
         }
     }
 }

@@ -1,0 +1,276 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Core.Franchises;
+using NzbDrone.Core.MetadataSource.AniDb;
+using NzbDrone.Core.Test.Framework;
+using NzbDrone.Core.Tv;
+
+namespace NzbDrone.Core.Test.Franchises
+{
+    [TestFixture]
+    public class FranchiseServiceFixture : CoreTest<FranchiseService>
+    {
+        private readonly Dictionary<int, string> _xml = new Dictionary<int, string>();
+        private readonly List<int> _fetched = new List<int>();
+        private readonly List<Franchise> _franchises = new List<Franchise>();
+        private readonly Dictionary<int, Series> _library = new Dictionary<int, Series>();
+
+        [SetUp]
+        public void Setup()
+        {
+            _xml.Clear();
+            _fetched.Clear();
+            _franchises.Clear();
+            _library.Clear();
+
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(It.IsAny<int>()))
+                  .Returns((AniDbCache)null);
+
+            Mocker.GetMock<IAniDbHttpClient>()
+                  .Setup(c => c.GetAnimeXml(It.IsAny<int>()))
+                  .Returns<int>(aid =>
+                  {
+                      _fetched.Add(aid);
+                      return _xml.TryGetValue(aid, out var xml) ? xml : throw new Exception($"Unexpected fetch of aid {aid}");
+                  });
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(r => r.All())
+                  .Returns(() => _franchises.ToList());
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(r => r.Get(It.IsAny<int>()))
+                  .Returns<int>(id => _franchises.Single(f => f.Id == id));
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(r => r.Insert(It.IsAny<Franchise>()))
+                  .Returns<Franchise>(f =>
+                  {
+                      f.Id = _franchises.Select(x => x.Id).DefaultIfEmpty(0).Max() + 1;
+                      _franchises.Add(f);
+                      return f;
+                  });
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(r => r.Delete(It.IsAny<int>()))
+                  .Callback<int>(id => _franchises.RemoveAll(f => f.Id == id));
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindByAniDbId(It.IsAny<int>()))
+                  .Returns<int>(aid => _library.TryGetValue(aid, out var s) ? s : null);
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindByFranchiseId(It.IsAny<int>()))
+                  .Returns<int>(id => _library.Values.Where(s => s.FranchiseId == id).ToList());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                  .Returns<Series, bool, bool>((s, _, _) => s);
+        }
+
+        private static string Node(int aid, string type, string start, string title, params (int Aid, string Type)[] related)
+        {
+            var relations = string.Concat(related.Select(r => $"<anime id=\"{r.Aid}\" type=\"{r.Type}\">Related {r.Aid}</anime>"));
+
+            return $"<anime id=\"{aid}\" restricted=\"false\"><type>{type}</type><startdate>{start}</startdate>" +
+                   $"<titles><title xml:lang=\"x-jat\" type=\"main\">{title}</title></titles>" +
+                   $"<relatedanime>{relations}</relatedanime></anime>";
+        }
+
+        private void GivenRealFixture(int aid)
+        {
+            _xml[aid] = ReadAllText($"Files/AniDb/{aid}.xml");
+        }
+
+        private Series GivenLibrarySeries(int aid, int franchiseId = 0, int id = 0)
+        {
+            var series = new Series { Id = id == 0 ? aid : id, AniDbId = aid, FranchiseId = franchiseId };
+            _library[aid] = series;
+            return series;
+        }
+
+        [Test]
+        public void should_group_sequel_chain_into_one_franchise()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+            var series = GivenLibrarySeries(7525);
+
+            var franchise = Subject.GetOrCreateForSeries(series);
+
+            franchise.RootAniDbId.Should().Be(7525);
+            franchise.Title.Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
+            series.FranchiseId.Should().Be(franchise.Id);
+            _franchises.Should().ContainSingle();
+            _fetched.Distinct().Should().BeEquivalentTo(new[] { 7525, 9134 });
+        }
+
+        [Test]
+        public void should_persist_relations_of_visited_entries()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525));
+
+            Mocker.GetMock<IAnimeRelationRepository>()
+                  .Verify(r => r.ReplaceFor(7525, It.Is<List<AnimeRelation>>(l => l.Count == 3 && l.Any(x => x.RelatedAniDbId == 9134 && x.RelationType == AnimeRelationType.Sequel))), Times.Once());
+        }
+
+        [Test]
+        public void should_not_merge_same_setting_relations()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 5, RootAniDbId = 11981, Title = "Eromanga-sensei" });
+            var other = GivenLibrarySeries(11981, 5);
+
+            var series = GivenLibrarySeries(7525);
+
+            var franchise = Subject.GetOrCreateForSeries(series);
+
+            franchise.Id.Should().NotBe(5);
+            _fetched.Should().NotContain(11981);
+            _fetched.Should().NotContain(8693);
+            other.FranchiseId.Should().Be(5);
+            _franchises.Should().Contain(f => f.Id == 5);
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(other, It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
+
+        [Test]
+        public void should_merge_two_franchises_when_bfs_meets()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2" });
+            var first = GivenLibrarySeries(7525, 1);
+            var second = GivenLibrarySeries(9134, 2);
+
+            var franchise = Subject.GetOrCreateForSeries(first);
+
+            franchise.Id.Should().Be(1);
+            second.FranchiseId.Should().Be(1);
+            _franchises.Should().ContainSingle(f => f.Id == 1);
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(second, false, false), Times.Once());
+        }
+
+        [Test]
+        public void should_reuse_franchise_of_not_yet_inserted_member_via_root()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            var first = new Series { AniDbId = 7525 };
+            var second = new Series { AniDbId = 9134 };
+
+            var a = Subject.GetOrCreateForSeries(first);
+            var b = Subject.GetOrCreateForSeries(second);
+
+            b.Id.Should().Be(a.Id);
+            _franchises.Should().ContainSingle();
+        }
+
+        [Test]
+        public void should_stop_at_60_entries()
+        {
+            for (var aid = 1; aid <= 100; aid++)
+            {
+                var related = new List<(int, string)>();
+
+                if (aid > 1)
+                {
+                    related.Add((aid - 1, "Prequel"));
+                }
+
+                if (aid < 100)
+                {
+                    related.Add((aid + 1, "Sequel"));
+                }
+
+                _xml[aid] = Node(aid, "TV Series", $"2000-01-{(aid % 28) + 1:00}", $"Entry {aid}", related.ToArray());
+            }
+
+            var members = Subject.GetMemberAniDbIds(1);
+
+            members.Should().HaveCount(60);
+            _fetched.Distinct().Should().HaveCount(60);
+        }
+
+        [Test]
+        public void should_title_franchise_after_earliest_series_entry_not_movie()
+        {
+            _xml[1] = Node(1, "Movie", "1999-01-01", "Early Movie", (2, "Side Story"));
+            _xml[2] = Node(2, "TV Series", "2001-01-01", "The Series", (1, "Parent Story"), (3, "Sequel"));
+            _xml[3] = Node(3, "TV Series", "2002-01-01", "The Series 2", (2, "Prequel"));
+
+            var franchise = Subject.GetOrCreateForSeries(GivenLibrarySeries(3));
+
+            franchise.RootAniDbId.Should().Be(2);
+            franchise.Title.Should().Be("The Series");
+        }
+
+        [Test]
+        public void should_fall_back_to_earliest_entry_when_no_series_format()
+        {
+            _xml[1] = Node(1, "Movie", "1999-01-01", "Early Movie", (2, "Side Story"));
+            _xml[2] = Node(2, "Movie", "2001-01-01", "Later Movie", (1, "Parent Story"));
+
+            var franchise = Subject.GetOrCreateForSeries(GivenLibrarySeries(2));
+
+            franchise.RootAniDbId.Should().Be(1);
+        }
+
+        [Test]
+        public void should_read_cached_xml_before_fetching()
+        {
+            _xml[2] = Node(2, "TV Series", "2001-01-01", "Cached");
+
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, _xml[2], DateTime.UtcNow.AddDays(-30)));
+
+            var franchise = Subject.GetOrCreateForSeries(GivenLibrarySeries(2));
+
+            franchise.Title.Should().Be("Cached");
+            _fetched.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_return_main_story_chain_in_start_order()
+        {
+            var one = GivenLibrarySeries(1, 7);
+            one.Format = AnimeFormat.TvSeries;
+            one.FirstAired = new DateTime(2001, 1, 1);
+
+            var two = GivenLibrarySeries(2, 7);
+            two.Format = AnimeFormat.TvSeries;
+            two.FirstAired = new DateTime(2002, 1, 1);
+
+            var movie = GivenLibrarySeries(3, 7);
+            movie.Format = AnimeFormat.Movie;
+            movie.FirstAired = new DateTime(2001, 6, 1);
+
+            Mocker.GetMock<IAnimeRelationRepository>()
+                  .Setup(r => r.FindByAniDbId(1))
+                  .Returns(new List<AnimeRelation>
+                  {
+                      new AnimeRelation { AniDbId = 1, RelatedAniDbId = 2, RelationType = AnimeRelationType.Sequel },
+                      new AnimeRelation { AniDbId = 1, RelatedAniDbId = 3, RelationType = AnimeRelationType.Sequel }
+                  });
+
+            Mocker.GetMock<IAnimeRelationRepository>()
+                  .Setup(r => r.FindByAniDbId(2))
+                  .Returns(new List<AnimeRelation>());
+
+            Subject.GetMainStoryChain(7).Select(s => s.AniDbId).Should().Equal(1, 2);
+        }
+    }
+}

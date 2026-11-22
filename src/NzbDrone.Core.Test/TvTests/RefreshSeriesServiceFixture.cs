@@ -7,6 +7,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.AutoTagging;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
@@ -33,6 +34,7 @@ namespace NzbDrone.Core.Test.TvTests
             _series = Builder<Series>.CreateNew()
                                      .With(s => s.Status = SeriesStatusType.Continuing)
                                      .With(s => s.Language = Language.English)
+                                     .With(s => s.MainTitleOverride = null)
                                      .With(s => s.Seasons = new List<Season>
                                                             {
                                                                 season1
@@ -44,8 +46,8 @@ namespace NzbDrone.Core.Test.TvTests
                   .Returns(_series);
 
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>(), It.IsAny<Language>()))
-                  .Callback<int, Language>((p, _) => { throw new SeriesNotFoundException(p); });
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Callback<int>(p => { throw new SeriesNotFoundException(p); });
 
             Mocker.GetMock<IAutoTaggingService>()
                 .Setup(s => s.GetTagChanges(_series))
@@ -55,7 +57,7 @@ namespace NzbDrone.Core.Test.TvTests
         private void GivenNewSeriesInfo(Series series)
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English))
+                  .Setup(s => s.GetSeriesInfo(_series.AniDbId))
                   .Returns(new Tuple<Series, List<Episode>>(series, new List<Episode>()));
         }
 
@@ -126,7 +128,7 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_log_error_if_tvdb_id_not_found()
+        public void should_log_error_if_anidb_id_not_found()
         {
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
 
@@ -137,7 +139,7 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_mark_as_deleted_if_tvdb_id_not_found()
+        public void should_mark_as_deleted_if_anidb_id_not_found()
         {
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
 
@@ -148,7 +150,7 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_not_remark_as_deleted_if_tvdb_id_not_found()
+        public void should_not_remark_as_deleted_if_anidb_id_not_found()
         {
             _series.Status = SeriesStatusType.Deleted;
 
@@ -161,7 +163,7 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_update_if_tvdb_id_changed()
+        public void should_update_tvdb_id_from_mapping()
         {
             var newSeriesInfo = _series.JsonClone();
             newSeriesInfo.TvdbId = _series.TvdbId + 1;
@@ -172,8 +174,61 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<ISeriesService>()
                 .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TvdbId == newSeriesInfo.TvdbId), It.IsAny<bool>(), It.IsAny<bool>()));
+        }
 
-            ExceptionVerification.ExpectedWarns(1);
+        [Test]
+        public void should_use_display_title_for_language_preference()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.English);
+
+            var newSeriesInfo = _series.JsonClone();
+            newSeriesInfo.TitleRomaji = "Romaji Title";
+            newSeriesInfo.TitleEnglish = "English Title";
+
+            GivenNewSeriesInfo(newSeriesInfo);
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<ISeriesService>()
+                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Title == "English Title" && s.CleanTitle == "englishtitle"), It.IsAny<bool>(), It.IsAny<bool>()));
+        }
+
+        [Test]
+        public void should_keep_main_title_override_and_user_settings()
+        {
+            _series.MainTitleOverride = "My Title";
+            _series.AudioPreference = AudioPreference.Dub;
+            _series.SkipFiller = true;
+            _series.AbsoluteOffsetOverride = 24;
+
+            GivenNewSeriesInfo(_series.JsonClone());
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<ISeriesService>()
+                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Title == "My Title" && s.AudioPreference == AudioPreference.Dub && s.SkipFiller && s.AbsoluteOffsetOverride == 24), It.IsAny<bool>(), It.IsAny<bool>()));
+        }
+
+        [Test]
+        public void should_keep_anilist_derived_values_when_new_info_lacks_them()
+        {
+            _series.BroadcastDay = DayOfWeek.Saturday;
+            _series.BroadcastTimeJst = "00:00";
+            _series.SourceMaterial = "MANGA";
+            _series.AnimeSeason = AnimeSeason.Fall;
+
+            var newSeriesInfo = _series.JsonClone();
+            newSeriesInfo.BroadcastDay = null;
+            newSeriesInfo.BroadcastTimeJst = null;
+            newSeriesInfo.SourceMaterial = null;
+            newSeriesInfo.AnimeSeason = AnimeSeason.Unknown;
+
+            GivenNewSeriesInfo(newSeriesInfo);
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<ISeriesService>()
+                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.BroadcastDay == DayOfWeek.Saturday && s.BroadcastTimeJst == "00:00" && s.SourceMaterial == "MANGA" && s.AnimeSeason == AnimeSeason.Fall), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -224,7 +279,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void should_rescan_series_if_updating_fails()
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.Id, Language.English))
+                  .Setup(s => s.GetSeriesInfo(_series.AniDbId))
                   .Throws(new IOException());
 
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
@@ -239,7 +294,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void should_not_rescan_series_if_updating_fails_with_series_not_found()
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.Id, Language.English))
+                  .Setup(s => s.GetSeriesInfo(_series.AniDbId))
                   .Throws(new SeriesNotFoundException(_series.Id));
 
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));

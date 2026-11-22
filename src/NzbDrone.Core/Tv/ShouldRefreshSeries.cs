@@ -1,7 +1,6 @@
 ﻿using System;
-using System.Linq;
 using NLog;
-using NzbDrone.Common.Extensions;
+using NzbDrone.Core.MetadataSource.AniDb;
 
 namespace NzbDrone.Core.Tv
 {
@@ -10,14 +9,19 @@ namespace NzbDrone.Core.Tv
         bool ShouldRefresh(Series series);
     }
 
+    // AniDB data is refreshed when the cached XML is older than 24 h and the entry is airing or aired within 30 days; everything else weekly.
     public class ShouldRefreshSeries : ICheckIfSeriesShouldBeRefreshed
     {
-        private readonly IEpisodeService _episodeService;
+        private static readonly TimeSpan AiringRefreshInterval = TimeSpan.FromHours(24);
+        private static readonly TimeSpan IdleRefreshInterval = TimeSpan.FromDays(7);
+        private static readonly TimeSpan RecentlyAiredWindow = TimeSpan.FromDays(30);
+
+        private readonly IAniDbCacheRepository _aniDbCache;
         private readonly Logger _logger;
 
-        public ShouldRefreshSeries(IEpisodeService episodeService, Logger logger)
+        public ShouldRefreshSeries(IAniDbCacheRepository aniDbCache, Logger logger)
         {
-            _episodeService = episodeService;
+            _aniDbCache = aniDbCache;
             _logger = logger;
         }
 
@@ -25,48 +29,32 @@ namespace NzbDrone.Core.Tv
         {
             try
             {
-                if (series.LastInfoSync < DateTime.UtcNow.AddDays(-30))
+                var now = DateTime.UtcNow;
+
+                if (series.LastInfoSync == null || series.LastInfoSync < now - IdleRefreshInterval)
                 {
-                    _logger.Trace("Series {0} last updated more than 30 days ago, should refresh.", series.Title);
+                    _logger.Trace("Series {0} last updated more than 7 days ago, should refresh.", series.Title);
                     return true;
                 }
 
-                var episodes = _episodeService.GetEpisodeBySeries(series.Id);
+                var airing = series.Status == SeriesStatusType.Continuing || series.Status == SeriesStatusType.Upcoming;
+                var airedRecently = series.LastAired.HasValue && series.LastAired.Value > now - RecentlyAiredWindow;
 
-                var atLeastOneAiredEpisodeWithoutTitle = episodes.Any(e =>
-                    e.SeasonNumber > 0 &&
-                    e.AirDateUtc.HasValue && e.AirDateUtc.Value.Before(DateTime.UtcNow) &&
-                    e.Title.Equals("TBA", StringComparison.Ordinal));
-
-                if (atLeastOneAiredEpisodeWithoutTitle)
+                if (!airing && !airedRecently)
                 {
-                    _logger.Trace("Series {0} with at least one aired episode with TBA title, should refresh.",
-                        series.Title);
-                    return true;
-                }
-
-                if (series.LastInfoSync >= DateTime.UtcNow.AddHours(-6))
-                {
-                    _logger.Trace("Series {0} last updated less than 6 hours ago, should not be refreshed.",
-                        series.Title);
+                    _logger.Trace("Series {0} ended long ago, should not be refreshed.", series.Title);
                     return false;
                 }
 
-                if (series.Status != SeriesStatusType.Ended)
+                var cached = _aniDbCache.FindByAniDbId(series.AniDbId);
+
+                if (cached == null || cached.FetchedAt < now - AiringRefreshInterval)
                 {
-                    _logger.Trace("Series {0} is not ended, should refresh.", series.Title);
+                    _logger.Trace("AniDB data for series {0} is older than 24 hours, should refresh.", series.Title);
                     return true;
                 }
 
-                var lastEpisode = episodes.MaxBy(e => e.AirDateUtc);
-
-                if (lastEpisode != null && lastEpisode.AirDateUtc > DateTime.UtcNow.AddDays(-30))
-                {
-                    _logger.Trace("Last episode in {0} aired less than 30 days ago, should refresh.", series.Title);
-                    return true;
-                }
-
-                _logger.Trace("Series {0} ended long ago, should not be refreshed.", series.Title);
+                _logger.Trace("AniDB data for series {0} is fresh, should not be refreshed.", series.Title);
                 return false;
             }
             catch (Exception e)

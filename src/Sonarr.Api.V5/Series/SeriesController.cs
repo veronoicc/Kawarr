@@ -54,7 +54,6 @@ public class SeriesController : RestControllerWithSignalR<SeriesResource, NzbDro
                         RootFolderValidator rootFolderValidator,
                         MappedNetworkDriveValidator mappedNetworkDriveValidator,
                         SeriesPathValidator seriesPathValidator,
-                        SeriesExistsValidator seriesExistsValidator,
                         SeriesAncestorValidator seriesAncestorValidator,
                         SystemFolderValidator systemFolderValidator,
                         QualityProfileExistsValidator qualityProfileExistsValidator,
@@ -104,7 +103,6 @@ public class SeriesController : RestControllerWithSignalR<SeriesResource, NzbDro
             .WithMessage("Invalid Language value");
 
         PostValidator.RuleFor(s => s.Title).NotEmpty();
-        PostValidator.RuleFor(s => s.TvdbId).GreaterThan(0).SetValidator(seriesExistsValidator);
     }
 
     [HttpGet]

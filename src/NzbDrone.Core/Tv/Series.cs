@@ -88,13 +88,11 @@ namespace NzbDrone.Core.Tv
 
         public override string ToString()
         {
-            return string.Format("[{0}][{1}]", TvdbId, Title.NullSafe());
+            return string.Format("[{0}][{1}]", AniDbId, Title.NullSafe());
         }
 
         public void ApplyChanges(Series otherSeries)
         {
-            TvdbId = otherSeries.TvdbId;
-
             Seasons = otherSeries.Seasons;
             Path = otherSeries.Path;
             QualityProfileId = otherSeries.QualityProfileId;
@@ -108,6 +106,12 @@ namespace NzbDrone.Core.Tv
             AddOptions = otherSeries.AddOptions;
 
             Language = otherSeries.Language;
+
+            MainTitleOverride = otherSeries.MainTitleOverride;
+            AbsoluteOffsetOverride = otherSeries.AbsoluteOffsetOverride;
+            AudioPreference = otherSeries.AudioPreference;
+            SkipFiller = otherSeries.SkipFiller;
+            SkipRecap = otherSeries.SkipRecap;
         }
     }
 }

@@ -73,7 +73,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
                 return new List<Episode>();
             }
 
-            var resolution = _parsingService.ResolveEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series, null, true);
+            var resolution = Resolve(localEpisode, bestEpisodeInfoForEpisodes);
 
             if (resolution.Episodes.Empty() && bestEpisodeInfoForEpisodes.IsPossibleSpecialEpisode)
             {
@@ -81,7 +81,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
 
                 if (parsedSpecialEpisodeInfo != null)
                 {
-                    resolution = _parsingService.ResolveEpisodes(parsedSpecialEpisodeInfo, localEpisode.Series, null, true);
+                    resolution = Resolve(localEpisode, parsedSpecialEpisodeInfo);
                 }
             }
 
@@ -89,6 +89,13 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
             localEpisode.MissingSiblingTitle = resolution.Episodes.Empty() ? resolution.MissingSiblingTitle : null;
 
             return resolution.Episodes;
+        }
+
+        private FranchiseResolution Resolve(LocalEpisode localEpisode, ParsedEpisodeInfo info)
+        {
+            return localEpisode.ResolveFromTitle
+                ? _parsingService.ResolveGrabbedEpisodes(info, localEpisode.Series)
+                : _parsingService.ResolveEpisodes(info, localEpisode.Series, null, true);
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

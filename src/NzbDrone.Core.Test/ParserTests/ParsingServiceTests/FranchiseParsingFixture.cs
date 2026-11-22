@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
         private void GivenEntry(int id, int count, string title)
         {
-            _library.Add(new Series { Id = id, AniDbId = id, FranchiseId = 1, Title = title });
+            _library.Add(new Series { Id = id, AniDbId = id, FranchiseId = 1, Title = title, CleanTitle = title.CleanSeriesTitle() });
             _episodes[id] = Enumerable.Range(1, count)
                                       .Select(n => new Episode { Id = (id * 1000) + n, SeriesId = id, SeasonNumber = 1, EpisodeNumber = n })
                                       .ToList();
@@ -61,18 +61,41 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         };
 
         [Test]
-        public void should_resolve_from_the_entry_the_title_names_when_resolved_again_with_the_stored_entry()
+        public void should_resolve_grab_derived_flows_from_the_title_like_the_grab_did()
         {
             var info = Absolute("Title", 13);
 
             var grabbed = Subject.Map(info, 0, imdbId: null);
-            var again = Subject.GetEpisodes(info, _library[1]);
-            var mapped = Subject.Map(info, _library[1]);
+            var tracked = Subject.Map(info, _library[1]);
+            var completed = Subject.ResolveGrabbedEpisodes(info, _library[1]);
 
             grabbed.Series.Id.Should().Be(2);
             grabbed.Episodes.Select(e => e.Id).Should().Equal(2001);
-            again.Select(e => e.Id).Should().Equal(2001);
-            mapped.Episodes.Select(e => e.Id).Should().Equal(2001);
+            tracked.Series.Id.Should().Be(2);
+            tracked.Episodes.Select(e => e.Id).Should().Equal(2001);
+            completed.Episodes.Select(e => e.Id).Should().Equal(2001);
+        }
+
+        [Test]
+        public void should_resolve_explicit_entry_own_numbers_even_with_identical_titles()
+        {
+            for (var n = 1; n <= 13; n++)
+            {
+                Subject.GetEpisodes(Absolute("Title", n), _library[1]).Select(e => e.Id).Should().Equal(2000 + n);
+            }
+        }
+
+        [Test]
+        public void should_map_entry_search_numbers_onto_the_searched_entry()
+        {
+            _library[1].CleanTitle = "title";
+
+            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
+
+            var remote = Subject.Map(Absolute("Title", 5), 0, null, criteria);
+
+            remote.Series.Id.Should().Be(2);
+            remote.Episodes.Select(e => e.Id).Should().Equal(2005);
         }
 
         [Test]

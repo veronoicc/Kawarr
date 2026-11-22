@@ -82,6 +82,10 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
 
             var decisions = new List<ImportDecision>();
 
+            // Files of a tracked download into the entry that was grabbed are resolved from the release title like the grab was
+            var grabbed = downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true &&
+                          _trackedDownloadService.Find(downloadClientItem.DownloadId)?.RemoteEpisode?.Series?.Id == series.Id;
+
             foreach (var file in newFiles)
             {
                 var localEpisode = new LocalEpisode
@@ -93,7 +97,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                     Path = file,
                     SceneSource = sceneSource,
                     ExistingFile = series.Path.IsParentPath(file),
-                    OtherVideoFiles = nonSampleVideoFileCount > 1
+                    OtherVideoFiles = nonSampleVideoFileCount > 1,
+                    ResolveFromTitle = grabbed
                 };
 
                 decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, nonSampleVideoFileCount > 1));

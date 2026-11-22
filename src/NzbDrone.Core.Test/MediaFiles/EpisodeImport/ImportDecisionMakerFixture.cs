@@ -5,6 +5,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
@@ -171,6 +172,32 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
 
             var result = Subject.GetImportDecisions(_videoFiles, _series);
             result.Single().Rejections.Should().HaveCount(3);
+        }
+
+        [Test]
+        public void should_flag_files_of_the_grabbed_entry_to_resolve_from_the_release_title()
+        {
+            GivenSpecifications(_pass1);
+
+            var item = new DownloadClientItem { DownloadId = "abc" };
+            var flags = new List<bool>();
+
+            Mocker.GetMock<ITrackedDownloadService>()
+                  .Setup(s => s.Find("abc"))
+                  .Returns(new TrackedDownload { RemoteEpisode = new RemoteEpisode { Series = _series } });
+
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
+                  {
+                      flags.Add(localEpisode.ResolveFromTitle);
+                      localEpisode.Episodes = _localEpisode.Episodes;
+                  });
+
+            Subject.GetImportDecisions(_videoFiles, _series, item, null, null, false, true);
+            Subject.GetImportDecisions(_videoFiles, new Series { Id = _series.Id + 1, Path = _series.Path }, item, null, null, false, false);
+
+            flags.Should().Equal(true, false);
         }
 
         [Test]

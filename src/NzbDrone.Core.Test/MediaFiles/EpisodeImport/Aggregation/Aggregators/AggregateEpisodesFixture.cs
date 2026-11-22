@@ -203,5 +203,27 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             localEpisode.MissingSiblingAniDbId.Should().Be(9134);
             localEpisode.MissingSiblingTitle.Should().Be("Oreimo 2");
         }
+
+        [Test]
+        public void should_resolve_tracked_download_files_from_the_release_title()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   ResolveFromTitle = true
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series))
+                  .Returns(new FranchiseResolution { Entry = _series, Episodes = Builder<Episode>.CreateListOfSize(2).BuildList().ToList() });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Episodes.Should().HaveCount(2);
+            Mocker.GetMock<IParsingService>().Verify(v => v.ResolveEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), null, true), Times.Never());
+        }
     }
 }

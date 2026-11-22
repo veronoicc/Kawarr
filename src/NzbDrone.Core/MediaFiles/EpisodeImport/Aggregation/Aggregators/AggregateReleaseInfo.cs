@@ -8,7 +8,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
 {
     public class AggregateReleaseInfo : IAggregateLocalEpisode
     {
-        public int Order => 1;
+        // Before the episode aggregator, which checks its result against the grabbed episodes
+        public int Order => 0;
 
         private readonly IHistoryService _historyService;
 

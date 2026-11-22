@@ -77,6 +77,15 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         [Test]
+        public void should_keep_entry_search_grab_numbers_for_pending_tracked_and_completed_flows()
+        {
+            var info = Absolute("Title", 5);
+
+            Subject.Map(info, _library[1]).Episodes.Select(e => e.Id).Should().Equal(2005);
+            Subject.ResolveGrabbedEpisodes(info, _library[1]).Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
+        [Test]
         public void should_resolve_explicit_entry_own_numbers_even_with_identical_titles()
         {
             for (var n = 1; n <= 13; n++)

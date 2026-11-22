@@ -667,6 +667,17 @@ namespace NzbDrone.Core.Parser
             var start = FindTitleEntryInFranchise(series, info, fromGrab) ?? series;
             var result = _franchiseEpisodeResolver.Resolve(start, info, restrictToEntry, series.Id);
 
+            // A grab from an entry search keeps its own numbers: when the title's entry has nothing for the stored entry, resolve the stored entry explicitly
+            if (fromGrab && restrictToEntry && result.Episodes.Empty() && start.Id != series.Id)
+            {
+                var explicitResult = _franchiseEpisodeResolver.Resolve(series, info, restrictToEntry, series.Id);
+
+                if (explicitResult.Episodes.Any())
+                {
+                    result = explicitResult;
+                }
+            }
+
             if (restrictToEntry)
             {
                 result.Entry = series;

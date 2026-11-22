@@ -94,6 +94,51 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteEpisode.MappedSeasonNumber.Should().Be(1);
         }
 
+        private TrackedDownload TrackWithGrabbedEntry(RemoteEpisode mappedAgainstGrabbedEntry, RemoteEpisode fromHistoryIds)
+        {
+            var grabbedSeries = new Series { Id = 2 };
+
+            Mocker.GetMock<IHistoryService>()
+                .Setup(s => s.FindByDownloadId("35238"))
+                .Returns([new EpisodeHistory { DownloadId = "35238", SourceTitle = "Title - 05", SeriesId = 2, EpisodeId = 2005, EventType = EpisodeHistoryEventType.Grabbed }]);
+
+            Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(2)).Returns(grabbedSeries);
+            Mocker.GetMock<IParsingService>()
+                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), grabbedSeries))
+                .Returns(mappedAgainstGrabbedEntry);
+            Mocker.GetMock<IParsingService>()
+                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), 2, It.IsAny<IEnumerable<int>>()))
+                .Returns(fromHistoryIds);
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+            var item = new DownloadClientItem
+            {
+                Title = "Title - 05",
+                DownloadId = "35238",
+                DownloadClientInfo = new DownloadClientItemClientInfo { Protocol = client.Protocol, Id = client.Id, Name = client.Name }
+            };
+
+            return Subject.TrackDownload(client, item);
+        }
+
+        [Test]
+        public void should_keep_mapping_against_the_grabbed_entry_when_inside_the_grabbed_episodes()
+        {
+            var mapped = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+            var fromIds = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 9 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+
+            TrackWithGrabbedEntry(mapped, fromIds).RemoteEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
+        [Test]
+        public void should_use_history_episode_ids_when_mapping_leaves_the_grabbed_episodes()
+        {
+            var mapped = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2001 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+            var fromIds = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+
+            TrackWithGrabbedEntry(mapped, fromIds).RemoteEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
         [Test]
         public void should_set_indexer()
         {

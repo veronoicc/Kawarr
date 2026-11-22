@@ -225,5 +225,30 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             localEpisode.Episodes.Should().HaveCount(2);
             Mocker.GetMock<IParsingService>().Verify(v => v.ResolveEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), null, true), Times.Never());
         }
+
+        [Test]
+        public void should_use_explicit_entry_resolution_when_title_resolution_leaves_the_grabbed_episodes()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   ResolveFromTitle = true,
+                                   Release = new GrabbedReleaseInfo(new List<NzbDrone.Core.History.EpisodeHistory> { new() { EpisodeId = 2005, Data = new Dictionary<string, string>() } })
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series))
+                  .Returns(new FranchiseResolution { Entry = _series, Episodes = new List<Episode> { new Episode { Id = 2001 } } });
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveEpisodes(fileEpisodeInfo, _series, null, true))
+                  .Returns(new FranchiseResolution { Entry = _series, Episodes = new List<Episode> { new Episode { Id = 2005 } } });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
     }
 }

@@ -130,16 +130,34 @@ namespace NzbDrone.Core.Download.TrackedDownloads
 
                 var parsedEpisodeInfo = _parsingService.ParseTitle(trackedDownload.DownloadItem.Title);
 
-                if (parsedEpisodeInfo != null)
-                {
-                    trackedDownload.RemoteEpisode = downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported }
-                        ? _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.SeriesId))
-                        : _parsingService.Map(parsedEpisodeInfo, 0, imdbId: null);
-                }
-
                 var historyItems = _historyService.FindByDownloadId(downloadItem.DownloadId)
                     .OrderByDescending(h => h.Date)
                     .ToList();
+
+                if (parsedEpisodeInfo != null)
+                {
+                    var grabbedItems = historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed).ToList();
+                    var grabbedSeries = grabbedItems.Any() ? _seriesService.GetSeries(grabbedItems[0].SeriesId) : null;
+
+                    if (downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported })
+                    {
+                        trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.SeriesId));
+                    }
+                    else if (grabbedSeries != null)
+                    {
+                        // The grab history wins: map against the grabbed entry and keep the result only when it lies inside the grabbed episodes
+                        var grabbedIds = grabbedItems.Select(h => h.EpisodeId).Distinct().ToList();
+                        var mapped = _parsingService.Map(parsedEpisodeInfo, grabbedSeries);
+
+                        trackedDownload.RemoteEpisode = mapped?.Episodes != null && mapped.Episodes.Any() && mapped.Episodes.All(e => grabbedIds.Contains(e.Id))
+                            ? mapped
+                            : _parsingService.Map(parsedEpisodeInfo, grabbedSeries.Id, grabbedIds);
+                    }
+                    else
+                    {
+                        trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo, 0, imdbId: null);
+                    }
+                }
 
                 if (historyItems.Any())
                 {

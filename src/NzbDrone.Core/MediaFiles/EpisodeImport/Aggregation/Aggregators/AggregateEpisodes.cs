@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser;
@@ -93,9 +94,28 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
 
         private FranchiseResolution Resolve(LocalEpisode localEpisode, ParsedEpisodeInfo info)
         {
-            return localEpisode.ResolveFromTitle
-                ? _parsingService.ResolveGrabbedEpisodes(info, localEpisode.Series)
-                : _parsingService.ResolveEpisodes(info, localEpisode.Series, null, true);
+            if (!localEpisode.ResolveFromTitle)
+            {
+                return _parsingService.ResolveEpisodes(info, localEpisode.Series, null, true);
+            }
+
+            var fromTitle = _parsingService.ResolveGrabbedEpisodes(info, localEpisode.Series);
+            var grabbed = localEpisode.Release?.EpisodeIds;
+
+            if (grabbed == null || IsInside(fromTitle, grabbed))
+            {
+                return fromTitle;
+            }
+
+            // The grab came from an entry search: its episodes are the stored entry's own numbers
+            var explicitResult = _parsingService.ResolveEpisodes(info, localEpisode.Series, null, true);
+
+            return IsInside(explicitResult, grabbed) ? explicitResult : fromTitle;
+        }
+
+        private static bool IsInside(FranchiseResolution resolution, List<int> grabbed)
+        {
+            return resolution.Episodes.Any() && resolution.Episodes.All(e => grabbed.Contains(e.Id));
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

@@ -39,7 +39,7 @@ function EpisodeNumber(props: EpisodeNumberProps) {
         )}
       </span>
 
-      {absoluteEpisodeNumber ? null : (
+      {absoluteEpisodeNumber || seasonNumber === 0 ? null : (
         <Icon
           titleWrapperClassName={styles.warning}
           name={icons.WARNING}

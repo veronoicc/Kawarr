@@ -11,8 +11,13 @@ import translate from 'Utilities/String/translate';
 import Icon from '../../Components/Icon';
 import styles from './SelectEpisodeRow.module.css';
 
-function getWarningMessage(absoluteEpisodeNumber: number | undefined) {
-  return absoluteEpisodeNumber ? '' : translate('EpisodeMissingAbsoluteNumber');
+function getWarningMessage(
+  seasonNumber: number | undefined,
+  absoluteEpisodeNumber: number | undefined
+) {
+  return absoluteEpisodeNumber || seasonNumber === 0
+    ? ''
+    : translate('EpisodeMissingAbsoluteNumber');
 }
 
 interface SelectEpisodeRowProps {
@@ -51,7 +56,7 @@ function SelectEpisodeRow({
     handleSelectedChange({ id, value: !isSelected, shiftKey: false });
   }, [id, isSelected, handleSelectedChange]);
 
-  const warningMessage = getWarningMessage(absoluteEpisodeNumber);
+  const warningMessage = getWarningMessage(seasonNumber, absoluteEpisodeNumber);
 
   return (
     <TableRowButton onPress={handlePress}>

@@ -63,14 +63,14 @@ namespace NzbDrone.Core.Parser
 
         // Streaming service tags (case sensitive, they are always upper case) mark web releases that do not say WEB; a tag
         // that opens the name is the release group ("[CR] Title")
-        private static readonly Regex AnimeServiceRegex = new(@"(?<!^\[)(?<=[\s\[\(._-])(?:CR|ADN|NF|AMZN|DSNP|ABEMA|BILI|B-Global|HIDIVE|HIDI|U-?NEXT|Funi)(?=[\s\]\)._-])", RegexOptions.Compiled);
+        internal static readonly Regex AnimeServiceRegex = new(@"(?<!^\[)(?<=[\s\[\(._-])(?:CR|ADN|NF|AMZN|DSNP|ABEMA|BILI|B-?Global|HIDIVE|HIDI|U-?NEXT|Funi)(?=[\s\]\)._-])", RegexOptions.Compiled);
 
         // Broadcast capture markers of raw anime releases
-        private static readonly Regex AnimeTvMarkerRegex = new(@"(?<!^\[)(?<=[\s\[\(])(?:TV|TX|BS11|BS-?Fuji|AT-X|MX)(?=[\s\]\)])", RegexOptions.Compiled);
+        internal static readonly Regex AnimeTvMarkerRegex = new(@"(?<!^\[)(?<=[\s\[\(])(?:TV|TX|BS11|BS-?Fuji|AT-X|MX)(?=[\s\]\)])", RegexOptions.Compiled);
 
         private static readonly Regex HighDefPdtvRegex = new(@"hr[-_. ]ws", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        private static readonly Regex RemuxRegex = new(@"(?:[_. ]|\d{4}p-|\bHybrid-)(?<remux>(?:(BD|UHD)[-_. ]?)?Remux)\b|(?<remux>(?:(BD|UHD)[-_. ]?)?Remux[_. ]\d{4}p)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex RemuxRegex = new(@"(?:[_. \[(]|\d{4}p-|\bHybrid-)(?<remux>(?:(BD|UHD)[-_. ]?)?Remux)\b|(?<remux>(?:(BD|UHD)[-_. ]?)?Remux[_. ]\d{4}p)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static QualityModel ParseQuality(string name)
         {

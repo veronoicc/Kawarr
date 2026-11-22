@@ -173,6 +173,18 @@ namespace NzbDrone.Core.Test.ParserTests
         }
 
         [Test]
+        public void should_expose_release_attributes_from_library_aware_parse()
+        {
+            var single = Subject.ParseWithLibrary("[Group] Mob Psycho 100 - 03 [BD 1080p Dual-Audio]");
+            var multiSeason = Subject.ParseWithLibrary("[Group] Mob Psycho 100 S1-S2 [BD]");
+            var wholeEntry = Subject.ParseWithLibrary("[Group] 86 [BD 1080p]");
+
+            single.Attributes.Should().Be(ReleaseAttribute.DualAudio | ReleaseAttribute.Fansub | ReleaseAttribute.Softsubs);
+            multiSeason.Attributes.HasFlag(ReleaseAttribute.Batch).Should().BeTrue();
+            wholeEntry.Attributes.HasFlag(ReleaseAttribute.Batch).Should().BeTrue();
+        }
+
+        [Test]
         public void should_not_claim_a_longer_title_that_merely_starts_with_an_alias()
         {
             Subject.ParseWithLibrary("[Group] 86 Eighty Six - 05 [1080p]").Should().BeNull();

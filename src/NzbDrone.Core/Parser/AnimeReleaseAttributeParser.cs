@@ -55,13 +55,13 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex UncensoredRegex = new(@"\buncen(?:sored)?\b", Options);
         private static readonly Regex CensoredRegex = new(@"\bcensored\b", Options);
 
-        // A bare range has no spaces around the dash so "Title - 05" is not a batch
-        private static readonly Regex BatchRegex = new(@"\b(?:batch|complete)\b|(?<![\w.-])\d{1,4}[~-]\d{1,4}(?![\w.-])", Options);
+        // A range needs spaceless digits and an end above the start, so "[Group] 009-1 - 01" is not a batch
+        private static readonly Regex BatchWordRegex = new(@"\b(?:batch|complete)\b", Options);
+        private static readonly Regex RangeRegex = new(@"(?<![\w.-])(?<start>\d{1,4})[~-](?<end>\d{1,4})(?![\w.-])", Options);
         private static readonly Regex RemuxRegex = new(@"remux\b", Options);
 
-        // Short service tags are upper case only so ordinary title words do not match
-        private static readonly Regex WebServiceRegex = new(@"(?<![A-Za-z0-9])(?:CR|ADN|NF|AMZN|DSNP|ABEMA|BILI|B-?Global|HIDI|U-?NEXT|Funi)(?![A-Za-z0-9])|\bHIDIVE\b", RegexOptions.Compiled);
-        private static readonly Regex GroupPrefixRegex = new(@"^\s*\[[^\]]+\]", RegexOptions.Compiled);
+        private static readonly Regex GroupPrefixRegex = new(@"^\s*\[(?<group>[^\]]+)\]", RegexOptions.Compiled);
+        private static readonly Regex RawsGroupRegex = new(@"raws?$", Options);
 
         public static ReleaseAttribute Parse(string title, string releaseGroup)
         {
@@ -72,12 +72,15 @@ namespace NzbDrone.Core.Parser
                 return result;
             }
 
-            var webService = WebServiceRegex.IsMatch(title);
-            var groupSignal = GroupPrefixRegex.IsMatch(title) || (releaseGroup.IsNotNullOrWhiteSpace() && title.Contains($"[{releaseGroup}]", StringComparison.OrdinalIgnoreCase));
+            var prefix = GroupPrefixRegex.Match(title);
+            var webService = QualityParser.AnimeServiceRegex.IsMatch(title);
+            var groupSignal = prefix.Success;
+            var rawGroup = (releaseGroup.IsNotNullOrWhiteSpace() ? releaseGroup : prefix.Groups["group"].Value).Trim();
+            var isRaw = RawsGroupRegex.IsMatch(rawGroup) && QualityParser.AnimeTvMarkerRegex.IsMatch(title);
             var dual = DualAudioRegex.IsMatch(title);
             var dub = DubRegex.IsMatch(title);
             var hardsubs = HardsubsRegex.IsMatch(title);
-            var fansub = groupSignal && !webService;
+            var fansub = groupSignal && !webService && !isRaw;
 
             result = Flag(result, ReleaseAttribute.DualAudio, dual);
             result = Flag(result, ReleaseAttribute.MultiAudio, MultiAudioRegex.IsMatch(title));
@@ -97,11 +100,21 @@ namespace NzbDrone.Core.Parser
             result = Flag(result, ReleaseAttribute.MiniEncode, MiniRegex.IsMatch(title));
             result = Flag(result, ReleaseAttribute.Uncensored, UncensoredRegex.IsMatch(title));
             result = Flag(result, ReleaseAttribute.Censored, CensoredRegex.IsMatch(title));
-            result = Flag(result, ReleaseAttribute.Batch, BatchRegex.IsMatch(title));
+            result = Flag(result, ReleaseAttribute.Batch, IsBatch(title));
             result = Flag(result, ReleaseAttribute.Remux, RemuxRegex.IsMatch(title));
             result = Flag(result, ReleaseAttribute.WebService, webService);
 
             return result;
+        }
+
+        private static bool IsBatch(string title)
+        {
+            if (BatchWordRegex.IsMatch(title))
+            {
+                return true;
+            }
+
+            return RangeRegex.Matches(title).Any(m => int.Parse(m.Groups["end"].Value) > int.Parse(m.Groups["start"].Value));
         }
 
         public static List<ReleaseAttribute> ToList(this ReleaseAttribute attributes)

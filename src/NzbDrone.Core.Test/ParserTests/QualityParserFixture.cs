@@ -522,6 +522,8 @@ namespace NzbDrone.Core.Test.ParserTests
             result.Revision.Version.Should().Be(version);
         }
 
+        [TestCase("[Group] Title - 01 [BD 1080p][Remux]", 20)]
+        [TestCase("[Group] Title - 01 [1080p][Remux]", 20)]
         [TestCase("[Group] Title - 01 [BD 1080p]", 7)]
         [TestCase("[Group] Title - 01 [BDRemux 1080p]", 20)]
         [TestCase("Title - 01 (CR 1080p)", 3)]

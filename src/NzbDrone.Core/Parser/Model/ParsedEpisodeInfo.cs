@@ -31,8 +31,24 @@ namespace NzbDrone.Core.Parser.Model
         public int SeasonPart { get; set; }
         public string ReleaseTokens { get; set; }
 
-        // Derived from the full release title so it is the same whichever parse path produced this info
-        public ReleaseAttribute Attributes => AnimeReleaseAttributeParser.Parse(ReleaseTitle, ReleaseGroup);
+        private (string Title, string Group, ReleaseAttribute Value)? _titleAttributes;
+
+        // Title flags are parsed once per (title, group); the parse result adds batch when it found a whole entry, several seasons or an absolute range
+        public ReleaseAttribute Attributes
+        {
+            get
+            {
+                if (_titleAttributes is not { } cached || cached.Title != ReleaseTitle || cached.Group != ReleaseGroup)
+                {
+                    cached = (ReleaseTitle, ReleaseGroup, AnimeReleaseAttributeParser.Parse(ReleaseTitle, ReleaseGroup));
+                    _titleAttributes = cached;
+                }
+
+                var batch = FullSeason || IsMultiSeason || (AbsoluteEpisodeNumbers?.Length > 1);
+
+                return batch ? cached.Value | ReleaseAttribute.Batch : cached.Value;
+            }
+        }
 
         public ParsedEpisodeInfo()
         {

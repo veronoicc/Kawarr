@@ -331,6 +331,7 @@
   "CollectionsLoadError": "Unable to load collections",
   "ColonReplacement": "Colon Replacement",
   "ColonReplacementFormatHelpText": "Change how {appName} handles colon replacement",
+  "CommunityDataHealthCheckMessage": "Community data could not be updated: {reason}",
   "CommunityDataUrl": "Community Data URL",
   "CommunityDataUrlHelpText": "Base URL of the community dataset (watch orders, bad releases). Leave empty to disable.",
   "CompactRows": "Compact rows",

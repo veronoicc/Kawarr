@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "orders": [
+    {
+      "id": "oreimo-true-route",
+      "name": "True Route",
+      "isRoute": true,
+      "isDefault": true,
+      "anidbIds": [7525, 9134],
+      "items": [
+        { "aid": 7525, "ep": "1" },
+        { "aid": 7525, "ep": "S1" },
+        { "aid": 9134, "ep": "1" }
+      ]
+    }
+  ]
+}

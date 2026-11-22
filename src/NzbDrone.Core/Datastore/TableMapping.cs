@@ -6,6 +6,7 @@ using NzbDrone.Common.Reflection;
 using NzbDrone.Core.Authentication;
 using NzbDrone.Core.AutoTagging.Specifications;
 using NzbDrone.Core.Blocklisting;
+using NzbDrone.Core.Community;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFilters;
 using NzbDrone.Core.CustomFormats;
@@ -113,6 +114,7 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<AniDbCache>("AniDbCache").RegisterModel();
             Mapper.Entity<AniDbTitle>("AniDbTitles").RegisterModel();
             Mapper.Entity<AnimeIdMapping>("AnimeIdMappings").RegisterModel();
+            Mapper.Entity<CommunityDataEntry>("CommunityData").RegisterModel();
 
             Mapper.Entity<EpisodeHistory>("History").RegisterModel();
 

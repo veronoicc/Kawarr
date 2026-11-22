@@ -140,19 +140,6 @@ public class StatisticsRepository : IStatisticsRepository
             parameters.Add("monitoredFilter", filter.Monitored.Value, null);
         }
 
-        if (filter.SeriesTypes?.Count > 0)
-        {
-            var seriesTypeConditions = new List<string>();
-
-            for (var i = 0; i < filter.SeriesTypes.Count; i++)
-            {
-                seriesTypeConditions.Add($@"""Series"".""SeriesType"" = @seriesTypeFilter{i}");
-                parameters.Add($"seriesTypeFilter{i}", (int)filter.SeriesTypes[i], null);
-            }
-
-            conditions.Add(BuildConditionGroup(seriesTypeConditions, filter.SeriesTypesNot));
-        }
-
         if (conditions.Count == 0)
         {
             return null;
@@ -296,9 +283,6 @@ public class StatisticsRepository : IStatisticsRepository
         parameters.Add("ended", (int)SeriesStatusType.Ended, null);
         parameters.Add("upcoming", (int)SeriesStatusType.Upcoming, null);
         parameters.Add("deleted", (int)SeriesStatusType.Deleted, null);
-        parameters.Add("standard", (int)SeriesTypes.Standard, null);
-        parameters.Add("daily", (int)SeriesTypes.Daily, null);
-        parameters.Add("anime", (int)SeriesTypes.Anime, null);
 
         var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
 
@@ -309,9 +293,9 @@ public class StatisticsRepository : IStatisticsRepository
                          COALESCE(SUM(CASE WHEN ""Status"" = @ended THEN 1 ELSE 0 END), 0) AS EndedSeriesCount,
                          COALESCE(SUM(CASE WHEN ""Status"" = @upcoming THEN 1 ELSE 0 END), 0) AS UpcomingSeriesCount,
                          COALESCE(SUM(CASE WHEN ""Status"" = @deleted THEN 1 ELSE 0 END), 0) AS DeletedSeriesCount,
-                         COALESCE(SUM(CASE WHEN ""SeriesType"" = @standard THEN 1 ELSE 0 END), 0) AS StandardSeriesCount,
-                         COALESCE(SUM(CASE WHEN ""SeriesType"" = @daily THEN 1 ELSE 0 END), 0) AS DailySeriesCount,
-                         COALESCE(SUM(CASE WHEN ""SeriesType"" = @anime THEN 1 ELSE 0 END), 0) AS AnimeSeriesCount",
+                         0 AS StandardSeriesCount,
+                         0 AS DailySeriesCount,
+                         COUNT(*) AS AnimeSeriesCount",
                 parameters);
 
         if (seriesFilter != null)

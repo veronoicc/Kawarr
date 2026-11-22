@@ -146,21 +146,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
     }
 
     [Test]
-    public void should_count_series_by_type()
-    {
-        GivenSeries(seriesType: SeriesTypes.Standard);
-        GivenSeries(seriesType: SeriesTypes.Standard);
-        GivenSeries(seriesType: SeriesTypes.Daily);
-        GivenSeries(seriesType: SeriesTypes.Anime);
-
-        var stats = Subject.GetLibraryStatistics();
-
-        stats.StandardSeriesCount.Should().Be(2);
-        stats.DailySeriesCount.Should().Be(1);
-        stats.AnimeSeriesCount.Should().Be(1);
-    }
-
-    [Test]
     public void should_count_completed_series()
     {
         var aired = DateTime.UtcNow.AddDays(-5);
@@ -458,24 +443,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
     }
 
     [Test]
-    public void should_filter_by_series_type()
-    {
-        var anime = GivenSeries(seriesType: SeriesTypes.Anime);
-        var standard = GivenSeries(seriesType: SeriesTypes.Standard);
-
-        GivenEpisodeFile(anime.Id, 100);
-        GivenEpisodeFile(standard.Id, 200);
-
-        var stats = Subject.GetLibraryStatistics(new StatisticsFilter { SeriesTypes = new List<SeriesTypes> { SeriesTypes.Anime } });
-
-        stats.SeriesCount.Should().Be(1);
-        stats.AnimeSeriesCount.Should().Be(1);
-        stats.StandardSeriesCount.Should().Be(0);
-        stats.EpisodeFileCount.Should().Be(1);
-        stats.SizeOnDisk.Should().Be(100);
-    }
-
-    [Test]
     public void should_filter_by_tag()
     {
         var tag = GivenTag("4k");
@@ -564,24 +531,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
     }
 
     [Test]
-    public void should_filter_by_multiple_series_types()
-    {
-        GivenSeries(seriesType: SeriesTypes.Standard);
-        GivenSeries(seriesType: SeriesTypes.Daily);
-        GivenSeries(seriesType: SeriesTypes.Anime);
-
-        var stats = Subject.GetLibraryStatistics(new StatisticsFilter
-        {
-            SeriesTypes = new List<SeriesTypes> { SeriesTypes.Daily, SeriesTypes.Anime }
-        });
-
-        stats.SeriesCount.Should().Be(2);
-        stats.DailySeriesCount.Should().Be(1);
-        stats.AnimeSeriesCount.Should().Be(1);
-        stats.StandardSeriesCount.Should().Be(0);
-    }
-
-    [Test]
     public void should_exclude_root_folders()
     {
         GivenSeries(path: "/tv/Show 1".AsOsAgnostic());
@@ -632,23 +581,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
         });
 
         stats.SeriesCount.Should().Be(1);
-    }
-
-    [Test]
-    public void should_exclude_series_types()
-    {
-        GivenSeries(seriesType: SeriesTypes.Standard);
-        GivenSeries(seriesType: SeriesTypes.Daily);
-        GivenSeries(seriesType: SeriesTypes.Anime);
-
-        var stats = Subject.GetLibraryStatistics(new StatisticsFilter
-        {
-            SeriesTypes = new List<SeriesTypes> { SeriesTypes.Anime },
-            SeriesTypesNot = true
-        });
-
-        stats.SeriesCount.Should().Be(2);
-        stats.AnimeSeriesCount.Should().Be(0);
     }
 
     [Test]

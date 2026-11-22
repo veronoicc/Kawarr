@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using FizzWare.NBuilder;
+﻿using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Test.Framework;
@@ -37,16 +36,6 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
         }
 
         [Test]
-        public void should_find_episode_by_scene_numbering()
-        {
-            Subject.FindEpisodesBySceneNumbering(_episode1.SeriesId, _episode1.SceneSeasonNumber.Value, _episode1.SceneEpisodeNumber.Value)
-                   .First()
-                   .Id
-                   .Should()
-                   .Be(_episode1.Id);
-        }
-
-        [Test]
         public void should_find_episode_by_standard_numbering()
         {
             Subject.Find(_episode1.SeriesId, _episode1.SeasonNumber, _episode1.EpisodeNumber)
@@ -70,16 +59,6 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
                 .Id
                 .Should()
                 .Be(_episode1.Id);
-        }
-
-        [Test]
-        public void should_return_multiple_episode_if_multiple_match_by_scene_numbering()
-        {
-            _episode2 = Db.Insert(_episode2);
-
-            Subject.FindEpisodesBySceneNumbering(_episode1.SeriesId, _episode1.SceneSeasonNumber.Value, _episode1.SceneEpisodeNumber.Value)
-                   .Should()
-                   .HaveCount(2);
         }
     }
 }

@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Tv
 
         public List<Episode> GetEpisodesBySceneSeason(int seriesId, int seasonNumber)
         {
-            return Query(s => s.SeriesId == seriesId && s.SceneSeasonNumber == seasonNumber).ToList();
+            return new List<Episode>(); // scene numbering columns dropped in 242; callers removed in P1.3
         }
 
         public List<Episode> GetEpisodeByFileId(int fileId)
@@ -141,12 +141,12 @@ namespace NzbDrone.Core.Tv
 
         public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
         {
-            return Query(s => s.SeriesId == seriesId && s.SceneSeasonNumber == seasonNumber && s.SceneEpisodeNumber == episodeNumber).ToList();
+            return new List<Episode>(); // see above
         }
 
         public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
         {
-            return Query(s => s.SeriesId == seriesId && s.SceneAbsoluteEpisodeNumber == sceneAbsoluteEpisodeNumber).ToList();
+            return new List<Episode>(); // see above
         }
 
         public List<Episode> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials)

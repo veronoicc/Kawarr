@@ -21,6 +21,8 @@ namespace NzbDrone.Core.Tv
             OriginalLanguage = Language.English;
             MalIds = new HashSet<int>();
             AniListIds = new HashSet<int>();
+            Titles = new List<AnimeTitle>();
+            Studios = new List<string>();
         }
 
         public int TvdbId { get; set; }
@@ -70,6 +72,30 @@ namespace NzbDrone.Core.Tv
         public List<Season> Seasons { get; set; }
         public HashSet<int> Tags { get; set; }
         public AddSeriesOptions AddOptions { get; set; }
+
+        public int AniDbId { get; set; }
+        public int FranchiseId { get; set; }
+        public AnimeFormat Format { get; set; }
+        public List<AnimeTitle> Titles { get; set; }
+        public string TitleRomaji { get; set; }
+        public string TitleEnglish { get; set; }
+        public string TitleNative { get; set; }
+        public string MainTitleOverride { get; set; }
+        public AnimeSeason AnimeSeason { get; set; }
+        public int? SeasonYear { get; set; }
+        public DayOfWeek? BroadcastDay { get; set; }
+        public string BroadcastTimeJst { get; set; }
+        public List<string> Studios { get; set; }
+        public string SourceMaterial { get; set; }
+        public bool IsAdult { get; set; }
+        public int AbsoluteOffset { get; set; }
+        public int? AbsoluteOffsetOverride { get; set; }
+        public int EpisodeCount { get; set; }
+        public AudioPreference AudioPreference { get; set; }
+        public bool SkipFiller { get; set; }
+        public bool SkipRecap { get; set; }
+        public string AnimeScheduleRoute { get; set; }
+        public bool GroupStalled { get; set; }
 
         public override string ToString()
         {

@@ -38,6 +38,22 @@ namespace NzbDrone.Core.Tv
         public DateTime? LastSearchTime { get; set; }
         public int Runtime { get; set; }
         public string FinaleType { get; set; }
+        public int AniDbEpisodeId { get; set; }
+        public AniDbEpisodeType EpisodeType { get; set; }
+        public string AniDbEpisodeNumber { get; set; }
+        public decimal? FractionalNumber { get; set; }
+        public int? TvdbSeasonNumber { get; set; }
+        public int? TvdbEpisodeNumber { get; set; }
+        public int? TmdbSeasonNumber { get; set; }
+        public int? TmdbEpisodeNumber { get; set; }
+        public string TitleRomaji { get; set; }
+        public string TitleEnglish { get; set; }
+        public string TitleNative { get; set; }
+        public bool IsFiller { get; set; }
+        public bool IsRecap { get; set; }
+        public DateTime? StreamAirDateUtc { get; set; }
+        public DateTime? DubAirDateUtc { get; set; }
+        public DateTime? DelayedUntilUtc { get; set; }
 
         public string SeriesTitle { get; private set; }
 

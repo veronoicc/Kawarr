@@ -18,6 +18,7 @@ using NzbDrone.Core.Extras.Metadata;
 using NzbDrone.Core.Extras.Metadata.Files;
 using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.Extras.Subtitles;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.History;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.ImportLists.Exclusions;
@@ -121,7 +122,21 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<Series>("Series").RegisterModel()
                   .Ignore(s => s.RootFolderPath)
                   .Ignore(s => s.Translations)
+                  .Ignore(s => s.TvRageId)
+                  .Ignore(s => s.TvMazeId)
+                  .Ignore(s => s.AirTime)
+                  .Ignore(s => s.SeriesType)
+                  .Ignore(s => s.Network)
+                  .Ignore(s => s.UseSceneNumbering)
+                  .Ignore(s => s.Certification)
+                  .Ignore(s => s.OriginalCountry)
+                  .Ignore(s => s.SeasonType)
+                  .Ignore(s => s.SeasonTypes)
                   .HasOne(s => s.QualityProfile, s => s.QualityProfileId);
+
+            Mapper.Entity<Franchise>("Franchises").RegisterModel();
+            Mapper.Entity<AnimeRelation>("AnimeRelations").RegisterModel();
+            Mapper.Entity<Arc>("Arcs").RegisterModel();
 
             Mapper.Entity<SeriesTranslation>("SeriesTranslations").RegisterModel();
 
@@ -137,6 +152,11 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(e => e.Series)
                   .Ignore(e => e.HasFile)
                   .Ignore(e => e.AbsoluteEpisodeNumberAdded)
+                  .Ignore(e => e.TvdbId)
+                  .Ignore(e => e.SceneAbsoluteEpisodeNumber)
+                  .Ignore(e => e.SceneSeasonNumber)
+                  .Ignore(e => e.SceneEpisodeNumber)
+                  .Ignore(e => e.UnverifiedSceneNumbering)
                   .HasOne(s => s.EpisodeFile, s => s.EpisodeFileId);
 
             Mapper.Entity<QualityDefinition>("QualityDefinitions").RegisterModel()

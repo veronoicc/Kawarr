@@ -150,7 +150,6 @@ export default function SeriesIndexPosters({
     }
 
     switch (sortKey) {
-      case 'network':
       case 'seasons':
       case 'previousAiring':
       case 'added':

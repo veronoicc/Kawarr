@@ -24,7 +24,6 @@ export interface SeriesOptions {
     detailedProgressBar: boolean;
     size: 'small' | 'medium' | 'large';
     showMonitored: boolean;
-    showNetwork: boolean;
     showQualityProfile: boolean;
     showPreviousAiring: boolean;
     showAdded: boolean;
@@ -66,7 +65,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         detailedProgressBar: true,
         size: 'medium',
         showMonitored: true,
-        showNetwork: true,
         showQualityProfile: true,
         showPreviousAiring: false,
         showAdded: false,
@@ -100,18 +98,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isModifiable: 'disabled',
         },
         {
-          name: 'seriesType',
-          label: () => translate('Type'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'network',
-          label: () => translate('Network'),
-          isSortable: true,
-          isVisible: true,
-        },
-        {
           name: 'qualityProfileId',
           label: () => translate('QualityProfile'),
           isSortable: true,
@@ -126,12 +112,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         {
           name: 'previousAiring',
           label: () => translate('PreviousAiring'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'originalCountry',
-          label: () => translate('OriginalCountry'),
           isSortable: true,
           isVisible: false,
         },
@@ -214,12 +194,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isVisible: false,
         },
         {
-          name: 'certification',
-          label: () => translate('Certification'),
-          isSortable: false,
-          isVisible: false,
-        },
-        {
           name: 'releaseGroups',
           label: () => translate('ReleaseGroups'),
           isSortable: false,
@@ -244,12 +218,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isVisible: false,
         },
         {
-          name: 'useSceneNumbering',
-          label: () => translate('SceneNumbering'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
           name: 'monitorNewItems',
           label: () => translate('MonitorNewSeasons'),
           isSortable: true,
@@ -258,12 +226,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         {
           name: 'language',
           label: () => translate('Language'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'seasonType',
-          label: () => translate('SeasonType'),
           isSortable: true,
           isVisible: false,
         },

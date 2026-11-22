@@ -161,7 +161,6 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
                 }
 
                 tvShow.Add(new XElement("plot", series.Overview));
-                tvShow.Add(new XElement("mpaa", series.Certification));
                 tvShow.Add(new XElement("id", series.TvdbId));
 
                 var uniqueId = new XElement("uniqueid", series.TvdbId);
@@ -181,13 +180,6 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
                     var tmdbId = new XElement("uniqueid", series.TmdbId);
                     tmdbId.SetAttributeValue("type", "tmdb");
                     tvShow.Add(tmdbId);
-                }
-
-                if (series.TvMazeId > 0)
-                {
-                    var tvMazeId = new XElement("uniqueid", series.TvMazeId);
-                    tvMazeId.SetAttributeValue("type", "tvmaze");
-                    tvShow.Add(tvMazeId);
                 }
 
                 foreach (var genre in series.Genres)
@@ -218,7 +210,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
                     tvShow.Add(new XElement("enddate", series.LastAired.Value.ToString("yyyy-MM-dd")));
                 }
 
-                tvShow.Add(new XElement("studio", series.Network));
+                tvShow.Add(new XElement("studio", series.Studios?.FirstOrDefault()));
 
                 foreach (var actor in series.Actors)
                 {
@@ -318,11 +310,6 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
                     details.Add(new XElement("displayseason", episode.AiredBeforeSeasonNumber));
                     details.Add(new XElement("displayepisode", episode.AiredBeforeEpisodeNumber ?? -1));
                 }
-
-                var tvdbId = new XElement("uniqueid", episode.TvdbId);
-                tvdbId.SetAttributeValue("type", "tvdb");
-                tvdbId.SetAttributeValue("default", true);
-                details.Add(tvdbId);
 
                 var sonarrId = new XElement("uniqueid", episode.Id);
                 sonarrId.SetAttributeValue("type", "sonarr");

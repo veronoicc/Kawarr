@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import ProtocolLabel from 'Activity/Queue/ProtocolLabel';
 import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
@@ -13,7 +13,6 @@ import formatAge from 'Utilities/Number/formatAge';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import Peers from './Peers';
-import ReleaseSceneIndicator from './ReleaseSceneIndicator';
 import ReleaseStatusIcons from './ReleaseStatusIcons';
 import ReleaseTitle from './ReleaseTitle';
 import { Release } from './useReleases';
@@ -44,21 +43,10 @@ function InteractiveSearchCard(props: InteractiveSearchCardProps) {
     languages,
     customFormatScore,
     customFormats,
-    sceneMapping,
-    mappedEpisodeNumbers,
-    mappedAbsoluteEpisodeNumbers,
-    mappedEpisodeInfo,
-    episodeRequested,
     actions,
   } = props;
 
-  const {
-    absoluteEpisodeNumbers,
-    episodeNumbers,
-    isDaily,
-    seasonNumbers,
-    quality,
-  } = parsedInfo;
+  const { quality } = parsedInfo;
 
   const {
     age,
@@ -81,30 +69,12 @@ function InteractiveSearchCard(props: InteractiveSearchCardProps) {
     customFormats.length
   );
 
-  const mappedSeasonNumbers = useMemo(() => {
-    return [...new Set(mappedEpisodeInfo.map((e) => e.seasonNumber))].sort(
-      (a, b) => a - b
-    );
-  }, [mappedEpisodeInfo]);
-
   return (
     <div className={styles.card}>
       <div className={styles.title}>
         <Link to={infoUrl}>
           <ReleaseTitle title={title} />
         </Link>
-        <ReleaseSceneIndicator
-          className={styles.sceneMapping}
-          seasonNumbers={mappedSeasonNumbers}
-          episodeNumbers={mappedEpisodeNumbers}
-          absoluteEpisodeNumbers={mappedAbsoluteEpisodeNumbers}
-          sceneSeasonNumbers={seasonNumbers}
-          sceneEpisodeNumbers={episodeNumbers}
-          sceneAbsoluteEpisodeNumbers={absoluteEpisodeNumbers}
-          sceneMapping={sceneMapping}
-          episodeRequested={episodeRequested}
-          isDaily={isDaily}
-        />
       </div>
 
       <div className={styles.details}>

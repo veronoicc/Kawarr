@@ -219,7 +219,7 @@ function ParseResult(props: ParseResultProps) {
                   return (
                     <div key={e.id}>
                       {e.seasonNumber}x{padNumber(e.episodeNumber, 2)}
-                      {series?.seriesType === 'anime' && e.absoluteEpisodeNumber
+                      {e.absoluteEpisodeNumber
                         ? ` (${e.absoluteEpisodeNumber})`
                         : ''}{' '}
                       {` - ${e.title}`}

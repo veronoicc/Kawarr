@@ -252,7 +252,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _series.Runtime = 60;
             _parseResultSingle.Series = _series;
-            _parseResultSingle.Series.SeriesType = SeriesTypes.Daily;
             _parseResultSingle.Release.Size = 300.Megabytes();
             _parseResultSingle.Episodes.First().Runtime = 60;
 
@@ -266,7 +265,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _series.Runtime = 30;
             _parseResultSingle.Series = _series;
-            _parseResultSingle.Series.SeriesType = SeriesTypes.Daily;
             _parseResultSingle.Release.Size = 500.Megabytes();
             _parseResultSingle.Episodes.First().Runtime = 30;
 
@@ -280,7 +278,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _series.Runtime = 45;
             _parseResultSingle.Series = _series;
-            _parseResultSingle.Series.SeriesType = SeriesTypes.Daily;
             _parseResultSingle.Release.Size = 8000.Megabytes();
             _parseResultSingle.Episodes.First().Runtime = 30;
 

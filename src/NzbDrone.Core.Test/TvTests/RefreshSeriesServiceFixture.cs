@@ -33,7 +33,6 @@ namespace NzbDrone.Core.Test.TvTests
             _series = Builder<Series>.CreateNew()
                                      .With(s => s.Status = SeriesStatusType.Continuing)
                                      .With(s => s.Language = Language.English)
-                                     .With(s => s.SeasonType = SeasonType.Official)
                                      .With(s => s.Seasons = new List<Season>
                                                             {
                                                                 season1
@@ -45,8 +44,8 @@ namespace NzbDrone.Core.Test.TvTests
                   .Returns(_series);
 
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>(), It.IsAny<Language>(), It.IsAny<string>()))
-                  .Callback<int, Language, string>((p, _, _) => { throw new SeriesNotFoundException(p); });
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>(), It.IsAny<Language>()))
+                  .Callback<int, Language>((p, _) => { throw new SeriesNotFoundException(p); });
 
             Mocker.GetMock<IAutoTaggingService>()
                 .Setup(s => s.GetTagChanges(_series))
@@ -56,7 +55,7 @@ namespace NzbDrone.Core.Test.TvTests
         private void GivenNewSeriesInfo(Series series)
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English, SeasonType.Official))
+                  .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English))
                   .Returns(new Tuple<Series, List<Episode>>(series, new List<Episode>()));
         }
 
@@ -110,34 +109,6 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<ISeriesService>()
                 .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 0).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
-        }
-
-        [Test]
-        public void should_update_tvrage_id_if_changed()
-        {
-            var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.TvRageId = _series.TvRageId + 1;
-
-            GivenNewSeriesInfo(newSeriesInfo);
-
-            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TvRageId == newSeriesInfo.TvRageId), It.IsAny<bool>(), It.IsAny<bool>()));
-        }
-
-        [Test]
-        public void should_update_tvmaze_id_if_changed()
-        {
-            var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.TvMazeId = _series.TvMazeId + 1;
-
-            GivenNewSeriesInfo(newSeriesInfo);
-
-            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TvMazeId == newSeriesInfo.TvMazeId), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -253,7 +224,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void should_rescan_series_if_updating_fails()
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.Id, Language.English, SeasonType.Official))
+                  .Setup(s => s.GetSeriesInfo(_series.Id, Language.English))
                   .Throws(new IOException());
 
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
@@ -268,7 +239,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void should_not_rescan_series_if_updating_fails_with_series_not_found()
         {
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.Id, Language.English, SeasonType.Official))
+                  .Setup(s => s.GetSeriesInfo(_series.Id, Language.English))
                   .Throws(new SeriesNotFoundException(_series.Id));
 
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));

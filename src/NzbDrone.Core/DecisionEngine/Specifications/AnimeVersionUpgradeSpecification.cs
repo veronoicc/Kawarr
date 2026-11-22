@@ -4,7 +4,6 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
@@ -27,11 +26,6 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteEpisode subject, ReleaseDecisionInformation information)
         {
             var releaseGroup = subject.ParsedEpisodeInfo.ReleaseGroup;
-
-            if (subject.Series.SeriesType != SeriesTypes.Anime)
-            {
-                return DownloadSpecDecision.Accept();
-            }
 
             var downloadPropersAndRepacks = _configService.DownloadPropersAndRepacks;
 

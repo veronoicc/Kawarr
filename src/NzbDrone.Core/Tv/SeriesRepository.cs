@@ -13,7 +13,6 @@ namespace NzbDrone.Core.Tv
         List<Series> FindAllByTitle(string cleanTitle, int year);
         List<Series> FindByTitleInexact(string cleanTitle);
         Series FindByTvdbId(int tvdbId);
-        List<Series> FindByTvRageId(int tvRageId);
         List<Series> FindByImdbId(string imdbId);
         Series FindByPath(string path);
         List<Series> FindByIds(List<int> ids);
@@ -70,11 +69,6 @@ namespace NzbDrone.Core.Tv
         public Series FindByTvdbId(int tvdbId)
         {
             return Query(s => s.TvdbId == tvdbId).SingleOrDefault();
-        }
-
-        public List<Series> FindByTvRageId(int tvRageId)
-        {
-            return new List<Series>(); // TvRageId column dropped in 242; P1.3 removes this chain
         }
 
         public List<Series> FindByImdbId(string imdbId)

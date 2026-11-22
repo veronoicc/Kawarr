@@ -3,7 +3,6 @@ import ReleaseType from 'InteractiveImport/ReleaseType';
 import Language from 'Language/Language';
 import Quality from 'Quality/Quality';
 
-export type SeriesType = 'anime' | 'daily' | 'standard';
 export type SeriesMonitor =
   | 'all'
   | 'future'
@@ -56,11 +55,8 @@ export interface Ratings {
 }
 
 export interface AlternateTitle {
-  seasonNumber: number;
-  sceneSeasonNumber?: number;
   title: string;
-  sceneOrigin: 'unknown' | 'unknown:tvdb' | 'mixed' | 'tvdb';
-  comment?: string;
+  language?: string;
 }
 
 export interface SeriesAddOptions {
@@ -75,17 +71,9 @@ export interface Translation {
   overview: string;
 }
 
-export interface SeasonType {
-  name: string;
-  type: string;
-  seasonNumbers: number[];
-  episodeCount: number;
-}
-
 interface Series extends ModelBase {
   added: string;
   alternateTitles: AlternateTitle[];
-  certification: string;
   cleanTitle: string;
   ended: boolean;
   firstAired?: string;
@@ -95,8 +83,6 @@ interface Series extends ModelBase {
   imdbId?: string;
   monitored: boolean;
   monitorNewItems: MonitorNewItems;
-  network: string;
-  originalCountry: string;
   originalLanguage: Language;
   language: Language;
   overview: string;
@@ -110,7 +96,6 @@ interface Series extends ModelBase {
   runtime: number;
   seasonFolder: boolean;
   seasons: Season[];
-  seriesType: SeriesType;
   sortTitle: string;
   statistics?: Statistics;
   status: SeriesStatus;
@@ -119,12 +104,7 @@ interface Series extends ModelBase {
   originalTitle?: string;
   titleSlug: string;
   tvdbId: number;
-  tvMazeId: number;
-  tvRageId: number;
   tmdbId: number;
-  useSceneNumbering: boolean;
-  seasonType: string;
-  seasonTypes: SeasonType[];
   translations: Translation[];
   year: number;
   addOptions: SeriesAddOptions;

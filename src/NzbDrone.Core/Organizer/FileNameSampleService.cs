@@ -43,12 +43,10 @@ namespace NzbDrone.Core.Organizer
 
             _standardSeries = new Series
             {
-                SeriesType = SeriesTypes.Standard,
                 Title = "The Series Title's!",
                 Year = 2010,
                 ImdbId = "tt12345",
                 TvdbId = 12345,
-                TvMazeId = 54321,
                 TmdbId = 11223,
                 Seasons = new List<Season>
                 {
@@ -62,12 +60,10 @@ namespace NzbDrone.Core.Organizer
 
             _dailySeries = new Series
             {
-                SeriesType = SeriesTypes.Daily,
                 Title = "The Series Title's!",
                 Year = 2010,
                 ImdbId = "tt12345",
                 TvdbId = 12345,
-                TvMazeId = 54321,
                 TmdbId = 11223,
                 Seasons = new List<Season>
                 {
@@ -81,12 +77,10 @@ namespace NzbDrone.Core.Organizer
 
             _animeSeries = new Series
             {
-                SeriesType = SeriesTypes.Anime,
                 Title = "The Series Title's!",
                 Year = 2010,
                 ImdbId = "tt12345",
                 TvdbId = 12345,
-                TvMazeId = 54321,
                 TmdbId = 11223,
                 Seasons = new List<Season>
                 {

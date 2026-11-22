@@ -40,10 +40,7 @@ namespace NzbDrone.Core.Tv
             var newList = new List<Episode>();
             var dupeFreeRemoteEpisodes = remoteEpisodes.DistinctBy(m => new { m.SeasonNumber, m.EpisodeNumber }).ToList();
 
-            if (series.SeriesType == SeriesTypes.Anime)
-            {
-                dupeFreeRemoteEpisodes = MapAbsoluteEpisodeNumbers(dupeFreeRemoteEpisodes);
-            }
+            dupeFreeRemoteEpisodes = MapAbsoluteEpisodeNumbers(dupeFreeRemoteEpisodes);
 
             var orderedEpisodes = OrderEpisodes(series, dupeFreeRemoteEpisodes).ToList();
             var episodesPerSeason = orderedEpisodes.GroupBy(s => s.SeasonNumber).ToDictionary(g => g.Key, g => g.Count());
@@ -61,8 +58,7 @@ namespace NzbDrone.Core.Tv
                         updateList.Add(episodeToUpdate);
 
                         // Anime series with newly added absolute episode number
-                        if (series.SeriesType == SeriesTypes.Anime &&
-                            !episodeToUpdate.AbsoluteEpisodeNumber.HasValue &&
+                        if (!episodeToUpdate.AbsoluteEpisodeNumber.HasValue &&
                             episode.AbsoluteEpisodeNumber.HasValue)
                         {
                             episodeToUpdate.AbsoluteEpisodeNumberAdded = true;
@@ -76,7 +72,6 @@ namespace NzbDrone.Core.Tv
                     }
 
                     episodeToUpdate.SeriesId = series.Id;
-                    episodeToUpdate.TvdbId = episode.TvdbId;
                     episodeToUpdate.EpisodeNumber = episode.EpisodeNumber;
                     episodeToUpdate.SeasonNumber = episode.SeasonNumber;
                     episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber;
@@ -237,19 +232,14 @@ namespace NzbDrone.Core.Tv
 
         private IEnumerable<Episode> OrderEpisodes(Series series, List<Episode> episodes)
         {
-            if (series.SeriesType == SeriesTypes.Anime)
-            {
-                var withAbs = episodes.Where(e => e.AbsoluteEpisodeNumber.HasValue)
-                                      .OrderBy(e => e.AbsoluteEpisodeNumber);
+            var withAbs = episodes.Where(e => e.AbsoluteEpisodeNumber.HasValue)
+                                  .OrderBy(e => e.AbsoluteEpisodeNumber);
 
-                var withoutAbs = episodes.Where(e => !e.AbsoluteEpisodeNumber.HasValue)
-                                         .OrderBy(e => e.SeasonNumber)
-                                         .ThenBy(e => e.EpisodeNumber);
+            var withoutAbs = episodes.Where(e => !e.AbsoluteEpisodeNumber.HasValue)
+                                     .OrderBy(e => e.SeasonNumber)
+                                     .ThenBy(e => e.EpisodeNumber);
 
-                return withAbs.Concat(withoutAbs);
-            }
-
-            return episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber);
+            return withAbs.Concat(withoutAbs);
         }
     }
 }

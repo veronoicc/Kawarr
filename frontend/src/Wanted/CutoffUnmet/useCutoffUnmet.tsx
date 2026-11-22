@@ -56,12 +56,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Episode>[] = [
     valueType: filterBuilderValueTypes.QUALITY_PROFILE,
   },
   {
-    name: 'seriesType',
-    label: () => translate('SeriesType'),
-    type: 'equal',
-    valueType: filterBuilderValueTypes.SERIES_TYPES,
-  },
-  {
     name: 'seriesTags',
     label: () => translate('Tags'),
     type: 'array',

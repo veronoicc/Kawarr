@@ -11,15 +11,12 @@ import EnhancedSelectInput, {
 import LanguageSelectInput from 'Components/Form/Select/LanguageSelectInput';
 import MonitorEpisodesSelectInput from 'Components/Form/Select/MonitorEpisodesSelectInput';
 import QualityProfileSelectInput from 'Components/Form/Select/QualityProfileSelectInput';
-import SeriesTypeSelectInput from 'Components/Form/Select/SeriesTypeSelectInput';
 import Button from 'Components/Link/Button';
 import { kinds } from 'Helpers/Props';
 import Language from 'Language/Language';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 import styles from './ImportSeriesDefaults.module.css';
-
-const HIDE_HINT = { includeHint: false };
 
 interface ImportSeriesDefaultsProps {
   isApplyDisabled: boolean;
@@ -30,8 +27,7 @@ function ImportSeriesDefaults({
   isApplyDisabled,
   onApplyDefaults,
 }: ImportSeriesDefaultsProps) {
-  const { monitor, qualityProfileId, seasonFolder, seriesType } =
-    useAddSeriesOptions();
+  const { monitor, qualityProfileId, seasonFolder } = useAddSeriesOptions();
   const language = useAddSeriesLanguage();
 
   const seasonFolderOptions: EnhancedSelectInputValue<boolean>[] = useMemo(
@@ -77,17 +73,6 @@ function ImportSeriesDefaults({
             name="qualityProfileId"
             value={qualityProfileId}
             modalTitle={translate('QualityProfile')}
-            onChange={handleInputChange}
-          />
-        </div>
-
-        <div className={styles.setting}>
-          <div className={styles.settingLabel}>{translate('SeriesType')}</div>
-          <SeriesTypeSelectInput
-            name="seriesType"
-            value={seriesType}
-            modalTitle={translate('SeriesType')}
-            selectedValueOptions={HIDE_HINT}
             onChange={handleInputChange}
           />
         </div>

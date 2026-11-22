@@ -53,13 +53,6 @@ namespace NzbDrone.Core.Notifications
                 return $"{series.Title} - [{qualityString}]";
             }
 
-            if (series.SeriesType == SeriesTypes.Daily)
-            {
-                var episode = episodes.First();
-
-                return $"{series.Title} - {episode.AirDate} - {episode.Title} [{qualityString}]";
-            }
-
             if (episodes.Select(e => e.SeasonNumber).Distinct().Count() > 1)
             {
                 return GetFullSeasonMessage(series, episodes, quality);
@@ -85,14 +78,7 @@ namespace NzbDrone.Core.Notifications
 
             if (quality.Revision.Version > 1)
             {
-                if (series.SeriesType == SeriesTypes.Anime)
-                {
-                    qualityString += " v" + quality.Revision.Version;
-                }
-                else
-                {
-                    qualityString += " Proper";
-                }
+                qualityString += " v" + quality.Revision.Version;
             }
 
             return qualityString;

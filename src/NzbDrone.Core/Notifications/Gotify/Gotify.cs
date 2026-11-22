@@ -179,12 +179,6 @@ namespace NzbDrone.Core.Notifications.Gotify
                             linkUrl = $"http://trakt.tv/search/tvdb/{series.TvdbId}?id_type=show";
                         }
 
-                        if (linkType == MetadataLinkType.Tvmaze && series.TvMazeId > 0)
-                        {
-                            linkText = "TVMaze";
-                            linkUrl = $"http://www.tvmaze.com/shows/{series.TvMazeId}/_";
-                        }
-
                         sb.AppendLine($"[{linkText}]({linkUrl})");
 
                         if (link == Settings.PreferredMetadataLink)

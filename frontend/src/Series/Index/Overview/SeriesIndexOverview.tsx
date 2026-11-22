@@ -132,7 +132,6 @@ function SeriesIndexOverview(props: SeriesIndexOverviewProps) {
     statistics = {} as Statistics,
     images,
     tags,
-    network,
   } = series;
 
   const {
@@ -232,7 +231,6 @@ function SeriesIndexOverview(props: SeriesIndexOverviewProps) {
           <SeriesIndexOverviewInfo
             ref={chipStripRef}
             monitored={monitored}
-            network={network}
             nextAiring={nextAiring}
             previousAiring={previousAiring}
             added={added}
@@ -241,7 +239,6 @@ function SeriesIndexOverview(props: SeriesIndexOverviewProps) {
             sizeOnDisk={sizeOnDisk}
             path={path}
             sortKey={sortKey}
-            showNetwork={overviewOptions.showNetwork}
             showMonitored={overviewOptions.showMonitored}
             showQualityProfile={overviewOptions.showQualityProfile}
             showPreviousAiring={overviewOptions.showPreviousAiring}

@@ -71,7 +71,7 @@ namespace Sonarr.Api.V3.Calendar
                 occurrence.Uid = "NzbDrone_episode_" + episode.Id;
                 occurrence.Status = episode.HasFile ? EventStatus.Confirmed : EventStatus.Tentative;
                 occurrence.Description = episode.Overview;
-                occurrence.Categories = new List<string>() { series.Network };
+                occurrence.Categories = new List<string>() { series.Studios?.FirstOrDefault() };
 
                 if (asAllDay)
                 {
@@ -83,15 +83,7 @@ namespace Sonarr.Api.V3.Calendar
                     occurrence.End = new CalDateTime(episode.AirDateUtc.Value.AddMinutes(series.Runtime), true);
                 }
 
-                switch (series.SeriesType)
-                {
-                    case SeriesTypes.Daily:
-                        occurrence.Summary = $"{series.Title} - {episode.Title}";
-                        break;
-                    default:
-                        occurrence.Summary = $"{series.Title} - {episode.SeasonNumber}x{episode.EpisodeNumber:00} - {episode.Title}";
-                        break;
-                }
+                occurrence.Summary = $"{series.Title} - {episode.SeasonNumber}x{episode.EpisodeNumber:00} - {episode.Title}";
             }
 
             var serializer = new SerializerFactory().Build(calendar.GetType(), new SerializationContext()) as IStringSerializer;

@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Indexers.Newznab
             DefaultPageSize = 100;
             MaxPageSize = 100;
             SupportedSearchParameters = new[] { "q" };
-            SupportedTvSearchParameters = new[] { "q", "rid", "season", "ep" }; // This should remain 'rid' for older newznab installs.
+            SupportedTvSearchParameters = new[] { "q", "tvdbid", "season", "ep" };
             SupportsAggregateIdSearch = false;
             TextSearchEngine = "sphinx";    // This should remain 'sphinx' for odler newznab installs
             TvTextSearchEngine = "sphinx";  // This should remain 'sphinx' for odler newznab installs

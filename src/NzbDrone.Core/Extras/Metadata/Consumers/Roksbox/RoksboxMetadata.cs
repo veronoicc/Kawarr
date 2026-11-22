@@ -32,7 +32,6 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Roksbox
         }
 
         private static readonly Regex SeasonImagesRegex = new Regex(@"^(season (?<season>\d+))|(?<specials>specials)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static List<string> ValidCertification = new List<string> { "G", "NC-17", "PG", "PG-13", "R", "UR", "UNRATED", "NR", "TV-Y", "TV-Y7", "TV-Y7-FV", "TV-G", "TV-PG", "TV-14", "TV-MA" };
 
         public override string Name => "Roksbox";
 
@@ -160,15 +159,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Roksbox
                     details.Add(new XElement("description", episode.Overview));
                     details.Add(new XElement("length", series.Runtime));
 
-                    if (series.Certification.IsNotNullOrWhiteSpace() &&
-                        ValidCertification.Contains(series.Certification.ToUpperInvariant()))
-                    {
-                        details.Add(new XElement("mpaa", series.Certification.ToUpperInvariant()));
-                    }
-                    else
-                    {
-                        details.Add(new XElement("mpaa", "UNRATED"));
-                    }
+                    details.Add(new XElement("mpaa", "UNRATED"));
 
                     doc.Add(details);
                     doc.Save(xw);

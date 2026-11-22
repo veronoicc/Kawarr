@@ -12,9 +12,6 @@ public class StatisticsResource : RestResource
     public int EndedSeriesCount { get; set; }
     public int UpcomingSeriesCount { get; set; }
     public int DeletedSeriesCount { get; set; }
-    public int StandardSeriesCount { get; set; }
-    public int DailySeriesCount { get; set; }
-    public int AnimeSeriesCount { get; set; }
     public int SeasonCount { get; set; }
     public int CompletedSeasonCount { get; set; }
     public int TotalEpisodeCount { get; set; }
@@ -42,9 +39,6 @@ public static class StatisticsResourceMapper
             EndedSeriesCount = model.EndedSeriesCount,
             UpcomingSeriesCount = model.UpcomingSeriesCount,
             DeletedSeriesCount = model.DeletedSeriesCount,
-            StandardSeriesCount = model.StandardSeriesCount,
-            DailySeriesCount = model.DailySeriesCount,
-            AnimeSeriesCount = model.AnimeSeriesCount,
             SeasonCount = model.SeasonCount,
             CompletedSeasonCount = model.CompletedSeasonCount,
             TotalEpisodeCount = model.TotalEpisodeCount,

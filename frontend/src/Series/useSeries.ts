@@ -111,12 +111,6 @@ const SORT_PREDICATES = {
       : 0;
   },
 
-  network: (item: Series, _: SortDirection) => {
-    const { network } = item;
-
-    return network?.toLowerCase() ?? '';
-  },
-
   nextAiring: (item: Series, direction: SortDirection) => {
     const { nextAiring } = item;
 
@@ -170,12 +164,6 @@ const SORT_PREDICATES = {
     const { language } = item;
 
     return language?.name ?? '';
-  },
-
-  seasonType: (item: Series, _: SortDirection) => {
-    const { seasonType, seasonTypes } = item;
-
-    return seasonTypes?.find((s) => s.type === seasonType)?.name ?? seasonType;
   },
 
   ratings: (item: Series, _: SortDirection) => {
@@ -406,37 +394,9 @@ export const FILTER_BUILDER: FilterBuilderProp<Series>[] = [
     valueType: filterBuilderValueTypes.SERIES_STATUS,
   },
   {
-    name: 'seriesType',
-    label: () => translate('Type'),
-    type: filterBuilderTypes.EXACT,
-    valueType: filterBuilderValueTypes.SERIES_TYPES,
-  },
-  {
     name: 'title',
     label: () => translate('Title'),
     type: filterBuilderTypes.STRING,
-  },
-  {
-    name: 'network',
-    label: () => translate('Network'),
-    type: filterBuilderTypes.ARRAY,
-    optionsSelector: function (items: ReadonlyArray<Series>) {
-      const tagList = items.reduce<FilterBuilderTag<string, string>[]>(
-        (acc, series) => {
-          if (series.network) {
-            acc.push({
-              id: series.network,
-              name: series.network,
-            });
-          }
-
-          return acc;
-        },
-        []
-      );
-
-      return tagList.sort(sortByProp('name'));
-    },
   },
   {
     name: 'qualityProfileId',
@@ -566,20 +526,10 @@ export const FILTER_BUILDER: FilterBuilderProp<Series>[] = [
     type: filterBuilderTypes.NUMBER,
   },
   {
-    name: 'certification',
-    label: () => translate('Certification'),
-    type: filterBuilderTypes.EXACT,
-  },
-  {
     name: 'tags',
     label: () => translate('Tags'),
     type: filterBuilderTypes.ARRAY,
     valueType: filterBuilderValueTypes.TAG,
-  },
-  {
-    name: 'useSceneNumbering',
-    label: () => translate('SceneNumbering'),
-    type: filterBuilderTypes.EXACT,
   },
   {
     name: 'hasMissingSeason',
@@ -750,7 +700,6 @@ interface SaveSeriesEditorPayload {
   seriesIds: number[];
   monitored?: boolean;
   qualityProfileId?: number;
-  seriesType?: string;
   seasonFolder?: boolean;
   rootFolderPath?: string;
   tags?: number[];
@@ -799,7 +748,6 @@ export const useSaveSeries = () => {
         alternateTitles,
         images,
         seasons,
-        seasonTypes,
         statistics,
         translations,
         ...payload

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using NzbDrone.Core.Messaging.Commands;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.IndexerSearch
 {
@@ -10,7 +9,6 @@ namespace NzbDrone.Core.IndexerSearch
         public bool Monitored { get; set; }
         public List<int> SeriesIds { get; set; } = [];
         public List<int> QualityProfileIds { get; set; } = [];
-        public List<SeriesTypes> SeriesType { get; set; } = [];
         public HashSet<int> SeriesTags { get; set; } = [];
 
         public override bool SendUpdatesToClient => true;

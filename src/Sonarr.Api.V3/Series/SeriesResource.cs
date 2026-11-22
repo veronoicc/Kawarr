@@ -30,13 +30,12 @@ namespace Sonarr.Api.V3.Series
         public DateTime? PreviousAiring { get; set; }
         public string Network { get; set; }
         public string AirTime { get; set; }
+        public string SeriesType => "anime";
         public List<MediaCover> Images { get; set; }
         public Language Language { get; set; }
         public Language OriginalLanguage { get; set; }
         public string RemotePoster { get; set; }
-        public string SeasonType { get; set; }
         public List<SeasonResource> Seasons { get; set; }
-        public List<SeasonTypeResource> SeasonTypes { get; set; }
         public List<SeriesTranslationResource> Translations { get; set; }
         public int Year { get; set; }
 
@@ -50,15 +49,13 @@ namespace Sonarr.Api.V3.Series
         public bool Monitored { get; set; }
         public NewItemMonitorTypes MonitorNewItems { get; set; }
 
-        public bool UseSceneNumbering { get; set; }
         public int Runtime { get; set; }
         public int TvdbId { get; set; }
-        public int TvRageId { get; set; }
-        public int TvMazeId { get; set; }
+        public int TvRageId => 0;
+        public int TvMazeId => 0;
         public int TmdbId { get; set; }
         public DateTime? FirstAired { get; set; }
         public DateTime? LastAired { get; set; }
-        public SeriesTypes SeriesType { get; set; }
         public string CleanTitle { get; set; }
         public string OriginalTitle { get; set; }
         public string CleanOriginalTitle { get; set; }
@@ -67,7 +64,6 @@ namespace Sonarr.Api.V3.Series
         public string RootFolderPath { get; set; }
         public string Folder { get; set; }
         public List<SeriesFolderResource> Folders { get; set; }
-        public string Certification { get; set; }
         public List<string> Genres { get; set; }
         public HashSet<int> Tags { get; set; }
         public DateTime Added { get; set; }
@@ -109,14 +105,13 @@ namespace Sonarr.Api.V3.Series
 
                        // NextAiring
                        // PreviousAiring
-                       Network = model.Network,
-                       AirTime = model.AirTime,
+                       Network = model.Studios?.FirstOrDefault(),
+                       AirTime = model.BroadcastTimeJst,
+                       AlternateTitles = model.Titles?.Select(t => new AlternateTitleResource { Title = t.Title }).ToList(),
 
                        Images = model.Images?.Select(i => new MediaCover(i.CoverType, i.RemoteUrl) { Url = i.Url }).ToList(),
 
-                       SeasonType = model.SeasonType,
                        Seasons = model.Seasons.ToResource(includeSeasonImages),
-                       SeasonTypes = model.SeasonTypes.ToResource(),
                        Year = model.Year,
                        OriginalLanguage = model.OriginalLanguage,
 
@@ -128,15 +123,11 @@ namespace Sonarr.Api.V3.Series
                        Monitored = model.Monitored,
                        MonitorNewItems = model.MonitorNewItems,
 
-                       UseSceneNumbering = model.UseSceneNumbering,
                        Runtime = model.Runtime,
                        TvdbId = model.TvdbId,
-                       TvRageId = model.TvRageId,
-                       TvMazeId = model.TvMazeId,
                        TmdbId = model.TmdbId,
                        FirstAired = model.FirstAired,
                        LastAired = model.LastAired,
-                       SeriesType = model.SeriesType,
                        CleanTitle = model.CleanTitle,
                        OriginalTitle = model.OriginalTitle,
                        CleanOriginalTitle = model.CleanOriginalTitle,
@@ -147,7 +138,6 @@ namespace Sonarr.Api.V3.Series
                        // Root folder path needs to be calculated from the series path
                        // RootFolderPath = model.RootFolderPath,
 
-                       Certification = model.Certification,
                        Genres = model.Genres,
                        Tags = model.Tags,
                        Added = model.Added,
@@ -182,13 +172,9 @@ namespace Sonarr.Api.V3.Series
 
                        // NextAiring
                        // PreviousAiring
-                       Network = resource.Network,
-                       AirTime = resource.AirTime,
                        Images = resource.Images,
 
-                       SeasonType = resource.SeasonType ?? SeasonType.Official,
                        Seasons = resource.Seasons?.ToModel() ?? new List<Season>(),
-                       SeasonTypes = resource.SeasonTypes?.ToModel() ?? new List<SeasonType>(),
                        Translations = resource.Translations?.ToModel() ?? new List<SeriesTranslation>(),
                        Year = resource.Year,
                        OriginalLanguage = resource.OriginalLanguage,
@@ -200,21 +186,16 @@ namespace Sonarr.Api.V3.Series
                        Monitored = resource.Monitored,
                        MonitorNewItems = resource.MonitorNewItems,
 
-                       UseSceneNumbering = resource.UseSceneNumbering,
                        Runtime = resource.Runtime,
                        TvdbId = resource.TvdbId,
-                       TvRageId = resource.TvRageId,
-                       TvMazeId = resource.TvMazeId,
                        TmdbId = resource.TmdbId,
                        FirstAired = resource.FirstAired,
-                       SeriesType = resource.SeriesType,
                        CleanTitle = resource.CleanTitle,
                        OriginalTitle = resource.OriginalTitle,
                        CleanOriginalTitle = resource.CleanOriginalTitle,
                        ImdbId = resource.ImdbId,
                        TitleSlug = resource.TitleSlug,
                        RootFolderPath = resource.RootFolderPath,
-                       Certification = resource.Certification,
                        Genres = resource.Genres,
                        Tags = resource.Tags,
                        Added = resource.Added,

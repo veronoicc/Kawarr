@@ -11,22 +11,8 @@ import translate from 'Utilities/String/translate';
 import Icon from '../../Components/Icon';
 import styles from './SelectEpisodeRow.module.css';
 
-function getWarningMessage(
-  unverifiedSceneNumbering: boolean,
-  isAnime: boolean,
-  absoluteEpisodeNumber: number | undefined
-) {
-  const messages = [];
-
-  if (unverifiedSceneNumbering) {
-    messages.push(translate('SceneNumberNotVerified'));
-  }
-
-  if (isAnime && !absoluteEpisodeNumber) {
-    messages.push(translate('EpisodeMissingAbsoluteNumber'));
-  }
-
-  return messages.join('\n');
+function getWarningMessage(absoluteEpisodeNumber: number | undefined) {
+  return absoluteEpisodeNumber ? '' : translate('EpisodeMissingAbsoluteNumber');
 }
 
 interface SelectEpisodeRowProps {
@@ -36,9 +22,7 @@ interface SelectEpisodeRowProps {
   absoluteEpisodeNumber: number | undefined;
   title: string;
   airDate: string;
-  isAnime: boolean;
   isSelected?: boolean;
-  unverifiedSceneNumbering?: boolean;
 }
 
 function SelectEpisodeRow({
@@ -48,8 +32,6 @@ function SelectEpisodeRow({
   absoluteEpisodeNumber,
   title,
   airDate,
-  isAnime,
-  unverifiedSceneNumbering = false,
 }: SelectEpisodeRowProps) {
   const { toggleSelected, useIsSelected } = useSelect<Episode>();
   const isSelected = useIsSelected(id);
@@ -69,11 +51,7 @@ function SelectEpisodeRow({
     handleSelectedChange({ id, value: !isSelected, shiftKey: false });
   }, [id, isSelected, handleSelectedChange]);
 
-  const warningMessage = getWarningMessage(
-    unverifiedSceneNumbering,
-    isAnime,
-    absoluteEpisodeNumber
-  );
+  const warningMessage = getWarningMessage(absoluteEpisodeNumber);
 
   return (
     <TableRowButton onPress={handlePress}>
@@ -87,9 +65,7 @@ function SelectEpisodeRow({
         {seasonNumber === undefined
           ? episodeNumber
           : `${seasonNumber}x${padNumber(episodeNumber, 2)}`}
-        {isAnime && !!absoluteEpisodeNumber
-          ? ` (${absoluteEpisodeNumber})`
-          : ''}
+        {absoluteEpisodeNumber ? ` (${absoluteEpisodeNumber})` : ''}
         {warningMessage ? (
           <Icon
             className={styles.warning}

@@ -34,6 +34,8 @@ namespace NzbDrone.Core.Datastore.Migration
                   .Column("OriginalCountry")
                   .FromTable("Series");
 
+            Delete.Column("SeriesType").FromTable("ImportLists");
+
             Delete.Column("SceneAbsoluteEpisodeNumber")
                   .Column("SceneSeasonNumber")
                   .Column("SceneEpisodeNumber")

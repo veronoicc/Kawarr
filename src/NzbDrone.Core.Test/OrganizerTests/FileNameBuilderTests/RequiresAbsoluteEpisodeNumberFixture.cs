@@ -19,7 +19,6 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series = Builder<Series>
                     .CreateNew()
-                    .With(s => s.SeriesType = SeriesTypes.Anime)
                     .With(s => s.Title = "South Park")
                     .Build();
 

@@ -22,7 +22,6 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
         {
             _monitoredSeries = Builder<Series>.CreateNew()
                                         .With(s => s.Id = 0)
-                                        .With(s => s.TvRageId = RandomNumber)
                                         .With(s => s.Runtime = 30)
                                         .With(s => s.Monitored = true)
                                         .With(s => s.Tags = new HashSet<int> { 10, 20 })

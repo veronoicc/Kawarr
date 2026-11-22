@@ -11,7 +11,6 @@ import VirtualTableRowCell from 'Components/Table/Cells/VirtualTableRowCell';
 import VirtualTableSelectCell from 'Components/Table/Cells/VirtualTableSelectCell';
 import Column from 'Components/Table/Column';
 import getReleaseTypeName from 'Episode/getReleaseTypeName';
-import useCountryName from 'Internationalization/useCountryName';
 import DeleteSeriesModal from 'Series/Delete/DeleteSeriesModal';
 import EditSeriesModal from 'Series/Edit/EditSeriesModal';
 import { Statistics } from 'Series/Series';
@@ -22,7 +21,6 @@ import SeriesTitleLink from 'Series/SeriesTitleLink';
 import { SelectStateInputProps } from 'typings/props';
 import formatBytes from 'Utilities/Number/formatBytes';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
-import titleCase from 'Utilities/String/titleCase';
 import translate from 'Utilities/String/translate';
 import SeriesIndexProgressBar from '../ProgressBar/SeriesIndexProgressBar';
 import SeriesIndexActions from '../SeriesIndexActions';
@@ -58,7 +56,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
   const [isEditSeriesModalOpen, setIsEditSeriesModalOpen] = useState(false);
   const [isDeleteSeriesModalOpen, setIsDeleteSeriesModalOpen] = useState(false);
   const { getIsSelected, toggleSelected } = useSelect();
-  const originalCountryName = useCountryName(series?.originalCountry);
 
   const onRefreshPress = useCallback(() => {
     executeCommand({
@@ -133,15 +130,9 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
     statistics = {} as Statistics,
     seasonFolder,
     images,
-    seriesType,
-    network,
     originalLanguage,
-    certification,
     year,
-    useSceneNumbering,
     language,
-    seasonType,
-    seasonTypes,
     genres = [],
     ratings,
     seasons = [],
@@ -227,30 +218,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
                   title={title}
                 />
               )}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'seriesType') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {titleCase(seriesType)}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'network') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {network}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'originalCountry') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {originalCountryName}
             </VirtualTableRowCell>
           );
         }
@@ -475,14 +442,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
           );
         }
 
-        if (name === 'certification') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {certification}
-            </VirtualTableRowCell>
-          );
-        }
-
         if (name === 'releaseGroups') {
           const joinedReleaseGroups = releaseGroups.join(', ');
           const truncatedReleaseGroups =
@@ -539,20 +498,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
           return <TagsCell key={name} className={styles[name]} tags={tags} />;
         }
 
-        if (name === 'useSceneNumbering') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              <CheckInput
-                className={styles.checkInput}
-                name="useSceneNumbering"
-                value={useSceneNumbering}
-                isDisabled={true}
-                onChange={checkInputCallback}
-              />
-            </VirtualTableRowCell>
-          );
-        }
-
         if (name === 'monitorNewItems') {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
@@ -567,15 +512,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
               {language.name}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'seasonType') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {seasonTypes.find((s) => s.type === seasonType)?.name ??
-                seasonType}
             </VirtualTableRowCell>
           );
         }

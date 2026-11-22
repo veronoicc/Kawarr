@@ -11,7 +11,6 @@ namespace Sonarr.Api.V3.Series
         public NewItemMonitorTypes? MonitorNewItems { get; set; }
         public int? QualityProfileId { get; set; }
         public Language Language { get; set; }
-        public SeriesTypes? SeriesType { get; set; }
         public bool? SeasonFolder { get; set; }
         public string RootFolderPath { get; set; }
         public List<int> Tags { get; set; }

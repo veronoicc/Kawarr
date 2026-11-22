@@ -198,7 +198,6 @@ function ImportSeriesFooter() {
         monitor: defaults.monitor,
         qualityProfileId: defaults.qualityProfileId,
         seasonFolder: defaults.seasonFolder,
-        seriesType: defaults.seriesType,
       });
     });
   }, [defaults, defaultLanguage, importableIds]);

@@ -67,31 +67,25 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
         private List<Episode> GetEpisodes(LocalEpisode localEpisode)
         {
             var bestEpisodeInfoForEpisodes = GetBestEpisodeInfo(localEpisode);
-            var isMediaFile = MediaFileExtensions.Extensions.Contains(Path.GetExtension(localEpisode.Path));
 
             if (bestEpisodeInfoForEpisodes == null)
             {
                 return new List<Episode>();
             }
 
-            if (ValidateParsedEpisodeInfo.ValidateForSeriesType(bestEpisodeInfoForEpisodes, localEpisode.Series, isMediaFile))
+            var episodes = _parsingService.GetEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series);
+
+            if (episodes.Empty() && bestEpisodeInfoForEpisodes.IsPossibleSpecialEpisode)
             {
-                var episodes = _parsingService.GetEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series, localEpisode.SceneSource);
+                var parsedSpecialEpisodeInfo = GetSpecialEpisodeInfo(localEpisode, bestEpisodeInfoForEpisodes);
 
-                if (episodes.Empty() && bestEpisodeInfoForEpisodes.IsPossibleSpecialEpisode)
+                if (parsedSpecialEpisodeInfo != null)
                 {
-                    var parsedSpecialEpisodeInfo = GetSpecialEpisodeInfo(localEpisode, bestEpisodeInfoForEpisodes);
-
-                    if (parsedSpecialEpisodeInfo != null)
-                    {
-                        episodes = _parsingService.GetEpisodes(parsedSpecialEpisodeInfo, localEpisode.Series, localEpisode.SceneSource);
-                    }
+                    episodes = _parsingService.GetEpisodes(parsedSpecialEpisodeInfo, localEpisode.Series);
                 }
-
-                return episodes;
             }
 
-            return new List<Episode>();
+            return episodes;
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

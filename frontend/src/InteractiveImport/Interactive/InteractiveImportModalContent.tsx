@@ -1021,7 +1021,6 @@ function InteractiveImportModalContentInner(
             ? undefined
             : [selectedItem.seasonNumber]
         }
-        isAnime={selectedItem?.series?.seriesType === 'anime'}
         modalTitle={modalTitle}
         onEpisodesSelect={handleEpisodesSelect}
         onModalClose={handleSelectModalClose}

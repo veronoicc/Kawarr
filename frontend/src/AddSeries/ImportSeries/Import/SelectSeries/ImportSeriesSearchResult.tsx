@@ -13,7 +13,6 @@ interface ImportSeriesSearchResultProps {
   tvdbId: number;
   title: string;
   year: number;
-  network?: string;
   isHighlighted: boolean;
   onPress: (tvdbId: number) => void;
 }
@@ -23,7 +22,6 @@ function ImportSeriesSearchResult({
   tvdbId,
   title,
   year,
-  network,
   isHighlighted,
   onPress,
 }: ImportSeriesSearchResultProps) {
@@ -57,7 +55,6 @@ function ImportSeriesSearchResult({
           <ImportSeriesTitle
             title={title}
             year={year}
-            network={network}
             isExistingSeries={!!existingSeries}
           />
         </Link>

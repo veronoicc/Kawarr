@@ -19,13 +19,9 @@ namespace NzbDrone.Core.Tv
         Episode FindEpisode(int seriesId, int seasonNumber, int episodeNumber);
         Episode FindEpisode(int seriesId, int absoluteEpisodeNumber);
         Episode FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle);
-        List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
-        List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
-        Episode FindEpisode(int seriesId, string date, int? part);
         List<Episode> GetEpisodeBySeries(int seriesId);
         List<Episode> GetEpisodesBySeries(List<int> seriesIds);
         List<Episode> GetEpisodesBySeason(int seriesId, int seasonNumber);
-        List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
         List<Episode> EpisodesWithFiles(int seriesId);
         PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
         List<Episode> GetEpisodesByFileId(int episodeFileId);
@@ -81,21 +77,6 @@ namespace NzbDrone.Core.Tv
             return _episodeRepository.Find(seriesId, absoluteEpisodeNumber);
         }
 
-        public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
-        {
-            return _episodeRepository.FindEpisodesBySceneNumbering(seriesId, seasonNumber, episodeNumber);
-        }
-
-        public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
-        {
-            return _episodeRepository.FindEpisodesBySceneNumbering(seriesId, sceneAbsoluteEpisodeNumber);
-        }
-
-        public Episode FindEpisode(int seriesId, string date, int? part)
-        {
-            return FindOneByAirDate(seriesId, date, part);
-        }
-
         public List<Episode> GetEpisodeBySeries(int seriesId)
         {
             return _episodeRepository.GetEpisodes(seriesId).ToList();
@@ -109,11 +90,6 @@ namespace NzbDrone.Core.Tv
         public List<Episode> GetEpisodesBySeason(int seriesId, int seasonNumber)
         {
             return _episodeRepository.GetEpisodes(seriesId, seasonNumber);
-        }
-
-        public List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber)
-        {
-            return _episodeRepository.GetEpisodesBySceneSeason(seriesId, sceneSeasonNumber);
         }
 
         public Episode FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle)
@@ -227,41 +203,6 @@ namespace NzbDrone.Core.Tv
         public void DeleteMany(List<Episode> episodes)
         {
             _episodeRepository.DeleteMany(episodes);
-        }
-
-        private Episode FindOneByAirDate(int seriesId, string date, int? part)
-        {
-            var episodes = _episodeRepository.Find(seriesId, date);
-
-            if (!episodes.Any())
-            {
-                return null;
-            }
-
-            if (episodes.Count == 1)
-            {
-                return episodes.First();
-            }
-
-            _logger.Debug("Multiple episodes with the same air date were found, will exclude specials");
-
-            var regularEpisodes = episodes.Where(e => e.SeasonNumber > 0).ToList();
-
-            if (regularEpisodes.Count == 1 && !part.HasValue)
-            {
-                _logger.Debug("Left with one episode after excluding specials");
-                return regularEpisodes.First();
-            }
-            else if (part.HasValue && part.Value <= regularEpisodes.Count)
-            {
-                var sortedEpisodes = regularEpisodes.OrderBy(e => e.SeasonNumber)
-                                                               .ThenBy(e => e.EpisodeNumber)
-                                                                .ToList();
-
-                return sortedEpisodes[part.Value - 1];
-            }
-
-            throw new InvalidOperationException($"Multiple episodes with the same air date found. Date: {date}");
         }
 
         public void Handle(EpisodeFileDeletedEvent message)

@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Tv
 
             try
             {
-                var tuple = _seriesInfo.GetSeriesInfo(series.TvdbId, series.Language, series.SeasonType);
+                var tuple = _seriesInfo.GetSeriesInfo(series.TvdbId, series.Language);
                 seriesInfo = tuple.Item1;
                 episodes = tuple.Item2;
             }
@@ -92,13 +92,10 @@ namespace NzbDrone.Core.Tv
             series.Title = seriesInfo.Title;
             series.Year = seriesInfo.Year;
             series.TitleSlug = seriesInfo.TitleSlug;
-            series.TvRageId = seriesInfo.TvRageId;
-            series.TvMazeId = seriesInfo.TvMazeId;
             series.TmdbId = seriesInfo.TmdbId;
             series.ImdbId = seriesInfo.ImdbId;
             series.MalIds = seriesInfo.MalIds;
             series.AniListIds = seriesInfo.AniListIds;
-            series.AirTime = seriesInfo.AirTime;
             series.Overview = seriesInfo.Overview;
             series.OriginalLanguage = seriesInfo.OriginalLanguage;
             series.Status = seriesInfo.Status;
@@ -107,17 +104,14 @@ namespace NzbDrone.Core.Tv
             series.LastInfoSync = DateTime.UtcNow;
             series.Runtime = seriesInfo.Runtime;
             series.Images = seriesInfo.Images;
-            series.Network = seriesInfo.Network;
+            series.Studios = seriesInfo.Studios;
             series.FirstAired = seriesInfo.FirstAired;
             series.LastAired = seriesInfo.LastAired;
             series.Ratings = seriesInfo.Ratings;
             series.Actors = seriesInfo.Actors;
             series.Genres = seriesInfo.Genres;
-            series.Certification = seriesInfo.Certification;
-            series.OriginalCountry = seriesInfo.OriginalCountry;
             series.OriginalTitle = seriesInfo.OriginalTitle;
             series.CleanOriginalTitle = seriesInfo.CleanOriginalTitle;
-            series.SeasonTypes = seriesInfo.SeasonTypes;
 
             try
             {

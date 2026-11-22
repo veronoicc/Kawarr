@@ -22,7 +22,6 @@ interface SavePayload {
   monitored?: boolean;
   monitorNewItems?: string;
   qualityProfileId?: number;
-  seriesType?: string;
   seasonFolder?: boolean;
   rootFolderPath?: string;
   moveFiles?: boolean;
@@ -88,7 +87,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
   const [qualityProfileId, setQualityProfileId] = useState<string | number>(
     NO_CHANGE
   );
-  const [seriesType, setSeriesType] = useState(NO_CHANGE);
   const [seasonFolder, setSeasonFolder] = useState(NO_CHANGE);
   const [rootFolderPath, setRootFolderPath] = useState(NO_CHANGE);
   const [isConfirmMoveModalOpen, setIsConfirmMoveModalOpen] = useState(false);
@@ -119,11 +117,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
         payload.qualityProfileId = qualityProfileId as number;
       }
 
-      if (seriesType !== NO_CHANGE) {
-        hasChanges = true;
-        payload.seriesType = seriesType;
-      }
-
       if (seasonFolder !== NO_CHANGE) {
         hasChanges = true;
         payload.seasonFolder = seasonFolder === 'yes';
@@ -146,7 +139,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
       monitored,
       monitorNewItems,
       qualityProfileId,
-      seriesType,
       seasonFolder,
       rootFolderPath,
       onSavePress,
@@ -168,9 +160,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
           break;
         case 'qualityProfileId':
           setQualityProfileId(value as string);
-          break;
-        case 'seriesType':
-          setSeriesType(value as string);
           break;
         case 'seasonFolder':
           setSeasonFolder(value as string);
@@ -257,19 +246,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
             type={inputTypes.QUALITY_PROFILE_SELECT}
             name="qualityProfileId"
             value={qualityProfileId}
-            includeNoChange={true}
-            includeNoChangeDisabled={false}
-            onChange={onInputChange}
-          />
-        </FormRow>
-
-        <FormRow>
-          <FormLabel>{translate('SeriesType')}</FormLabel>
-          <FormInputHelpText text={translate('SeriesTypesHelpText')} />
-          <FormInput
-            type={inputTypes.SERIES_TYPE_SELECT}
-            name="seriesType"
-            value={seriesType}
             includeNoChange={true}
             includeNoChangeDisabled={false}
             onChange={onInputChange}

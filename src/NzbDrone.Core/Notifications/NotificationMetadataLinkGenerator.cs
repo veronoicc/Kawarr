@@ -33,11 +33,6 @@ public static class NotificationMetadataLinkGenerator
             {
                 links.Add(new NotificationMetadataLink(MetadataLinkType.Trakt, "Trakt", $"http://trakt.tv/search/tvdb/{series.TvdbId}?id_type=show"));
             }
-
-            if (linkType == MetadataLinkType.Tvmaze && series.TvMazeId > 0)
-            {
-                links.Add(new NotificationMetadataLink(MetadataLinkType.Tvmaze, "TVMaze", $"http://www.tvmaze.com/shows/{series.TvMazeId}/_"));
-            }
         }
 
         return links;

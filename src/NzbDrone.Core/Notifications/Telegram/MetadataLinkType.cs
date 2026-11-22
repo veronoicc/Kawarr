@@ -16,9 +16,6 @@ namespace NzbDrone.Core.Notifications.Telegram
         // [FieldOption(Label = "TVDb")]
         // Tvdb = 1,
 
-        [FieldOption(Label = "TVMaze")]
-        Tvmaze = 2,
-
         [FieldOption(Label = "Trakt")]
         Trakt = 3
     }

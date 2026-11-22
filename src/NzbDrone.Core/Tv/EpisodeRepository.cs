@@ -15,17 +15,13 @@ namespace NzbDrone.Core.Tv
     {
         Episode Find(int seriesId, int season, int episodeNumber);
         Episode Find(int seriesId, int absoluteEpisodeNumber);
-        List<Episode> Find(int seriesId, string date);
         List<Episode> GetEpisodes(int seriesId);
         List<Episode> GetEpisodes(int seriesId, int seasonNumber);
         List<Episode> GetEpisodesBySeriesIds(List<int> seriesIds);
-        List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
         List<Episode> GetEpisodeByFileId(int fileId);
         List<Episode> EpisodesWithFiles(int seriesId);
         PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
         PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null);
-        List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
-        List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
         List<Episode> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials);
         void SetMonitoredFlat(Episode episode, bool monitored);
         void SetMonitoredBySeason(int seriesId, int seasonNumber, bool monitored);
@@ -64,11 +60,6 @@ namespace NzbDrone.Core.Tv
                         .SingleOrDefault();
         }
 
-        public List<Episode> Find(int seriesId, string date)
-        {
-            return Query(s => s.SeriesId == seriesId && s.AirDate == date).ToList();
-        }
-
         public List<Episode> GetEpisodes(int seriesId)
         {
             return Query(s => s.SeriesId == seriesId).ToList();
@@ -82,11 +73,6 @@ namespace NzbDrone.Core.Tv
         public List<Episode> GetEpisodesBySeriesIds(List<int> seriesIds)
         {
             return Query(s => seriesIds.Contains(s.SeriesId)).ToList();
-        }
-
-        public List<Episode> GetEpisodesBySceneSeason(int seriesId, int seasonNumber)
-        {
-            return new List<Episode>(); // scene numbering columns dropped in 242; callers removed in P1.3
         }
 
         public List<Episode> GetEpisodeByFileId(int fileId)
@@ -137,16 +123,6 @@ namespace NzbDrone.Core.Tv
             pagingSpec.TotalRecords = GetPagedRecordCount(EpisodesWhereCutoffUnmetBuilder(qualitiesBelowCutoff, startingSeasonNumber, seriesTags, quality, sortingByQuality).Select(typeof(Episode)), pagingSpec, countTemplate);
 
             return pagingSpec;
-        }
-
-        public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
-        {
-            return new List<Episode>(); // see above
-        }
-
-        public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
-        {
-            return new List<Episode>(); // see above
         }
 
         public List<Episode> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials)
@@ -407,33 +383,6 @@ namespace NzbDrone.Core.Tv
             p.Add("monitored", monitored);
 
             conn.Execute($"UPDATE \"Episodes\" SET \"Monitored\" = @monitored WHERE {whereClause} AND \"Monitored\" <> @monitored", p, tran);
-        }
-
-        private Episode FindOneByAirDate(int seriesId, string date)
-        {
-            var episodes = Query(s => s.SeriesId == seriesId && s.AirDate == date).ToList();
-
-            if (!episodes.Any())
-            {
-                return null;
-            }
-
-            if (episodes.Count == 1)
-            {
-                return episodes.First();
-            }
-
-            _logger.Debug("Multiple episodes with the same air date were found, will exclude specials");
-
-            var regularEpisodes = episodes.Where(e => e.SeasonNumber > 0).ToList();
-
-            if (regularEpisodes.Count == 1)
-            {
-                _logger.Debug("Left with one episode after excluding specials");
-                return regularEpisodes.First();
-            }
-
-            throw new InvalidOperationException("Multiple episodes with the same air date found");
         }
     }
 }

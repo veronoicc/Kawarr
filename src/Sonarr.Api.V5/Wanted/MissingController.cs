@@ -32,7 +32,6 @@ public class MissingController : EpisodeControllerWithSignalR
         [FromQuery] bool includeSpecials = true,
         [FromQuery] List<int>? seriesIds = null,
         [FromQuery] List<int>? qualityProfileIds = null,
-        [FromQuery] List<SeriesTypes>? seriesType = null,
         [FromQuery] HashSet<int>? seriesTags = null,
         [FromQuery] MissingSubresource[]? includeSubresources = null)
     {
@@ -64,11 +63,6 @@ public class MissingController : EpisodeControllerWithSignalR
         if (qualityProfileIds?.Any() == true)
         {
             pagingSpec.FilterExpressions.Add(e => qualityProfileIds.Contains(e.Series.QualityProfileId));
-        }
-
-        if (seriesType?.Any() == true)
-        {
-            pagingSpec.FilterExpressions.Add(e => seriesType.Contains(e.Series.SeriesType));
         }
 
         var includeSeries = includeSubresources.Contains(MissingSubresource.Series);

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 import SeriesMonitoringOptionsPopoverContent from 'AddSeries/SeriesMonitoringOptionsPopoverContent';
 import SeriesMonitorNewItemsOptionsPopoverContent from 'AddSeries/SeriesMonitorNewItemsOptionsPopoverContent';
-import SeriesTypePopoverContent from 'AddSeries/SeriesTypePopoverContent';
 import Alert from 'Components/Alert';
 import Form from 'Components/Form/Form';
 import FormInput from 'Components/Form/FormInput';
@@ -72,7 +71,6 @@ function EditImportListModalContent({
     rootFolderPath,
     monitorNewItems,
     qualityProfileId,
-    seriesType,
     language,
     seasonFolder,
     tags,
@@ -250,28 +248,6 @@ function EditImportListModalContent({
                 includeAny={false}
                 onChange={handleInputChange}
                 {...language}
-              />
-            </FormRow>
-
-            <FormRow>
-              <FormLabel>
-                {translate('SeriesType')}
-
-                <Popover
-                  anchor={
-                    <Icon className={styles.labelIcon} name={icons.INFO} />
-                  }
-                  title={translate('SeriesTypes')}
-                  body={<SeriesTypePopoverContent />}
-                  position={tooltipPositions.RIGHT}
-                />
-              </FormLabel>
-
-              <FormInput
-                type={inputTypes.SERIES_TYPE_SELECT}
-                name="seriesType"
-                onChange={handleInputChange}
-                {...seriesType}
               />
             </FormRow>
 

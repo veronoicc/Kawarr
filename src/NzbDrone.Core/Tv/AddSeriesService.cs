@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Tv
 
             try
             {
-                tuple = _seriesInfo.GetSeriesInfo(newSeries.TvdbId, newSeries.Language, newSeries.SeasonType);
+                tuple = _seriesInfo.GetSeriesInfo(newSeries.TvdbId, newSeries.Language);
             }
             catch (SeriesNotFoundException)
             {

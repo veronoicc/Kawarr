@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useSelect } from 'App/Select/SelectContext';
 import CheckInput from 'Components/Form/CheckInput';
 import EnhancedSelectInput, {
@@ -8,8 +8,6 @@ import EnhancedSelectInput, {
 import LanguageSelectInput from 'Components/Form/Select/LanguageSelectInput';
 import MonitorEpisodesSelectInput from 'Components/Form/Select/MonitorEpisodesSelectInput';
 import QualityProfileSelectInput from 'Components/Form/Select/QualityProfileSelectInput';
-import SeasonTypeSelectInput from 'Components/Form/Select/SeasonTypeSelectInput';
-import SeriesTypeSelectInput from 'Components/Form/Select/SeriesTypeSelectInput';
 import Label from 'Components/Label';
 import { kinds } from 'Helpers/Props';
 import SeriesPoster from 'Series/SeriesPoster';
@@ -24,8 +22,6 @@ import {
 } from './importSeriesStore';
 import ImportSeriesSelectSeries from './SelectSeries/ImportSeriesSelectSeries';
 import styles from './ImportSeriesCard.module.css';
-
-const HIDE_HINT = { includeHint: false };
 
 function getMatchStatusLabel(eligibility: ImportSeriesEligibility) {
   switch (eligibility) {
@@ -66,8 +62,6 @@ function ImportSeriesCard({
     monitor,
     qualityProfileId,
     seasonFolder,
-    seasonType,
-    seriesType,
     selectedSeries,
   } = item ?? {};
 
@@ -111,31 +105,6 @@ function ImportSeriesCard({
   );
 
   const [isSearching, setIsSearching] = useState(false);
-
-  const seasonTypes = useMemo(
-    () =>
-      selectedSeries?.seasonTypes?.length
-        ? selectedSeries.seasonTypes
-        : [
-            {
-              type: 'official',
-              name: translate('AiredOrder'),
-              seasonNumbers: [],
-              episodeCount: 0,
-            },
-          ],
-    [selectedSeries]
-  );
-
-  useEffect(() => {
-    if (
-      selectedSeries &&
-      seasonType &&
-      !seasonTypes.some((s) => s.type === seasonType)
-    ) {
-      updateImportSeriesItem({ id, seasonType: 'official' });
-    }
-  }, [id, selectedSeries, seasonType, seasonTypes]);
 
   const seasonFolderOptions: EnhancedSelectInputValue<boolean>[] = useMemo(
     () => [
@@ -192,14 +161,12 @@ function ImportSeriesCard({
               <div className={styles.titleRow}>
                 <ImportSeriesSelectSeries
                   id={id}
-                  onInputChange={handleInputChange}
                   onEditingChange={setIsSearching}
                 />
               </div>
 
               <div className={styles.source}>
                 <span className={styles.folder}>{relativePath}</span>
-                {selectedSeries.network ? ` · ${selectedSeries.network}` : null}
               </div>
             </>
           ) : (
@@ -228,7 +195,6 @@ function ImportSeriesCard({
               <div className={styles.matchAction}>
                 <ImportSeriesSelectSeries
                   id={id}
-                  onInputChange={handleInputChange}
                   onEditingChange={setIsSearching}
                 />
               </div>
@@ -258,38 +224,6 @@ function ImportSeriesCard({
                 value={qualityProfileId}
                 modalTitle={translate('QualityProfile')}
                 isDisabled={!selectedSeries}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className={styles.setting}>
-              <div className={styles.settingLabel}>
-                {translate('SeriesType')}
-              </div>
-
-              <SeriesTypeSelectInput
-                name="seriesType"
-                value={seriesType}
-                modalTitle={translate('SeriesType')}
-                isDisabled={!selectedSeries}
-                selectedValueOptions={HIDE_HINT}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className={styles.setting}>
-              <div className={styles.settingLabel}>
-                {translate('SeasonType')}
-              </div>
-
-              <SeasonTypeSelectInput
-                name="seasonType"
-                value={seasonType}
-                seasonTypes={seasonTypes}
-                modalTitle={translate('SeasonType')}
-                isDisabled={!selectedSeries}
-                includeMixed={false}
-                includeNoChange={false}
                 onChange={handleInputChange}
               />
             </div>

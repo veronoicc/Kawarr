@@ -46,12 +46,6 @@ import QualityProfileSelectInput, {
 import RootFolderSelectInput, {
   RootFolderSelectInputProps,
 } from './Select/RootFolderSelectInput';
-import SeasonTypeSelectInput, {
-  SeasonTypeSelectInputProps,
-} from './Select/SeasonTypeSelectInput';
-import SeriesTypeSelectInput, {
-  SeriesTypeSelectInputProps,
-} from './Select/SeriesTypeSelectInput';
 import UMaskInput, { UMaskInputProps } from './Select/UMaskInput';
 import DeviceInput, { DeviceInputProps } from './Tag/DeviceInput';
 import SeriesTagInput, { SeriesTagInputProps } from './Tag/SeriesTagInput';
@@ -83,10 +77,8 @@ const componentMap: Record<InputType, ElementType> = {
   path: PathInput,
   qualityProfileSelect: QualityProfileSelectInput,
   rootFolderSelect: RootFolderSelectInput,
-  seasonTypeSelect: SeasonTypeSelectInput,
   select: EnhancedSelectInput,
   seriesTag: SeriesTagInput,
-  seriesTypeSelect: SeriesTypeSelectInput,
   tag: SeriesTagInput,
   tagSelect: TagSelectInput,
   text: TextInput,
@@ -137,15 +129,11 @@ type PickProps<V, C extends InputType> = C extends 'autoComplete'
   ? QualityProfileSelectInputProps
   : C extends 'rootFolderSelect'
   ? RootFolderSelectInputProps
-  : C extends 'seasonTypeSelect'
-  ? SeasonTypeSelectInputProps
   : C extends 'select'
   ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
     EnhancedSelectInputProps<any, V>
   : C extends 'seriesTag'
   ? SeriesTagInputProps<V>
-  : C extends 'seriesTypeSelect'
-  ? SeriesTypeSelectInputProps
   : C extends 'tag'
   ? SeriesTagInputProps<V>
   : C extends 'tagSelect'

@@ -17,12 +17,6 @@
   flex: 4 0 110px;
 }
 
-.seriesType {
-  composes: cell;
-
-  flex: 0 0 100px;
-}
-
 .banner {
   flex: 0 0 379px;
 }
@@ -73,14 +67,6 @@
   font-size: 11px;
 }
 
-.network {
-  composes: cell;
-
-  flex: 2 0 90px;
-  color: var(--inkMuted);
-}
-
-.originalCountry,
 .originalLanguage,
 .qualityProfileId {
   composes: cell;
@@ -114,12 +100,6 @@
   composes: cell;
 
   flex: 0 0 80px;
-}
-
-.certification {
-  composes: cell;
-
-  flex: 0 0 100px;
 }
 
 .seasonFolder {
@@ -208,12 +188,6 @@
   flex: 1 0 200px;
 }
 
-.useSceneNumbering {
-  composes: cell;
-
-  flex: 0 0 145px;
-}
-
 .monitorNewItems {
   composes: cell;
 
@@ -224,12 +198,6 @@
   composes: cell;
 
   flex: 0 0 130px;
-}
-
-.seasonType {
-  composes: cell;
-
-  flex: 0 0 110px;
 }
 
 .actions {

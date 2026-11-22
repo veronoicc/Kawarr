@@ -32,7 +32,6 @@ interface CalendarEventProps {
   absoluteEpisodeNumber?: number;
   airDateUtc: string;
   monitored: boolean;
-  unverifiedSceneNumbering?: boolean;
   finaleType?: string;
   hasFile: boolean;
   grabbed?: boolean;
@@ -50,7 +49,6 @@ function CalendarEvent(props: CalendarEventProps) {
     absoluteEpisodeNumber,
     airDateUtc,
     monitored,
-    unverifiedSceneNumbering,
     finaleType,
     hasFile,
     grabbed,
@@ -98,8 +96,7 @@ function CalendarEvent(props: CalendarEventProps) {
     endTime,
     isMonitored
   );
-  const missingAbsoluteNumber =
-    series.seriesType === 'anime' && seasonNumber > 0 && !absoluteEpisodeNumber;
+  const missingAbsoluteNumber = seasonNumber > 0 && !absoluteEpisodeNumber;
   const eventLabel = translate('CalendarOpenEpisodeDetails', {
     series: series.title,
     episode: `${seasonNumber}x${padNumber(episodeNumber, 2)}`,
@@ -138,15 +135,6 @@ function CalendarEvent(props: CalendarEventProps) {
                 name={icons.WARNING}
                 kind={kinds.WARNING}
                 title={translate('EpisodeMissingAbsoluteNumber')}
-              />
-            ) : null}
-
-            {unverifiedSceneNumbering && !missingAbsoluteNumber ? (
-              <Icon
-                className={styles.statusIcon}
-                name={icons.WARNING}
-                kind={kinds.WARNING}
-                title={translate('SceneNumberNotVerified')}
               />
             ) : null}
 
@@ -218,7 +206,7 @@ function CalendarEvent(props: CalendarEventProps) {
 
             <div>
               {seasonNumber}x{padNumber(episodeNumber, 2)}
-              {series.seriesType === 'anime' && absoluteEpisodeNumber ? (
+              {absoluteEpisodeNumber ? (
                 <span className={styles.absoluteEpisodeNumber}>
                   ({absoluteEpisodeNumber})
                 </span>

@@ -6,10 +6,7 @@ import Series from 'Series/Series';
 import translate from 'Utilities/String/translate';
 import styles from './SeriesDetailsLinks.module.css';
 
-type SeriesDetailsLinksProps = Pick<
-  Series,
-  'tvdbId' | 'tvMazeId' | 'imdbId' | 'tmdbId'
->;
+type SeriesDetailsLinksProps = Pick<Series, 'tvdbId' | 'imdbId' | 'tmdbId'>;
 
 interface SeriesDetailsLink {
   externalId?: string | number;
@@ -18,7 +15,7 @@ interface SeriesDetailsLink {
 }
 
 function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
-  const { tvdbId, tvMazeId, imdbId, tmdbId } = props;
+  const { tvdbId, imdbId, tmdbId } = props;
 
   const links = useMemo(() => {
     const validLinks: SeriesDetailsLink[] = [];
@@ -28,14 +25,6 @@ function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
         externalId: tvdbId,
         name: 'TheTVDB',
         url: `https://www.thetvdb.com/?tab=series&id=${tvdbId}`,
-      });
-    }
-
-    if (tvMazeId) {
-      validLinks.push({
-        externalId: tvMazeId,
-        name: 'TVmaze',
-        url: `https://www.tvmaze.com/shows/${tvMazeId}/_`,
       });
     }
 
@@ -68,7 +57,7 @@ function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
     return validLinks.sort(
       (a, b) => Number(!a.externalId) - Number(!b.externalId)
     );
-  }, [tvdbId, tvMazeId, imdbId, tmdbId]);
+  }, [tvdbId, imdbId, tmdbId]);
 
   return (
     <div className={styles.links}>

@@ -71,7 +71,6 @@ function EpisodeDetailsModalContent({
     title: seriesTitle,
     titleSlug,
     monitored: seriesMonitored,
-    seriesType,
     runtime,
   } = useSingleSeries(seriesId) as Series;
 
@@ -82,7 +81,6 @@ function EpisodeDetailsModalContent({
     seasonNumber,
     episodeNumber,
     absoluteEpisodeNumber,
-    airDate,
     monitored,
   } = episode;
 
@@ -147,8 +145,6 @@ function EpisodeDetailsModalContent({
               seasonNumber={seasonNumber}
               episodeNumber={episodeNumber}
               absoluteEpisodeNumber={absoluteEpisodeNumber}
-              airDate={airDate}
-              seriesType={seriesType}
             />
           </span>
         </div>

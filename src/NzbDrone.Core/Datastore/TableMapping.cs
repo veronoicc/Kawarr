@@ -9,7 +9,6 @@ using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFilters;
 using NzbDrone.Core.CustomFormats;
-using NzbDrone.Core.DataAugmentation.Scene;
 using NzbDrone.Core.Datastore.Converters;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.History;
@@ -111,8 +110,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(x => x.ImplementationName)
                   .Ignore(d => d.Protocol);
 
-            Mapper.Entity<SceneMapping>("SceneMappings").RegisterModel();
-
             Mapper.Entity<AniDbCache>("AniDbCache").RegisterModel();
             Mapper.Entity<AniDbTitle>("AniDbTitles").RegisterModel();
             Mapper.Entity<AnimeIdMapping>("AnimeIdMappings").RegisterModel();
@@ -122,16 +119,6 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<Series>("Series").RegisterModel()
                   .Ignore(s => s.RootFolderPath)
                   .Ignore(s => s.Translations)
-                  .Ignore(s => s.TvRageId)
-                  .Ignore(s => s.TvMazeId)
-                  .Ignore(s => s.AirTime)
-                  .Ignore(s => s.SeriesType)
-                  .Ignore(s => s.Network)
-                  .Ignore(s => s.UseSceneNumbering)
-                  .Ignore(s => s.Certification)
-                  .Ignore(s => s.OriginalCountry)
-                  .Ignore(s => s.SeasonType)
-                  .Ignore(s => s.SeasonTypes)
                   .HasOne(s => s.QualityProfile, s => s.QualityProfileId);
 
             Mapper.Entity<Franchise>("Franchises").RegisterModel();
@@ -152,11 +139,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(e => e.Series)
                   .Ignore(e => e.HasFile)
                   .Ignore(e => e.AbsoluteEpisodeNumberAdded)
-                  .Ignore(e => e.TvdbId)
-                  .Ignore(e => e.SceneAbsoluteEpisodeNumber)
-                  .Ignore(e => e.SceneSeasonNumber)
-                  .Ignore(e => e.SceneEpisodeNumber)
-                  .Ignore(e => e.UnverifiedSceneNumbering)
                   .HasOne(s => s.EpisodeFile, s => s.EpisodeFileId);
 
             Mapper.Entity<QualityDefinition>("QualityDefinitions").RegisterModel()

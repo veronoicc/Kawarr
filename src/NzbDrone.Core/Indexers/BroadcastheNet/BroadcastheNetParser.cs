@@ -90,11 +90,6 @@ namespace NzbDrone.Core.Indexers.BroadcastheNet
                     torrentInfo.TvdbId = torrent.TvdbID.Value;
                 }
 
-                if (torrent.TvrageID is > 0)
-                {
-                    torrentInfo.TvRageId = torrent.TvrageID.Value;
-                }
-
                 if (torrent.ImdbID.IsNotNullOrWhiteSpace() && int.TryParse(torrent.ImdbID, out var imdbId) && imdbId > 0)
                 {
                     torrentInfo.ImdbId = $"tt{imdbId:D7}";

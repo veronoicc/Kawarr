@@ -22,7 +22,6 @@ function SeriesSearchResult(props: SeriesSearchResultProps) {
     images,
     alternateTitles,
     tvdbId,
-    tvMazeId,
     imdbId,
     tmdbId,
     tags,
@@ -57,10 +56,6 @@ function SeriesSearchResult(props: SeriesSearchResultProps) {
 
         {match.key === 'tvdbId' && tvdbId ? (
           <div className={styles.alternateTitle}>TvdbId: {tvdbId}</div>
-        ) : null}
-
-        {match.key === 'tvMazeId' && tvMazeId ? (
-          <div className={styles.alternateTitle}>TvMazeId: {tvMazeId}</div>
         ) : null}
 
         {match.key === 'imdbId' && imdbId ? (

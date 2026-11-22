@@ -44,7 +44,6 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 .With(s => s.Title = "30 Rock")
                 .With(s => s.Path = @"C:\Test\30 Rock".AsOsAgnostic())
                 .With(s => s.SeasonFolder = useSeasonFolder)
-                .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
             var fakeEpisodeFile = Builder<EpisodeFile>.CreateNew()
                 .With(s => s.SceneName = filename)
@@ -73,7 +72,6 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 .With(s => s.Title = "NCIS: Los Angeles")
                 .With(s => s.Path = @"C:\Test\NCIS - Los Angeles".AsOsAgnostic())
                 .With(s => s.SeasonFolder = true)
-                .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
             var fakeEpisodeFile = Builder<EpisodeFile>.CreateNew()
                 .With(s => s.SceneName = filename)

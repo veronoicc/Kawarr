@@ -41,11 +41,6 @@ namespace Sonarr.Api.V3.Series
                     series.QualityProfileId = resource.QualityProfileId.Value;
                 }
 
-                if (resource.SeriesType.HasValue)
-                {
-                    series.SeriesType = resource.SeriesType.Value;
-                }
-
                 if (resource.SeasonFolder.HasValue)
                 {
                     series.SeasonFolder = resource.SeasonFolder.Value;

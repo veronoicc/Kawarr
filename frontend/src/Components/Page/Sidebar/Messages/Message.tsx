@@ -35,8 +35,6 @@ function Message({ id, hideAfter, name, message, type }: MessageProps) {
         return icons.SEARCH;
       case 'SeriesSearch':
         return icons.SEARCH;
-      case 'UpdateSceneMapping':
-        return icons.REFRESH;
       default:
         return icons.SPINNER;
     }

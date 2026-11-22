@@ -54,7 +54,6 @@ interface SelectEpisodeModalContentProps {
   seriesId?: number;
   seasonNumbers?: number[];
   selectedDetails?: string;
-  isAnime: boolean;
   modalTitle: string;
   onEpisodesSelect(selectedEpisodes: SelectedEpisode[]): unknown;
   onModalClose(): unknown;
@@ -87,7 +86,6 @@ function SelectEpisodeModalContentInner(props: SelectEpisodeModalContentProps) {
     seriesId,
     seasonNumbers,
     selectedDetails,
-    isAnime,
     modalTitle,
     onEpisodesSelect,
     onModalClose,
@@ -247,8 +245,6 @@ function SelectEpisodeModalContentInner(props: SelectEpisodeModalContentProps) {
                       absoluteEpisodeNumber={item.absoluteEpisodeNumber}
                       title={item.title}
                       airDate={item.airDate}
-                      isAnime={isAnime}
-                      unverifiedSceneNumbering={item.unverifiedSceneNumbering}
                     />
                   ) : null;
                 })}

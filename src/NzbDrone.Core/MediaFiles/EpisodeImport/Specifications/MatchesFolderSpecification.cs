@@ -32,12 +32,12 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
 
             if (fileInfo != null && fileInfo.IsPossibleSceneSeasonSpecial)
             {
-                fileInfo = _parsingService.ParseSpecialEpisodeTitle(fileInfo, fileInfo.ReleaseTitle, localEpisode.Series.TvdbId, 0, null);
+                fileInfo = _parsingService.ParseSpecialEpisodeTitle(fileInfo, fileInfo.ReleaseTitle, localEpisode.Series.TvdbId, null);
             }
 
             if (folderInfo != null && folderInfo.IsPossibleSceneSeasonSpecial)
             {
-                folderInfo = _parsingService.ParseSpecialEpisodeTitle(folderInfo, folderInfo.ReleaseTitle, localEpisode.Series.TvdbId, 0, null);
+                folderInfo = _parsingService.ParseSpecialEpisodeTitle(folderInfo, folderInfo.ReleaseTitle, localEpisode.Series.TvdbId, null);
             }
 
             if (folderInfo == null)
@@ -52,8 +52,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
                 return ImportSpecDecision.Accept();
             }
 
-            var folderEpisodes = _parsingService.GetEpisodes(folderInfo, localEpisode.Series, true);
-            var fileEpisodes = _parsingService.GetEpisodes(fileInfo, localEpisode.Series, true);
+            var folderEpisodes = _parsingService.GetEpisodes(folderInfo, localEpisode.Series);
+            var fileEpisodes = _parsingService.GetEpisodes(fileInfo, localEpisode.Series);
 
             if (folderEpisodes.Empty())
             {

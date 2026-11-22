@@ -115,11 +115,6 @@ function SeriesHistoryRow({
           seasonNumber={episode.seasonNumber}
           episodeNumber={episode.episodeNumber}
           absoluteEpisodeNumber={episode.absoluteEpisodeNumber}
-          seriesType={series.seriesType}
-          alternateTitles={series.alternateTitles}
-          sceneSeasonNumber={episode.sceneSeasonNumber}
-          sceneEpisodeNumber={episode.sceneEpisodeNumber}
-          sceneAbsoluteEpisodeNumber={episode.sceneAbsoluteEpisodeNumber}
         />
       </TableRowCell>
 

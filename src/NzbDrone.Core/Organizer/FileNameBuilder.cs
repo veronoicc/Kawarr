@@ -146,36 +146,14 @@ namespace NzbDrone.Core.Organizer
                 return GetOriginalTitle(episodeFile, true) + extension;
             }
 
-            if (namingConfig.StandardEpisodeFormat.IsNullOrWhiteSpace() && series.SeriesType == SeriesTypes.Standard)
-            {
-                throw new NamingFormatException("Standard episode format cannot be empty");
-            }
-
-            if (namingConfig.DailyEpisodeFormat.IsNullOrWhiteSpace() && series.SeriesType == SeriesTypes.Daily)
-            {
-                throw new NamingFormatException("Daily episode format cannot be empty");
-            }
-
-            if (namingConfig.AnimeEpisodeFormat.IsNullOrWhiteSpace() && series.SeriesType == SeriesTypes.Anime)
+            if (namingConfig.AnimeEpisodeFormat.IsNullOrWhiteSpace())
             {
                 throw new NamingFormatException("Anime episode format cannot be empty");
             }
 
-            var pattern = namingConfig.StandardEpisodeFormat;
+            var pattern = namingConfig.AnimeEpisodeFormat;
 
             episodes = episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList();
-
-            if (series.SeriesType == SeriesTypes.Daily && episodes.First().SeasonNumber > 0)
-            {
-                pattern = namingConfig.DailyEpisodeFormat;
-            }
-
-            if (series.SeriesType == SeriesTypes.Anime &&
-                (episodes.All(e => e.AbsoluteEpisodeNumber.HasValue) ||
-                !RequiresAbsoluteEpisodeNumber()))
-            {
-                pattern = namingConfig.AnimeEpisodeFormat;
-            }
 
             var splitPatterns = pattern.Split(new char[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
             var components = new List<string>();
@@ -407,21 +385,11 @@ namespace NzbDrone.Core.Organizer
         public bool RequiresEpisodeTitle(Series series, List<Episode> episodes)
         {
             var namingConfig = _namingConfigService.GetConfig();
-            var pattern = namingConfig.StandardEpisodeFormat;
+            var pattern = namingConfig.AnimeEpisodeFormat;
 
             if (!namingConfig.RenameEpisodes)
             {
                 return false;
-            }
-
-            if (series.SeriesType == SeriesTypes.Daily)
-            {
-                pattern = namingConfig.DailyEpisodeFormat;
-            }
-
-            if (series.SeriesType == SeriesTypes.Anime && episodes.All(e => e.AbsoluteEpisodeNumber.HasValue))
-            {
-                pattern = namingConfig.AnimeEpisodeFormat;
             }
 
             return _requiresEpisodeTitleCache.Get(pattern, () =>
@@ -544,7 +512,7 @@ namespace NzbDrone.Core.Organizer
             var index = 1;
             foreach (var absoluteEpisodeFormat in absoluteEpisodeFormats)
             {
-                if (series.SeriesType != SeriesTypes.Anime || episodes.Any(e => !e.AbsoluteEpisodeNumber.HasValue))
+                if (episodes.Any(e => !e.AbsoluteEpisodeNumber.HasValue))
                 {
                     pattern = pattern.Replace(absoluteEpisodeFormat.AbsoluteEpisodePattern, "");
                     continue;
@@ -731,7 +699,6 @@ namespace NzbDrone.Core.Organizer
         {
             tokenHandlers["{ImdbId}"] = m => series.ImdbId ?? string.Empty;
             tokenHandlers["{TvdbId}"] = m => series.TvdbId.ToString();
-            tokenHandlers["{TvMazeId}"] = m => series.TvMazeId > 0 ? series.TvMazeId.ToString() : string.Empty;
             tokenHandlers["{TmdbId}"] = m => series.TmdbId > 0 ? series.TmdbId.ToString() : string.Empty;
         }
 
@@ -1106,12 +1073,7 @@ namespace NzbDrone.Core.Organizer
         {
             if (quality.Revision.Version > 1)
             {
-                if (series.SeriesType == SeriesTypes.Anime)
-                {
-                    return "v" + quality.Revision.Version;
-                }
-
-                return "Proper";
+                return "v" + quality.Revision.Version;
             }
 
             return string.Empty;

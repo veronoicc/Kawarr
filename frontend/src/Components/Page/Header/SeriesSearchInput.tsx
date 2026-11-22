@@ -55,7 +55,6 @@ export interface SuggestedSeries
     | 'alternateTitles'
     | 'translations'
     | 'tvdbId'
-    | 'tvMazeId'
     | 'imdbId'
     | 'tmdbId'
   > {
@@ -95,7 +94,6 @@ function useSeriesSuggestions(tagList: ReadonlyArray<Tag>) {
         alternateTitles = [],
         translations = [],
         tvdbId,
-        tvMazeId,
         imdbId,
         tmdbId,
         tags = [],
@@ -110,7 +108,6 @@ function useSeriesSuggestions(tagList: ReadonlyArray<Tag>) {
         alternateTitles,
         translations,
         tvdbId,
-        tvMazeId,
         imdbId,
         tmdbId,
         firstCharacter: title.charAt(0).toLowerCase(),

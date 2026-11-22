@@ -18,19 +18,6 @@
   flex-grow: 1;
 }
 
-.seriesType {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 100px;
-}
-
-.network {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 2 0 90px;
-}
-
-.originalCountry,
 .originalLanguage,
 .qualityProfileId {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
@@ -64,12 +51,6 @@
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 80px;
-}
-
-.certification {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 100px;
 }
 
 .seasonFolder {
@@ -127,12 +108,6 @@
   flex: 1 0 200px;
 }
 
-.useSceneNumbering {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 145px;
-}
-
 .monitorNewItems {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
@@ -143,12 +118,6 @@
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 130px;
-}
-
-.seasonType {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 110px;
 }
 
 .actions {

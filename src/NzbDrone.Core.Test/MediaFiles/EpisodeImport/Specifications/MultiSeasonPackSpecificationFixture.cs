@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode = new LocalEpisode
             {
                 Path = @"C:\Test\Series.Title.S01-S03\Series.Title.S02E05.mkv".AsOsAgnostic(),
-                Series = Builder<Series>.CreateNew().With(s => s.SeriesType = SeriesTypes.Standard).Build(),
+                Series = Builder<Series>.CreateNew().Build(),
                 DownloadClientEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01-S03.1080p.BluRay.x264-RlsGrp"),
                 FileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S02E05.1080p.BluRay.x264-RlsGrp")
             };
@@ -36,7 +36,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
         private void GivenAnimeFileInFolder(string path, Episode episode)
         {
-            _localEpisode.Series.SeriesType = SeriesTypes.Anime;
             _localEpisode.Path = path.AsOsAgnostic();
             _localEpisode.Episodes = new List<Episode> { episode };
             GivenFileName(Path.GetFileNameWithoutExtension(_localEpisode.Path));
@@ -98,17 +97,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         }
 
         [Test]
-        public void should_reject_absolute_numbered_file_for_standard_series()
-        {
-            GivenFileName("[RlsGrp] Series Title - 05 [1080p]");
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
-        }
-
-        [Test]
         public void should_accept_absolute_numbered_file_for_anime_series()
         {
-            _localEpisode.Series.SeriesType = SeriesTypes.Anime;
             GivenFileName("[RlsGrp] Series Title - 05 [1080p]");
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
@@ -131,14 +121,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         public void should_accept_absolute_numbered_anime_file_mapped_to_its_season_folder()
         {
             GivenAnimeFileInFolder(@"C:\Test\Series.Title.S01-S03\Season 2\[RlsGrp] Series Title - 17 [1080p].mkv", new Episode { SeasonNumber = 2, EpisodeNumber = 5 });
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_accept_absolute_numbered_anime_file_mapped_to_its_scene_season_folder()
-        {
-            GivenAnimeFileInFolder(@"C:\Test\Series.Title.S01-S03\Season 2\[RlsGrp] Series Title - 17 [1080p].mkv", new Episode { SeasonNumber = 1, EpisodeNumber = 17, SceneSeasonNumber = 2 });
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
         }

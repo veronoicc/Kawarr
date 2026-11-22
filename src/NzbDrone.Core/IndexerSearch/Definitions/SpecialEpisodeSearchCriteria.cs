@@ -12,10 +12,10 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
 
             if (episodeTitles.Count > 0)
             {
-                return $"[{Series.Title} ({Series.SeriesType})] Specials";
+                return $"[{Series.Title}] Specials";
             }
 
-            return $"[{Series.Title} ({Series.SeriesType}): {string.Join(",", EpisodeQueryTitles)}]";
+            return $"[{Series.Title}: {string.Join(",", EpisodeQueryTitles)}]";
         }
     }
 }

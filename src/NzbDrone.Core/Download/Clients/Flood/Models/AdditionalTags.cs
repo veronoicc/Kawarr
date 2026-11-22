@@ -20,9 +20,6 @@ namespace NzbDrone.Core.Download.Clients.Flood.Models
         Year = 4,
 
         [FieldOption(Hint = "Torznab")]
-        Indexer = 5,
-
-        [FieldOption(Hint = "C-SPAN")]
-        Network = 6
+        Indexer = 5
     }
 }

@@ -18,18 +18,14 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
             _episode1 = Builder<Episode>.CreateNew()
                                        .With(e => e.SeriesId = 1)
                                        .With(e => e.SeasonNumber = 1)
-                                       .With(e => e.SceneSeasonNumber = 2)
                                        .With(e => e.EpisodeNumber = 3)
                                        .With(e => e.AbsoluteEpisodeNumber = 3)
-                                       .With(e => e.SceneEpisodeNumber = 4)
                                        .BuildNew();
 
             _episode2 = Builder<Episode>.CreateNew()
                                         .With(e => e.SeriesId = 1)
                                         .With(e => e.SeasonNumber = 1)
-                                        .With(e => e.SceneSeasonNumber = 2)
                                         .With(e => e.EpisodeNumber = 4)
-                                        .With(e => e.SceneEpisodeNumber = 4)
                                         .BuildNew();
 
             _episode1 = Db.Insert(_episode1);

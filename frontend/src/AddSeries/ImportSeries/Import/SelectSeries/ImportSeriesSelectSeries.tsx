@@ -50,13 +50,11 @@ function handleResultsMouseDown(event: MouseEvent<HTMLDivElement>) {
 
 interface ImportSeriesSelectSeriesProps {
   id: string;
-  onInputChange: (input: InputChanged) => void;
   onEditingChange: (isEditing: boolean) => void;
 }
 
 function ImportSeriesSelectSeries({
   id,
-  onInputChange,
   onEditingChange,
 }: ImportSeriesSelectSeriesProps) {
   const importSeriesItem = useImportSeriesItem(id);
@@ -159,12 +157,8 @@ function ImportSeriesSelectSeries({
       updateImportSeriesItem({ id, selectedSeries: nextSeries });
       setIsEditing(false);
       inputRef.current?.blur();
-
-      if (nextSeries.seriesType !== 'standard') {
-        onInputChange({ name: 'seriesType', value: nextSeries.seriesType });
-      }
     },
-    [id, data, onInputChange]
+    [id, data]
   );
 
   const handleKeyDown = useCallback(
@@ -341,7 +335,6 @@ function ImportSeriesSelectSeries({
                     tvdbId={item.tvdbId}
                     title={item.title}
                     year={item.year}
-                    network={item.network}
                     isHighlighted={index === highlightedIndex}
                     onPress={handleSeriesSelect}
                   />

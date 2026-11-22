@@ -125,9 +125,7 @@ function SeriesIndexPoster(props: SeriesIndexPosterProps) {
     status,
     path,
     titleSlug,
-    originalCountry,
     originalLanguage,
-    network,
     nextAiring,
     previousAiring,
     added,
@@ -263,9 +261,7 @@ function SeriesIndexPoster(props: SeriesIndexPosterProps) {
       ) : null}
 
       <SeriesIndexPosterInfo
-        originalCountry={originalCountry}
         originalLanguage={originalLanguage}
-        network={network}
         previousAiring={previousAiring}
         added={added}
         seasonCount={seasonCount}

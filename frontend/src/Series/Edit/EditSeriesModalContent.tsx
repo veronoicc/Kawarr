@@ -27,7 +27,7 @@ import {
   tooltipPositions,
 } from 'Helpers/Props';
 import MoveSeriesModal from 'Series/MoveSeries/MoveSeriesModal';
-import Series, { Statistics } from 'Series/Series';
+import Series from 'Series/Series';
 import SeriesMovePending from 'Series/SeriesMovePending';
 import { useSaveSeries, useSingleSeries } from 'Series/useSeries';
 import { InputChanged } from 'typings/inputs';
@@ -56,18 +56,12 @@ function EditSeriesModalContent({
     monitorNewItems,
     seasonFolder,
     qualityProfileId,
-    seriesType,
-    seasonType,
-    seasonTypes,
     language,
     path,
     pendingPath,
     tags,
     rootFolderPath: initialRootFolderPath,
-    statistics = {} as Statistics,
   } = series;
-
-  const { episodeFileCount = 0 } = statistics;
 
   const { pendingChanges, setPendingChange, hasPendingChanges } =
     usePendingChangesStore<Series>({}, series);
@@ -95,8 +89,6 @@ function EditSeriesModalContent({
         monitorNewItems,
         seasonFolder,
         qualityProfileId,
-        seriesType,
-        seasonType,
         language,
         path,
         tags,
@@ -109,8 +101,6 @@ function EditSeriesModalContent({
     monitorNewItems,
     seasonFolder,
     qualityProfileId,
-    seriesType,
-    seasonType,
     language,
     path,
     tags,
@@ -249,18 +239,6 @@ function EditSeriesModalContent({
           </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
-            <FormLabel>{translate('SeriesType')}</FormLabel>
-
-            <FormInputHelpText text={translate('SeriesTypesHelpText')} />
-            <FormInput
-              type={inputTypes.SERIES_TYPE_SELECT}
-              name="seriesType"
-              {...settings.seriesType}
-              onChange={handleInputChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
             <FormLabel>{translate('Language')}</FormLabel>
 
             <FormInputHelpText text={translate('SeriesLanguageHelpText')} />
@@ -268,30 +246,6 @@ function EditSeriesModalContent({
               type={inputTypes.LANGUAGE_SELECT}
               name="language"
               {...settings.language}
-              onChange={handleInputChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>{translate('SeasonType')}</FormLabel>
-
-            <FormInputHelpText text={translate('SeasonTypeHelpText')} />
-            <FormInputHelpText
-              text={
-                !seasonTypes.length || episodeFileCount > 0
-                  ? translate('SeasonTypeHelpTextWarning')
-                  : undefined
-              }
-              isWarning={true}
-            />
-            <FormInput
-              type={inputTypes.SEASON_TYPE_SELECT}
-              name="seasonType"
-              {...settings.seasonType}
-              seasonTypes={seasonTypes}
-              isDisabled={!seasonTypes.length || episodeFileCount > 0}
-              includeNoChange={false}
-              includeMixed={false}
               onChange={handleInputChange}
             />
           </FormRow>

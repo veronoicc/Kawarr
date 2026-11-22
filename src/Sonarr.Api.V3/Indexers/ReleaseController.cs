@@ -94,7 +94,6 @@ namespace Sonarr.Api.V3.Indexers
                     {
                         Release = remoteEpisode.Release,
                         ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.JsonClone(),
-                        SceneMapping = remoteEpisode.SceneMapping,
                         MappedSeasonNumber = remoteEpisode.MappedSeasonNumber,
                         EpisodeRequested = remoteEpisode.EpisodeRequested,
                         DownloadAllowed = remoteEpisode.DownloadAllowed,
@@ -123,7 +122,7 @@ namespace Sonarr.Api.V3.Indexers
                     else if (release.SeriesId.HasValue)
                     {
                         var series = _seriesService.GetSeries(release.SeriesId.Value);
-                        var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, series, true);
+                        var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, series);
 
                         if (episodes.Empty())
                         {
@@ -140,7 +139,7 @@ namespace Sonarr.Api.V3.Indexers
                 }
                 else if (remoteEpisode.Episodes.Empty())
                 {
-                    var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, remoteEpisode.Series, true);
+                    var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, remoteEpisode.Series);
 
                     if (episodes.Empty() && release.EpisodeId.HasValue)
                     {

@@ -72,9 +72,6 @@ namespace NzbDrone.Core.Download.Clients.Flood
                         case (int)AdditionalTags.Indexer:
                             result.Add(remoteEpisode.Release.Indexer);
                             break;
-                        case (int)AdditionalTags.Network:
-                            result.Add(remoteEpisode.Series.Network);
-                            break;
                         default:
                             throw new DownloadClientException("Unexpected additional tag ID");
                     }

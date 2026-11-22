@@ -91,15 +91,14 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
       return (
         <div key={episode.id}>
           {episode.seasonNumber}x{padNumber(episode.episodeNumber, 2)}
-          {series?.seriesType === 'anime' &&
-          episode.absoluteEpisodeNumber != null
-            ? ` (${episode.absoluteEpisodeNumber})`
-            : ''}
+          {episode.absoluteEpisodeNumber == null
+            ? ''
+            : ` (${episode.absoluteEpisodeNumber})`}
           {` - ${episode.title}`}
         </div>
       );
     });
-  }, [series, episodes]);
+  }, [episodes]);
 
   const onSelectModalClose = useCallback(() => {
     setSelectModalOpen(null);
@@ -355,7 +354,6 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
         isOpen={selectModalOpen === 'episode'}
         selectedIds={[guid]}
         seriesId={seriesId}
-        isAnime={series?.seriesType === 'anime'}
         seasonNumbers={seasonNumbers}
         selectedDetails={title}
         modalTitle={modalTitle}

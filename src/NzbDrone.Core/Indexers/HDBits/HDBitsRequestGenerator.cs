@@ -65,36 +65,6 @@ namespace NzbDrone.Core.Indexers.HDBits
             return new IndexerPageableRequestChain();
         }
 
-        public virtual IndexerPageableRequestChain GetSearchRequests(DailyEpisodeSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-            var query = new TorrentQuery();
-
-            if (TryAddSearchParameters(query, searchCriteria))
-            {
-                query.Search = searchCriteria.AirDate.ToString("yyyy-MM-dd");
-
-                pageableRequests.Add(GetRequest(query));
-            }
-
-            return pageableRequests;
-        }
-
-        public virtual IndexerPageableRequestChain GetSearchRequests(DailySeasonSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-            var query = new TorrentQuery();
-
-            if (TryAddSearchParameters(query, searchCriteria))
-            {
-                query.Search = $"{searchCriteria.Year}-";
-
-                pageableRequests.Add(GetRequest(query));
-            }
-
-            return pageableRequests;
-        }
-
         public virtual IndexerPageableRequestChain GetSearchRequests(SeasonSearchCriteria searchCriteria)
         {
             var pageableRequests = new IndexerPageableRequestChain();

@@ -49,7 +49,6 @@ function SeriesIndexOverviewOptionsModalContent({
     detailedProgressBar,
     size,
     showMonitored,
-    showNetwork,
     showQualityProfile,
     showPreviousAiring,
     showAdded,
@@ -104,17 +103,6 @@ function SeriesIndexOverviewOptionsModalContent({
               type={inputTypes.CHECK}
               name="showMonitored"
               value={showMonitored}
-              onChange={onOverviewOptionChange}
-            />
-          </FormRow>
-
-          <FormRow>
-            <FormLabel>{translate('ShowNetwork')}</FormLabel>
-            <FormInputHelpText text={translate('ShowNetworkHelpText')} />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="showNetwork"
-              value={showNetwork}
               onChange={onOverviewOptionChange}
             />
           </FormRow>

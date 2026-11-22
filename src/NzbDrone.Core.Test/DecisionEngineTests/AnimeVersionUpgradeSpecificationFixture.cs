@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                            };
 
             _remoteEpisode = new RemoteEpisode();
-            _remoteEpisode.Series = new Series { SeriesType = SeriesTypes.Anime };
+            _remoteEpisode.Series = new Series();
             _remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                {
                                                    Quality = new QualityModel(Quality.HDTV720p, new Revision(2)),
@@ -50,11 +50,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                       .ToList();
         }
 
-        private void GivenStandardSeries()
-        {
-            _remoteEpisode.Series.SeriesType = SeriesTypes.Standard;
-        }
-
         private void GivenNoVersionUpgrade()
         {
             _remoteEpisode.ParsedEpisodeInfo.Quality.Revision = new Revision();
@@ -65,13 +60,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _remoteEpisode.Episodes.First().EpisodeFileId = 0;
 
-            _subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_be_true_if_series_is_not_anime()
-        {
-            GivenStandardSeries();
             _subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
         }
 

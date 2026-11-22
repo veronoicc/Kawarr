@@ -41,9 +41,6 @@ export interface Statistics {
   endedSeriesCount: number;
   upcomingSeriesCount: number;
   deletedSeriesCount: number;
-  standardSeriesCount: number;
-  dailySeriesCount: number;
-  animeSeriesCount: number;
   seasonCount: number;
   completedSeasonCount: number;
   totalEpisodeCount: number;
@@ -85,12 +82,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Statistics>[] = [
     valueType: filterBuilderValueTypes.QUALITY_PROFILE,
   },
   {
-    name: 'seriesType',
-    label: () => translate('SeriesType'),
-    type: 'exact',
-    valueType: filterBuilderValueTypes.SERIES_TYPES,
-  },
-  {
     name: 'tags',
     label: () => translate('Tags'),
     type: 'array',
@@ -106,8 +97,6 @@ interface StatisticsQueryParams {
   qualityProfileIds?: number[];
   qualityProfileIdsNot?: boolean;
   monitored?: boolean;
-  seriesTypes?: string[];
-  seriesTypesNot?: boolean;
 }
 
 const mapFiltersToQueryParams = (
@@ -145,10 +134,6 @@ const mapFiltersToQueryParams = (
         break;
       case 'monitored':
         params.monitored = isNegated ? !values[0] : Boolean(values[0]);
-        break;
-      case 'seriesType':
-        params.seriesTypes = values.map(String);
-        params.seriesTypesNot = isNegated || undefined;
         break;
       default:
         break;

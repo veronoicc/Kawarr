@@ -21,7 +21,6 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                       .With(s => s.Title = "Series Title")
                       .With(s => s.ImdbId = "tt12345")
                       .With(s => s.TvdbId = 12345)
-                      .With(s => s.TvRageId = 54321)
                       .Build();
 
             _namingConfig = NamingConfig.Default;
@@ -46,15 +45,6 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             Subject.GetSeriesFolder(_series)
                    .Should().Be($"Series Title ({_series.TvdbId})");
-        }
-
-        [Test]
-        public void should_add_tvmaze_id()
-        {
-            _namingConfig.SeriesFolderFormat = "{Series Title} ({TvMazeId})";
-
-            Subject.GetSeriesFolder(_series)
-                   .Should().Be($"Series Title ({_series.TvMazeId})");
         }
 
         [Test]

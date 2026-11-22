@@ -24,7 +24,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         public void Setup()
         {
             _series = Builder<Series>.CreateNew()
-                                     .With(s => s.SeriesType = SeriesTypes.Standard)
                                      .With(s => s.Runtime = 30)
                                      .Build();
 
@@ -171,7 +170,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         public void should_not_treat_daily_episode_a_special()
         {
             GivenRuntime(600);
-            _series.SeriesType = SeriesTypes.Daily;
             _localEpisode.Episodes[0].SeasonNumber = 0;
 
             Subject.IsSample(_localEpisode.Series,
@@ -182,7 +180,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         [Test]
         public void should_return_false_for_anime_special()
         {
-            _series.SeriesType = SeriesTypes.Anime;
             _localEpisode.Episodes[0].SeasonNumber = 0;
 
             Subject.IsSample(_localEpisode.Series,

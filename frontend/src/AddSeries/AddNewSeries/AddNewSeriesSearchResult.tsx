@@ -43,14 +43,12 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
     title: lookupTitle,
     originalTitle,
     year,
-    network,
     originalLanguage,
     genres = [],
     status,
     statistics = {} as Statistics,
     ratings,
     overview: lookupOverview,
-    seriesType,
     translations,
     images,
     isExcluded,
@@ -177,8 +175,6 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
               </span>
             ) : null}
 
-            {network ? <span className={styles.chip}>{network}</span> : null}
-
             {originalLanguage?.name ? (
               <span className={styles.chip}>{originalLanguage.name}</span>
             ) : null}
@@ -203,7 +199,6 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
       <AddNewSeriesModal
         isOpen={isNewAddSeriesModalOpen && !existingSeries}
         series={series}
-        initialSeriesType={seriesType}
         onModalClose={handleAddSeriesModalClose}
       />
     </div>

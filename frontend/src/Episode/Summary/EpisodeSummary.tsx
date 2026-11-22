@@ -32,7 +32,7 @@ function EpisodeSummary({
   episodeFileId,
 }: EpisodeSummaryProps) {
   const queryClient = useQueryClient();
-  const { qualityProfileId, network } = useSingleSeries(seriesId) as Series;
+  const { qualityProfileId } = useSingleSeries(seriesId) as Series;
 
   const { airDateUtc, overview } = useEpisode(
     episodeId,
@@ -89,13 +89,6 @@ function EpisodeSummary({
             )}
           </span>
         </div>
-
-        {network ? (
-          <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>{translate('Network')}</span>
-            <span className={styles.metaValue}>{network}</span>
-          </div>
-        ) : null}
 
         <div className={styles.metaItem}>
           <span className={styles.metaLabel}>

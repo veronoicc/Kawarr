@@ -4,7 +4,6 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
 {
@@ -21,12 +20,6 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
 
         public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
         {
-            if (localEpisode.Series.SeriesType != SeriesTypes.Anime)
-            {
-                _logger.Debug("Series type is not Anime, skipping check");
-                return ImportSpecDecision.Accept();
-            }
-
             if (!_buildFileNames.RequiresAbsoluteEpisodeNumber())
             {
                 _logger.Debug("File name format does not require absolute episode number, skipping check");

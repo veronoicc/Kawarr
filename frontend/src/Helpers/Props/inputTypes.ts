@@ -19,8 +19,6 @@ export const ROOT_FOLDER_SELECT = 'rootFolderSelect';
 export const SELECT = 'select';
 export const SERIES_TAG = 'seriesTag';
 export const DYNAMIC_SELECT = 'dynamicSelect';
-export const SERIES_TYPE_SELECT = 'seriesTypeSelect';
-export const SEASON_TYPE_SELECT = 'seasonTypeSelect';
 export const TAG = 'tag';
 export const TEXT = 'text';
 export const TEXT_AREA = 'textArea';
@@ -49,7 +47,6 @@ export const all = [
   SELECT,
   SERIES_TAG,
   DYNAMIC_SELECT,
-  SERIES_TYPE_SELECT,
   TAG,
   TEXT,
   TEXT_AREA,
@@ -82,11 +79,9 @@ export type InputType =
   | 'select'
   | 'seriesTag'
   | 'dynamicSelect'
-  | 'seriesTypeSelect'
   | 'tag'
   | 'text'
   | 'textArea'
   | 'textTag'
   | 'tagSelect'
-  | 'umask'
-  | 'seasonTypeSelect';
+  | 'umask';

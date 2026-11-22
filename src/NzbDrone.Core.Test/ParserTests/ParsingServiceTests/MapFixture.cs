@@ -5,7 +5,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.DataAugmentation.Scene;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser;
@@ -29,7 +28,6 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             _series = Builder<Series>.CreateNew()
                 .With(s => s.Title = "30 Stone")
                 .With(s => s.CleanTitle = "stone")
-                .With(s => s.SeasonType = SeasonType.Official)
                 .Build();
 
             _episodes = Builder<Episode>.CreateListOfSize(1)
@@ -55,17 +53,9 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 Episodes = _episodes
             };
 
-            Mocker.GetMock<ISceneMappingService>()
-                  .Setup(v => v.FindSceneMappings(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
-                  .Returns(new Dictionary<int, SceneMapping>());
-
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(It.IsAny<int>()))
                   .Returns(new List<Episode>());
-
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByTvRageId(It.IsAny<int>()))
-                  .Returns(new List<Series>());
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindByImdbId(It.IsAny<string>()))
@@ -94,13 +84,6 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Returns(_series);
         }
 
-        private void GivenMatchByTvRageId()
-        {
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByTvRageId(It.IsAny<int>()))
-                  .Returns(new List<Series> { _series });
-        }
-
         private void GivenParseResultSeriesDoesntMatchSearchCriteria()
         {
             _parsedEpisodeInfo.SeriesTitle = "Another Name";
@@ -111,7 +94,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenMatchBySeriesTitle();
 
-            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
+            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.ImdbId);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.FindAllByTitle(It.IsAny<string>()), Times.Once());
@@ -122,38 +105,10 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenMatchByTvdbId();
 
-            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
+            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.ImdbId);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.FindByTvdbId(It.IsAny<int>()), Times.Once());
-        }
-
-        [Test]
-        public void should_use_tvrageid_when_series_title_lookup_fails()
-        {
-            GivenMatchByTvRageId();
-
-            Subject.Map(_parsedEpisodeInfo, 0, _series.TvRageId, null);
-
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.FindByTvRageId(It.IsAny<int>()), Times.Once());
-        }
-
-        [Test]
-        public void should_not_use_tvrageid_when_scene_naming_exception_exists()
-        {
-            GivenMatchByTvRageId();
-
-            Mocker.GetMock<ISceneMappingService>()
-                  .Setup(v => v.FindSceneMapping(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
-                  .Returns(new SceneMapping { TvdbId = 10 });
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
-
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.FindByTvRageId(It.IsAny<int>()), Times.Never());
-
-            result.Series.Should().BeNull();
         }
 
         [Test]
@@ -161,7 +116,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenMatchBySeriesTitle();
 
-            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.ImdbId, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.FindAllByTitle(It.IsAny<string>()), Times.Never());
@@ -172,7 +127,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedEpisodeInfo, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.FindAllByTitle(It.IsAny<string>()), Times.Once());
@@ -194,7 +149,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindAllByTitle(_parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, _parsedEpisodeInfo.SeriesTitleInfo.Year))
                   .Returns(new List<Series> { _series });
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedEpisodeInfo, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.FindAllByTitle(It.IsAny<string>(), It.IsAny<int>()), Times.Once());
@@ -205,32 +160,10 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedEpisodeInfo, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.FindByTvdbId(It.IsAny<int>()), Times.Once());
-        }
-
-        [Test]
-        public void should_FindByTvRageId_when_search_criteria_and_FindByTitle_matching_fails()
-        {
-            GivenParseResultSeriesDoesntMatchSearchCriteria();
-
-            Subject.Map(_parsedEpisodeInfo, 0, 10, null, _singleEpisodeSearchCriteria);
-
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.FindByTvRageId(It.IsAny<int>()), Times.Once());
-        }
-
-        [Test]
-        public void should_not_FindByTvRageId_when_search_criteria_and_FindByTitle_matching_fails_and_tvdb_id_is_specified()
-        {
-            GivenParseResultSeriesDoesntMatchSearchCriteria();
-
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.FindByTvRageId(It.IsAny<int>()), Times.Never());
         }
 
         [Test]
@@ -238,7 +171,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            Subject.Map(_parsedEpisodeInfo, 0, 0, "tt12345", _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedEpisodeInfo, 0, "tt12345", _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<ISeriesService>()
                 .Verify(v => v.FindByImdbId(It.IsAny<string>()), Times.Once());
@@ -249,124 +182,10 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, "tt12345", _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedEpisodeInfo, 10, "tt12345", _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<ISeriesService>()
                 .Verify(v => v.FindByImdbId(It.IsAny<string>()), Times.Never());
-        }
-
-        [Test]
-        public void should_use_tvdbid_matching_when_alias_is_found()
-        {
-            Mocker.GetMock<ISceneMappingService>()
-                  .Setup(s => s.FindTvdbId(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
-                  .Returns(_series.TvdbId);
-
-            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId, _singleEpisodeSearchCriteria);
-
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.FindAllByTitle(It.IsAny<string>()), Times.Never());
-        }
-
-        [Test]
-        public void should_use_tvrageid_match_from_search_criteria_when_title_match_fails()
-        {
-            GivenParseResultSeriesDoesntMatchSearchCriteria();
-
-            Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId, _singleEpisodeSearchCriteria);
-
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.FindAllByTitle(It.IsAny<string>()), Times.Never());
-        }
-
-        [Test]
-        public void should_use_scene_season_number_from_xem_mapping_if_alias_matches_a_specific_season_number()
-        {
-            _parsedEpisodeInfo.SeasonNumbers = [1];
-
-            var sceneMapping = new SceneMapping
-            {
-                Type = "XemService",
-                SceneSeasonNumber = 2
-            };
-
-            Mocker.GetMock<ISceneMappingService>()
-                .Setup(s => s.FindSceneMapping(_parsedEpisodeInfo.SeriesTitle, _parsedEpisodeInfo.ReleaseTitle, _parsedEpisodeInfo.SeasonNumbers.First()))
-                .Returns(sceneMapping);
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series);
-
-            result.MappedSeasonNumber.Should().Be(sceneMapping.SceneSeasonNumber);
-        }
-
-        [Test]
-        public void should_not_use_scene_season_number_from_xem_mapping_if_alias_matches_a_specific_season_number_but_did_not_parse_season_1()
-        {
-            _parsedEpisodeInfo.SeasonNumbers = [2];
-
-            var sceneMapping = new SceneMapping
-            {
-                Type = "XemService",
-                SceneSeasonNumber = 2
-            };
-
-            Mocker.GetMock<ISceneMappingService>()
-                .Setup(s => s.FindSceneMapping(_parsedEpisodeInfo.SeriesTitle, _parsedEpisodeInfo.ReleaseTitle, _parsedEpisodeInfo.SeasonNumbers.First()))
-                .Returns(sceneMapping);
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series);
-
-            result.MappedSeasonNumber.Should().Be(sceneMapping.SceneSeasonNumber);
-        }
-
-        [Test]
-        public void should_use_tvdbid_matching_when_alias_without_year_is_found()
-        {
-            var alias = "Series Alias";
-
-            _parsedEpisodeInfo.SeriesTitle = $"{alias} {_series.Year}";
-            _parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear = alias;
-            _parsedEpisodeInfo.SeriesTitleInfo.Year = _series.Year;
-
-            Mocker.GetMock<ISceneMappingService>()
-                .Setup(s => s.FindTvdbId(alias, It.IsAny<string>(), It.IsAny<int>()))
-                .Returns(_series.TvdbId);
-
-            Mocker.GetMock<ISeriesService>()
-                .Setup(s => s.FindByTvdbId(_series.Id))
-                .Returns(_series);
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId, null);
-
-            result.Series.Should().Be(_series);
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.FindByTvdbId(It.IsAny<int>()), Times.Once());
-        }
-
-        [Test]
-        public void should_not_use_tvdbid_matching_when_alias_without_year_is_found_with_wrong_year()
-        {
-            var alias = "Series Alias";
-
-            _parsedEpisodeInfo.SeriesTitle = $"{alias} {_series.Year}";
-            _parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear = alias;
-            _parsedEpisodeInfo.SeriesTitleInfo.Year = _series.Year + 1;
-
-            Mocker.GetMock<ISceneMappingService>()
-                .Setup(s => s.FindTvdbId(alias, It.IsAny<string>(), It.IsAny<int>()))
-                .Returns(_series.TvdbId);
-
-            Mocker.GetMock<ISeriesService>()
-                .Setup(s => s.FindByTvdbId(_series.Id))
-                .Returns(_series);
-
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "", null);
-
-            result.Series.Should().BeNull();
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.FindByTvdbId(It.IsAny<int>()), Times.Once());
         }
 
         [Test]
@@ -386,7 +205,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 .Setup(s => s.FindAllByTitle(title, _series.Year))
                 .Returns(new List<Series> { _series });
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "", null);
+            var result = Subject.Map(_parsedEpisodeInfo, 0, "", null);
 
             result.Series.Should().Be(_series);
         }
@@ -408,74 +227,9 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 .Setup(s => s.FindAllByTitle($"{title} {_series.Year}"))
                 .Returns(new List<Series> { _series });
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "", null);
+            var result = Subject.Map(_parsedEpisodeInfo, 0, "", null);
 
             result.Series.Should().Be(_series);
-        }
-
-        [Test]
-        public void should_not_have_a_mapped_season_number_when_the_scene_mapping_has_no_season()
-        {
-            GivenMatchBySeriesTitle();
-
-            _parsedEpisodeInfo.SeasonNumbers = [];
-            _parsedEpisodeInfo.IsSeasonTitle = true;
-            _parsedEpisodeInfo.EpisodeNumbers = [];
-
-            Mocker.GetMock<ISceneMappingService>()
-                  .Setup(v => v.FindSceneMapping(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
-                  .Returns(new SceneMapping { TvdbId = _series.TvdbId });
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
-
-            result.MappedSeasonNumber.Should().BeNull();
-        }
-
-        [Test]
-        public void should_ignore_scene_mapping_for_multi_season_pack_when_series_uses_non_official_season_order()
-        {
-            GivenMatchByTvdbId();
-
-            _series.SeasonType = "dvd";
-            _parsedEpisodeInfo.SeasonNumbers = [1, 2];
-            _parsedEpisodeInfo.EpisodeNumbers = [];
-            _parsedEpisodeInfo.FullSeason = true;
-
-            Mocker.GetMock<ISceneMappingService>()
-                  .Setup(v => v.FindSceneMapping(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
-                  .Returns(new SceneMapping { TvdbId = _series.TvdbId, SceneSeasonNumber = 1, SeasonNumber = 3 });
-
-            Mocker.GetMock<IEpisodeService>()
-                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                  .Returns([new Episode { Id = 1, SeasonNumber = 1 }, new Episode { Id = 2, SeasonNumber = 2 }, new Episode { Id = 3, SeasonNumber = 3 }]);
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
-
-            result.MappedSeasonNumber.Should().Be(1);
-            result.SceneMapping.Should().BeNull();
-            result.Episodes.Select(e => e.SeasonNumber).Should().Equal(1, 2);
-
-            Mocker.GetMock<ISceneMappingService>()
-                  .Verify(v => v.FindSceneMappings(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()), Times.Never);
-        }
-
-        [Test]
-        public void should_not_apply_xem_mapping_of_later_season_to_first_season_of_multi_season_pack()
-        {
-            GivenMatchByTvdbId();
-
-            _parsedEpisodeInfo.SeasonNumbers = [1, 2];
-            _parsedEpisodeInfo.EpisodeNumbers = [];
-            _parsedEpisodeInfo.FullSeason = true;
-
-            Mocker.GetMock<ISceneMappingService>()
-                  .Setup(v => v.FindSceneMapping(It.IsAny<string>(), It.IsAny<string>(), 2))
-                  .Returns(new SceneMapping { TvdbId = _series.TvdbId, Type = "XemService", SceneSeasonNumber = 2, SeasonNumber = 2 });
-
-            var result = Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
-
-            result.MappedSeasonNumber.Should().Be(1);
-            result.SceneMapping.Should().BeNull();
         }
 
         [Test]
@@ -489,7 +243,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindAllByTitle(It.IsAny<string>()))
                   .Returns(new List<Series> { _series, otherSeries });
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, null);
+            var result = Subject.Map(_parsedEpisodeInfo, 0, imdbId: null);
 
             result.Series.Should().BeNull();
             result.AmbiguousSeries.Should().BeEquivalentTo(new[] { _series, otherSeries });
@@ -512,7 +266,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindByTvdbId(81189))
                   .Returns(_series);
 
-            var result = Subject.Map(_parsedEpisodeInfo, 81189, 0, null);
+            var result = Subject.Map(_parsedEpisodeInfo, 81189, imdbId: null);
 
             result.Series.Should().Be(_series);
             result.SeriesMatchType.Should().Be(SeriesMatchType.Id);
@@ -532,7 +286,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindByImdbId("tt0496424"))
                   .Returns(new List<Series> { otherSeries, _series });
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "tt0496424");
+            var result = Subject.Map(_parsedEpisodeInfo, 0, "tt0496424");
 
             result.Series.Should().Be(_series);
         }
@@ -554,30 +308,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindByImdbId("tt0496424"))
                   .Returns(new List<Series> { series, otherSeries });
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "tt0496424");
-
-            result.Series.Should().BeNull();
-            result.AmbiguousSeries.Should().BeEquivalentTo(new[] { series, otherSeries });
-        }
-
-        [Test]
-        public void should_report_ambiguous_series_when_multiple_series_share_a_tvrage_id_and_title_does_not_match()
-        {
-            var series = Builder<Series>.CreateNew()
-                                        .With(s => s.Id = 2)
-                                        .With(s => s.CleanTitle = "seriesa")
-                                        .Build();
-
-            var otherSeries = Builder<Series>.CreateNew()
-                                             .With(s => s.Id = 3)
-                                             .With(s => s.CleanTitle = "seriesb")
-                                             .Build();
-
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByTvRageId(12345))
-                  .Returns(new List<Series> { series, otherSeries });
-
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 12345, null);
+            var result = Subject.Map(_parsedEpisodeInfo, 0, "tt0496424");
 
             result.Series.Should().BeNull();
             result.AmbiguousSeries.Should().BeEquivalentTo(new[] { series, otherSeries });

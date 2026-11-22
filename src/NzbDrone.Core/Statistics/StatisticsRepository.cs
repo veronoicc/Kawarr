@@ -60,9 +60,6 @@ public class StatisticsRepository : IStatisticsRepository
             EndedSeriesCount = seriesCounts.EndedSeriesCount,
             UpcomingSeriesCount = seriesCounts.UpcomingSeriesCount,
             DeletedSeriesCount = seriesCounts.DeletedSeriesCount,
-            StandardSeriesCount = seriesCounts.StandardSeriesCount,
-            DailySeriesCount = seriesCounts.DailySeriesCount,
-            AnimeSeriesCount = seriesCounts.AnimeSeriesCount,
             SeasonCount = seasonCounts.SeasonCount,
             CompletedSeasonCount = seasonCounts.CompletedSeasonCount,
             TotalEpisodeCount = episodeCounts.TotalEpisodeCount,
@@ -292,10 +289,7 @@ public class StatisticsRepository : IStatisticsRepository
                          COALESCE(SUM(CASE WHEN ""Status"" = @continuing THEN 1 ELSE 0 END), 0) AS ContinuingSeriesCount,
                          COALESCE(SUM(CASE WHEN ""Status"" = @ended THEN 1 ELSE 0 END), 0) AS EndedSeriesCount,
                          COALESCE(SUM(CASE WHEN ""Status"" = @upcoming THEN 1 ELSE 0 END), 0) AS UpcomingSeriesCount,
-                         COALESCE(SUM(CASE WHEN ""Status"" = @deleted THEN 1 ELSE 0 END), 0) AS DeletedSeriesCount,
-                         0 AS StandardSeriesCount,
-                         0 AS DailySeriesCount,
-                         COUNT(*) AS AnimeSeriesCount",
+                         COALESCE(SUM(CASE WHEN ""Status"" = @deleted THEN 1 ELSE 0 END), 0) AS DeletedSeriesCount",
                 parameters);
 
         if (seriesFilter != null)
@@ -460,9 +454,6 @@ public class StatisticsRepository : IStatisticsRepository
         public int EndedSeriesCount { get; set; }
         public int UpcomingSeriesCount { get; set; }
         public int DeletedSeriesCount { get; set; }
-        public int StandardSeriesCount { get; set; }
-        public int DailySeriesCount { get; set; }
-        public int AnimeSeriesCount { get; set; }
     }
 
     private class CompletedSeriesCounts

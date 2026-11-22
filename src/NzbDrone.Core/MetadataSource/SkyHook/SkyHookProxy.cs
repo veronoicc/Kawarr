@@ -8,7 +8,6 @@ using NzbDrone.Common.Cloud;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
-using NzbDrone.Core.DataAugmentation.DailySeries;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
@@ -23,29 +22,26 @@ namespace NzbDrone.Core.MetadataSource.SkyHook
         private readonly IHttpClient _httpClient;
         private readonly Logger _logger;
         private readonly ISeriesService _seriesService;
-        private readonly IDailySeriesService _dailySeriesService;
         private readonly IHttpRequestBuilderFactory _requestBuilder;
 
         public SkyHookProxy(IHttpClient httpClient,
                             ISonarrCloudRequestBuilder requestBuilder,
                             ISeriesService seriesService,
-                            IDailySeriesService dailySeriesService,
                             Logger logger)
         {
             _httpClient = httpClient;
             _logger = logger;
             _seriesService = seriesService;
-            _dailySeriesService = dailySeriesService;
             _requestBuilder = requestBuilder.SkyHookTvdb;
         }
 
-        public Tuple<Series, List<Episode>> GetSeriesInfo(int tvdbSeriesId, Language language, string seasonType)
+        public Tuple<Series, List<Episode>> GetSeriesInfo(int tvdbSeriesId, Language language)
         {
             var isoLanguage = IsoLanguages.Get(language) ?? IsoLanguages.Get(Language.English);
 
             var httpRequest = _requestBuilder.Create()
                                              .SetSegment("route", "shows")
-                                             .Resource($"{isoLanguage.ThreeLetterCode}/{tvdbSeriesId}/{seasonType}")
+                                             .Resource($"{isoLanguage.ThreeLetterCode}/{tvdbSeriesId}/official")
                                              .Build();
 
             httpRequest.AllowAutoRedirect = true;
@@ -135,7 +131,7 @@ namespace NzbDrone.Core.MetadataSource.SkyHook
                             return new List<Series> { existingSeries };
                         }
 
-                        return new List<Series> { GetSeriesInfo(tvdbId, language, SeasonType.Official).Item1 };
+                        return new List<Series> { GetSeriesInfo(tvdbId, language).Item1 };
                     }
                     catch (SeriesNotFoundException)
                     {
@@ -188,16 +184,6 @@ namespace NzbDrone.Core.MetadataSource.SkyHook
             var series = new Series();
             series.TvdbId = show.TvdbId;
 
-            if (show.TvRageId.HasValue)
-            {
-                series.TvRageId = show.TvRageId.Value;
-            }
-
-            if (show.TvMazeId.HasValue)
-            {
-                series.TvMazeId = show.TvMazeId.Value;
-            }
-
             if (show.TmdbId.HasValue)
             {
                 series.TmdbId = show.TmdbId.Value;
@@ -242,35 +228,21 @@ namespace NzbDrone.Core.MetadataSource.SkyHook
                 series.Runtime = show.Runtime.Value;
             }
 
-            series.Network = show.Network;
-
-            if (show.TimeOfDay != null)
+            if (show.Network.IsNotNullOrWhiteSpace())
             {
-                series.AirTime = string.Format("{0:00}:{1:00}", show.TimeOfDay.Hours, show.TimeOfDay.Minutes);
+                series.Studios = new List<string> { show.Network };
             }
 
             series.TitleSlug = show.Slug;
             series.Status = MapSeriesStatus(show.Status);
             series.Ratings = MapRatings(show.Rating);
             series.Genres = show.Genres;
-            series.OriginalCountry = show.OriginalCountry;
-
-            if (show.ContentRating.IsNotNullOrWhiteSpace())
-            {
-                series.Certification = show.ContentRating.ToUpper();
-            }
-
-            if (_dailySeriesService.IsDailySeries(series.TvdbId))
-            {
-                series.SeriesType = SeriesTypes.Daily;
-            }
 
             series.Actors = show.Actors.Select(MapActors).ToList();
             series.Seasons = show.Seasons.Select(MapSeason).DistinctBy(s => s.SeasonNumber).ToList();
             series.Images = show.Images.Select(MapImage).ToList();
             series.Monitored = true;
 
-            series.SeasonTypes = show.SeasonTypes.Select(MapSeasonType).ToList();
             series.Translations = MapTranslations(show.Translations);
 
             return series;
@@ -298,7 +270,6 @@ namespace NzbDrone.Core.MetadataSource.SkyHook
         private static Episode MapEpisode(EpisodeResource oracleEpisode)
         {
             var episode = new Episode();
-            episode.TvdbId = oracleEpisode.TvdbId;
             episode.Overview = oracleEpisode.Overview;
             episode.SeasonNumber = oracleEpisode.SeasonNumber;
             episode.EpisodeNumber = oracleEpisode.EpisodeNumber;
@@ -388,17 +359,6 @@ namespace NzbDrone.Core.MetadataSource.SkyHook
                 default:
                     return MediaCoverTypes.Unknown;
             }
-        }
-
-        private static SeasonType MapSeasonType(SeasonTypeResource seasonType)
-        {
-            return new SeasonType
-            {
-                Name = seasonType.Name,
-                Type = seasonType.Type,
-                SeasonNumbers = seasonType.SeasonNumbers,
-                EpisodeCount = seasonType.EpisodeCount
-            };
         }
 
         private static List<SeriesTranslation> MapTranslations(List<TranslationResource> translations)

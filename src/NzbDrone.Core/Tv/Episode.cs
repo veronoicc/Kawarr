@@ -17,7 +17,6 @@ namespace NzbDrone.Core.Tv
         public const string AIR_DATE_FORMAT = "yyyy-MM-dd";
 
         public int SeriesId { get; set; }
-        public int TvdbId { get; set; }
         public int EpisodeFileId { get; set; }
         public int SeasonNumber { get; set; }
         public int EpisodeNumber { get; set; }
@@ -27,13 +26,9 @@ namespace NzbDrone.Core.Tv
         public string Overview { get; set; }
         public bool Monitored { get; set; }
         public int? AbsoluteEpisodeNumber { get; set; }
-        public int? SceneAbsoluteEpisodeNumber { get; set; }
-        public int? SceneSeasonNumber { get; set; }
-        public int? SceneEpisodeNumber { get; set; }
         public int? AiredAfterSeasonNumber { get; set; }
         public int? AiredBeforeSeasonNumber { get; set; }
         public int? AiredBeforeEpisodeNumber { get; set; }
-        public bool UnverifiedSceneNumbering { get; set; }
         public Ratings Ratings { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
         public DateTime? LastSearchTime { get; set; }

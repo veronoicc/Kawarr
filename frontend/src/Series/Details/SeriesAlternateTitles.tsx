@@ -15,8 +15,8 @@ function SeriesAlternateTitles({
         return (
           <li key={alternateTitle.title} className={styles.alternateTitle}>
             {alternateTitle.title}
-            {alternateTitle.comment ? (
-              <span className={styles.comment}> {alternateTitle.comment}</span>
+            {alternateTitle.language ? (
+              <span className={styles.comment}> {alternateTitle.language}</span>
             ) : null}
           </li>
         );

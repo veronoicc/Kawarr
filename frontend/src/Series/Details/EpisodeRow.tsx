@@ -33,15 +33,11 @@ interface EpisodeRowProps {
   seasonNumber: number;
   episodeNumber: number;
   absoluteEpisodeNumber?: number;
-  sceneSeasonNumber?: number;
-  sceneEpisodeNumber?: number;
-  sceneAbsoluteEpisodeNumber?: number;
   airDateUtc?: string;
   runtime?: number;
   finaleType?: string;
   title: string;
   isSaving?: boolean;
-  unverifiedSceneNumbering?: boolean;
   // episodeFilePath?: string;
   // episodeFileRelativePath?: string;
   // episodeFileSize?: number;
@@ -66,14 +62,10 @@ function EpisodeRow({
   seasonNumber,
   episodeNumber,
   absoluteEpisodeNumber,
-  sceneSeasonNumber,
-  sceneEpisodeNumber,
-  sceneAbsoluteEpisodeNumber,
   airDateUtc,
   runtime,
   finaleType,
   title,
-  unverifiedSceneNumbering,
   isSaving,
   // episodeFilePath,
   // episodeFileRelativePath,
@@ -85,13 +77,8 @@ function EpisodeRow({
   columns,
   onMonitorEpisodePress,
 }: EpisodeRowProps) {
-  const {
-    title: seriesTitle,
-    useSceneNumbering,
-    monitored: seriesMonitored,
-    seriesType,
-    alternateTitles = [],
-  } = useSingleSeries(seriesId)!;
+  const { title: seriesTitle, monitored: seriesMonitored } =
+    useSingleSeries(seriesId)!;
   const episodeFile = useEpisodeFile(episodeFileId);
 
   const customFormats = episodeFile?.customFormats ?? [];
@@ -128,25 +115,11 @@ function EpisodeRow({
 
         if (name === 'episodeNumber') {
           return (
-            <TableRowCell
-              key={name}
-              className={
-                seriesType === 'anime'
-                  ? styles.episodeNumberAnime
-                  : styles.episodeNumber
-              }
-            >
+            <TableRowCell key={name} className={styles.episodeNumberAnime}>
               <EpisodeNumber
                 seasonNumber={seasonNumber}
                 episodeNumber={episodeNumber}
                 absoluteEpisodeNumber={absoluteEpisodeNumber}
-                useSceneNumbering={useSceneNumbering}
-                unverifiedSceneNumbering={unverifiedSceneNumbering}
-                seriesType={seriesType}
-                sceneSeasonNumber={sceneSeasonNumber}
-                sceneEpisodeNumber={sceneEpisodeNumber}
-                sceneAbsoluteEpisodeNumber={sceneAbsoluteEpisodeNumber}
-                alternateTitles={alternateTitles}
               />
             </TableRowCell>
           );

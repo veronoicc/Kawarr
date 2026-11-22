@@ -48,7 +48,7 @@ namespace Sonarr.Api.V3.Indexers
         public bool TemporarilyRejected { get; set; }
         public bool Rejected { get; set; }
         public int TvdbId { get; set; }
-        public int TvRageId { get; set; }
+        public int TvRageId => 0;
         public string ImdbId { get; set; }
         public IEnumerable<string> Rejections { get; set; }
         public DateTime PublishDate { get; set; }
@@ -60,7 +60,6 @@ namespace Sonarr.Api.V3.Indexers
         public int ReleaseWeight { get; set; }
         public List<CustomFormatResource> CustomFormats { get; set; }
         public int CustomFormatScore { get; set; }
-        public AlternateTitleResource SceneMapping { get; set; }
 
         public string MagnetUrl { get; set; }
         public string InfoHash { get; set; }
@@ -137,7 +136,6 @@ namespace Sonarr.Api.V3.Indexers
                 TemporarilyRejected = model.TemporarilyRejected,
                 Rejected = model.Rejected,
                 TvdbId = releaseInfo.TvdbId,
-                TvRageId = releaseInfo.TvRageId,
                 ImdbId = releaseInfo.ImdbId,
                 Rejections = model.Rejections.Select(r => r.Message).ToList(),
                 PublishDate = releaseInfo.PublishDate,
@@ -150,7 +148,6 @@ namespace Sonarr.Api.V3.Indexers
                 // ReleaseWeight
                 CustomFormatScore = remoteEpisode.CustomFormatScore,
                 CustomFormats = remoteEpisode.CustomFormats?.ToResource(false),
-                SceneMapping = remoteEpisode.SceneMapping.ToResource(),
 
                 MagnetUrl = torrentInfo.MagnetUrl,
                 InfoHash = torrentInfo.InfoHash,
@@ -196,7 +193,6 @@ namespace Sonarr.Api.V3.Indexers
             model.Indexer = resource.Indexer;
             model.DownloadProtocol = resource.Protocol;
             model.TvdbId = resource.TvdbId;
-            model.TvRageId = resource.TvRageId;
             model.ImdbId = resource.ImdbId;
             model.PublishDate = resource.PublishDate.ToUniversalTime();
 

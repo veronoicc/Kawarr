@@ -18,15 +18,11 @@ public class SeriesResource : RestResource
     public string? Overview { get; set; }
     public DateTime? NextAiring { get; set; }
     public DateTime? PreviousAiring { get; set; }
-    public string? Network { get; set; }
-    public string? AirTime { get; set; }
     public List<MediaCover>? Images { get; set; }
     public Language? Language { get; set; }
     public Language? OriginalLanguage { get; set; }
     public string? RemotePoster { get; set; }
-    public string? SeasonType { get; set; }
     public List<SeasonResource> Seasons { get; set; } = [];
-    public List<SeasonTypeResource> SeasonTypes { get; set; } = [];
     public List<SeriesTranslationResource> Translations { get; set; } = [];
     public int Year { get; set; }
     public string? Path { get; set; }
@@ -35,17 +31,13 @@ public class SeriesResource : RestResource
     public bool SeasonFolder { get; set; }
     public bool Monitored { get; set; }
     public NewItemMonitorTypes MonitorNewItems { get; set; }
-    public bool UseSceneNumbering { get; set; }
     public int Runtime { get; set; }
     public int TvdbId { get; set; }
-    public int TvRageId { get; set; }
-    public int TvMazeId { get; set; }
     public int TmdbId { get; set; }
     public HashSet<int>? MalIds { get; set; }
     public HashSet<int>? AniListIds { get; set; }
     public DateTime? FirstAired { get; set; }
     public DateTime? LastAired { get; set; }
-    public SeriesTypes SeriesType { get; set; }
     public string? OriginalTitle { get; set; }
     public string? CleanTitle { get; set; }
     public string? CleanOriginalTitle { get; set; }
@@ -54,9 +46,7 @@ public class SeriesResource : RestResource
     public string? RootFolderPath { get; set; }
     public string? Folder { get; set; }
     public List<SeriesFolderResource> Folders { get; set; } = [];
-    public string? Certification { get; set; }
     public List<string>? Genres { get; set; }
-    public string? OriginalCountry { get; set; }
     public HashSet<int>? Tags { get; set; }
     public DateTime Added { get; set; }
     public AddSeriesOptions? AddOptions { get; set; }
@@ -77,18 +67,14 @@ public static class SeriesResourceMapper
             Id = model.Id,
             Title = model.Title,
             SortTitle = model.SortTitle,
+            AlternateTitles = model.Titles?.Select(t => new AlternateTitleResource { Title = t.Title, Language = t.Language }).ToList(),
             Status = model.Status,
             Overview = model.Overview,
-            Network = model.Network,
-            AirTime = model.AirTime,
             Images = model.Images?.Select(i => new MediaCover(i.CoverType, i.RemoteUrl) { Url = i.Url }).ToList(),
             Language = model.Language ?? Language.English,
-            SeasonType = model.SeasonType,
             Seasons = model.Seasons.ToResource(includeSeasonImages),
-            SeasonTypes = model.SeasonTypes.ToResource(),
             Translations = model.Translations.ToResource(),
             Year = model.Year,
-            OriginalCountry = model.OriginalCountry,
             OriginalLanguage = model.OriginalLanguage,
             Path = model.Path,
             PendingPath = model.PendingPath,
@@ -96,23 +82,18 @@ public static class SeriesResourceMapper
             SeasonFolder = model.SeasonFolder,
             Monitored = model.Monitored,
             MonitorNewItems = model.MonitorNewItems,
-            UseSceneNumbering = model.UseSceneNumbering,
             Runtime = model.Runtime,
             TvdbId = model.TvdbId,
-            TvRageId = model.TvRageId,
-            TvMazeId = model.TvMazeId,
             TmdbId = model.TmdbId,
             MalIds = model.MalIds,
             AniListIds = model.AniListIds,
             FirstAired = model.FirstAired,
             LastAired = model.LastAired,
-            SeriesType = model.SeriesType,
             OriginalTitle = model.OriginalTitle,
             CleanTitle = model.CleanTitle,
             CleanOriginalTitle = model.CleanOriginalTitle,
             ImdbId = model.ImdbId,
             TitleSlug = model.TitleSlug,
-            Certification = model.Certification,
             Genres = model.Genres,
             Tags = model.Tags,
             Added = model.Added,
@@ -130,11 +111,8 @@ public static class SeriesResourceMapper
             SortTitle = resource.SortTitle,
             Status = resource.Status,
             Overview = resource.Overview,
-            Network = resource.Network,
-            AirTime = resource.AirTime,
             Images = resource.Images,
             Language = resource.Language,
-            SeasonType = resource.SeasonType,
             Seasons = resource.Seasons?.ToModel() ?? [],
             Year = resource.Year,
             OriginalLanguage = resource.OriginalLanguage,
@@ -143,23 +121,18 @@ public static class SeriesResourceMapper
             SeasonFolder = resource.SeasonFolder,
             Monitored = resource.Monitored,
             MonitorNewItems = resource.MonitorNewItems,
-            UseSceneNumbering = resource.UseSceneNumbering,
             Runtime = resource.Runtime,
             TvdbId = resource.TvdbId,
-            TvRageId = resource.TvRageId,
-            TvMazeId = resource.TvMazeId,
             TmdbId = resource.TmdbId,
             MalIds = resource.MalIds,
             AniListIds = resource.AniListIds,
             FirstAired = resource.FirstAired,
-            SeriesType = resource.SeriesType,
             OriginalTitle = resource.OriginalTitle,
             CleanTitle = resource.CleanTitle,
             CleanOriginalTitle = resource.CleanOriginalTitle,
             ImdbId = resource.ImdbId,
             TitleSlug = resource.TitleSlug,
             RootFolderPath = resource.RootFolderPath,
-            Certification = resource.Certification,
             Genres = resource.Genres,
             Tags = resource.Tags,
             Added = resource.Added,

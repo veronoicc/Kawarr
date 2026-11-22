@@ -33,7 +33,6 @@ import usePrevious from 'Helpers/Hooks/usePrevious';
 import { icons, kinds, sizes, tooltipPositions } from 'Helpers/Props';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import { manageEpisodesOptionsStore } from 'InteractiveImport/interactiveImportOptionsStore';
-import useCountryName from 'Internationalization/useCountryName';
 import OrganizePreviewModal from 'Organize/OrganizePreviewModal';
 import DeleteSeriesModal from 'Series/Delete/DeleteSeriesModal';
 import EditSeriesModal from 'Series/Edit/EditSeriesModal';
@@ -55,7 +54,6 @@ import {
   registerPagePopulator,
   unregisterPagePopulator,
 } from 'Utilities/pagePopulator';
-import filterAlternateTitles from 'Utilities/Series/filterAlternateTitles';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import toggleSelected from 'Utilities/Table/toggleSelected';
@@ -241,11 +239,7 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
       return [];
     }
 
-    return filterAlternateTitles(
-      series.alternateTitles,
-      series.title,
-      series.useSceneNumbering
-    );
+    return series.alternateTitles.filter((t) => t.title !== series.title);
   }, [series]);
 
   const handleOrganizePress = useCallback(() => {
@@ -369,8 +363,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
     refetchEpisodeFiles();
   }, [refetchEpisodes, refetchEpisodeFiles]);
 
-  const originalCountryName = useCountryName(series?.originalCountry);
-
   useEffect(() => {
     populate();
   }, [populate]);
@@ -426,7 +418,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
 
   const {
     tvdbId,
-    tvMazeId,
     imdbId,
     tmdbId,
     title,
@@ -438,13 +429,10 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
     qualityProfileId,
     language,
     status,
-    network,
     originalLanguage,
     overview,
     images,
     seasons,
-    seasonType,
-    seasonTypes,
     genres,
     tags,
     year,
@@ -716,7 +704,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                       tooltip={
                         <SeriesDetailsLinks
                           tvdbId={tvdbId}
-                          tvMazeId={tvMazeId}
                           imdbId={imdbId}
                           tmdbId={tmdbId}
                         />
@@ -788,18 +775,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
 
                     <Label
                       className={styles.detailsLabel}
-                      title={translate('SeasonType')}
-                      size={sizes.LARGE}
-                      icon={icons.SEASON_TYPE}
-                    >
-                      <span className={styles.seasonTypeName}>
-                        {seasonTypes.find((s) => s.type === seasonType)?.name ??
-                          seasonType}
-                      </span>
-                    </Label>
-
-                    <Label
-                      className={styles.detailsLabel}
                       title={translate('Language')}
                       size={sizes.LARGE}
                       icon={icons.LANGUAGE}
@@ -831,30 +806,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                         <span className={styles.originalLanguageName}>
                           {originalLanguage.name}
                         </span>
-                      </Label>
-                    ) : null}
-
-                    {originalCountryName ? (
-                      <Label
-                        className={styles.detailsLabel}
-                        title={translate('OriginalCountry')}
-                        size={sizes.LARGE}
-                        icon={icons.GLOBE}
-                      >
-                        <span className={styles.originalCountry}>
-                          {originalCountryName}
-                        </span>
-                      </Label>
-                    ) : null}
-
-                    {network ? (
-                      <Label
-                        className={styles.detailsLabel}
-                        title={translate('Network')}
-                        size={sizes.LARGE}
-                        icon={icons.NETWORK}
-                      >
-                        <span className={styles.network}>{network}</span>
                       </Label>
                     ) : null}
                   </div>

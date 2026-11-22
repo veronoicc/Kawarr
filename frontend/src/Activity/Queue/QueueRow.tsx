@@ -230,7 +230,6 @@ function QueueRow(props: QueueRowProps) {
                 episodes={episodes}
                 isFullSeason={isFullSeason}
                 seasonNumbers={seasons.map((s) => s.seasonNumber)}
-                series={series}
               />
             </TableRowCell>
           );

@@ -26,7 +26,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
 
     private Series GivenSeries(bool monitored = true,
                                SeriesStatusType status = SeriesStatusType.Continuing,
-                               SeriesTypes seriesType = SeriesTypes.Standard,
                                int qualityProfileId = 1,
                                string path = null,
                                HashSet<int> tags = null)
@@ -38,7 +37,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
                                     .With(s => s.TitleSlug = $"title-slug-{tvdbId}")
                                     .With(s => s.Monitored = monitored)
                                     .With(s => s.Status = status)
-                                    .With(s => s.SeriesType = seriesType)
                                     .With(s => s.QualityProfileId = qualityProfileId)
                                     .With(s => s.Path = (path ?? $"/tv/Title {tvdbId}").AsOsAgnostic())
                                     .With(s => s.Tags = tags ?? new HashSet<int>())
@@ -112,9 +110,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
         stats.EndedSeriesCount.Should().Be(0);
         stats.UpcomingSeriesCount.Should().Be(0);
         stats.DeletedSeriesCount.Should().Be(0);
-        stats.StandardSeriesCount.Should().Be(0);
-        stats.DailySeriesCount.Should().Be(0);
-        stats.AnimeSeriesCount.Should().Be(0);
         stats.TotalEpisodeCount.Should().Be(0);
         stats.MonitoredEpisodeCount.Should().Be(0);
         stats.DownloadedEpisodeCount.Should().Be(0);

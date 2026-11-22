@@ -101,9 +101,7 @@ function CalendarEventGroup({
     anyMonitored
   );
   const isMissingAbsoluteNumber =
-    series.seriesType === 'anime' &&
-    seasonNumber > 0 &&
-    !allAbsoluteEpisodeNumbers;
+    seasonNumber > 0 && !allAbsoluteEpisodeNumbers;
   const expandLabel = translate('CalendarExpandEpisodeGroup', {
     count: events.length,
     series: series.title,
@@ -240,8 +238,7 @@ function CalendarEventGroup({
           <div className={styles.episodeInfo}>
             {seasonNumber}x{padNumber(firstEpisode.episodeNumber, 2)}-
             {padNumber(lastEpisode.episodeNumber, 2)}
-            {series.seriesType === 'anime' &&
-            firstEpisode.absoluteEpisodeNumber &&
+            {firstEpisode.absoluteEpisodeNumber &&
             lastEpisode.absoluteEpisodeNumber ? (
               <span className={styles.absoluteEpisodeNumber}>
                 ({firstEpisode.absoluteEpisodeNumber}-

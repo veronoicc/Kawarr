@@ -4,7 +4,6 @@ using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
 {
@@ -34,7 +33,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
                 return ImportSpecDecision.Accept();
             }
 
-            if (!HasOwnSeason(localEpisode.FileEpisodeInfo, localEpisode.Series))
+            if (!HasOwnSeason(localEpisode.FileEpisodeInfo))
             {
                 _logger.Debug("File in multi-season pack has no season number of its own, unable to tell which season it belongs to");
 
@@ -46,7 +45,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
                 // Packs often restart absolute numbering each season, so the folder is the only hint of which season the file belongs to
                 var folderSeason = GetFolderSeason(localEpisode.Path);
 
-                if (folderSeason.HasValue && !localEpisode.Episodes.All(e => e.SeasonNumber == folderSeason || e.SceneSeasonNumber == folderSeason))
+                if (folderSeason.HasValue && !localEpisode.Episodes.All(e => e.SeasonNumber == folderSeason))
                 {
                     _logger.Debug("File in multi-season pack is in a season {0} folder, but its absolute episode number maps to a different season", folderSeason);
 
@@ -57,21 +56,16 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
             return ImportSpecDecision.Accept();
         }
 
-        private static bool HasOwnSeason(ParsedEpisodeInfo fileEpisodeInfo, Series series)
+        private static bool HasOwnSeason(ParsedEpisodeInfo fileEpisodeInfo)
         {
             if (fileEpisodeInfo == null)
             {
                 return false;
             }
 
-            if (fileEpisodeInfo.IsDaily)
-            {
-                return true;
-            }
-
             if (IsAbsoluteOnly(fileEpisodeInfo))
             {
-                return series.SeriesType == SeriesTypes.Anime;
+                return true;
             }
 
             return fileEpisodeInfo.SeasonNumbers.Any() && !fileEpisodeInfo.IsMiniSeries;

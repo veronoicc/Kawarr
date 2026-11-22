@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Test.MetadataSource.SkyHook
         [TestCase(266189, "The Blacklist")]
         public void should_be_able_to_get_series_detail(int tvdbId, string title)
         {
-            var details = Subject.GetSeriesInfo(tvdbId, Language.English, SeasonType.Official);
+            var details = Subject.GetSeriesInfo(tvdbId, Language.English);
 
             ValidateSeries(details.Item1);
             ValidateEpisodes(details.Item2);
@@ -39,13 +39,13 @@ namespace NzbDrone.Core.Test.MetadataSource.SkyHook
         [Test]
         public void getting_details_of_invalid_series()
         {
-            Assert.Throws<SeriesNotFoundException>(() => Subject.GetSeriesInfo(int.MaxValue, Language.English, SeasonType.Official));
+            Assert.Throws<SeriesNotFoundException>(() => Subject.GetSeriesInfo(int.MaxValue, Language.English));
         }
 
         [Test]
         public void should_not_have_period_at_start_of_title_slug()
         {
-            var details = Subject.GetSeriesInfo(79099, Language.English, SeasonType.Official);
+            var details = Subject.GetSeriesInfo(79099, Language.English);
 
             details.Item1.TitleSlug.Should().NotStartWith(".");
         }
@@ -57,12 +57,10 @@ namespace NzbDrone.Core.Test.MetadataSource.SkyHook
             series.CleanTitle.Should().Be(Parser.Parser.CleanSeriesTitle(series.Title));
             series.SortTitle.Should().Be(SeriesTitleNormalizer.Normalize(series.Title, series.TvdbId));
             series.Overview.Should().NotBeNullOrWhiteSpace();
-            series.AirTime.Should().NotBeNullOrWhiteSpace();
             series.FirstAired.Should().HaveValue();
             series.FirstAired.Value.Kind.Should().Be(DateTimeKind.Utc);
             series.Images.Should().NotBeEmpty();
             series.ImdbId.Should().NotBeNullOrWhiteSpace();
-            series.Network.Should().NotBeNullOrWhiteSpace();
             series.Runtime.Should().BeGreaterThan(0);
             series.TitleSlug.Should().NotBeNullOrWhiteSpace();
 

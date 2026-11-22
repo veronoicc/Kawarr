@@ -120,7 +120,7 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             items.Should().HaveCount(1);
             items.First().Implementation.Should().Be("Telegram");
             items.First().ConfigContract.Should().Be("TelegramSettings");
-            items.First().Settings.LinkPreview.Should().Be((int)MetadataLinkPreviewType.Tvmaze);
+            items.First().Settings.LinkPreview.Should().Be(2);
         }
 
         [Test]

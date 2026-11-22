@@ -113,7 +113,6 @@ public class ReleaseController : RestController<ReleaseResource>
                 {
                     Release = remoteEpisode.Release,
                     ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.JsonClone(),
-                    SceneMapping = remoteEpisode.SceneMapping,
                     MappedSeasonNumber = remoteEpisode.MappedSeasonNumber,
                     EpisodeRequested = remoteEpisode.EpisodeRequested,
                     DownloadAllowed = remoteEpisode.DownloadAllowed,
@@ -142,7 +141,7 @@ public class ReleaseController : RestController<ReleaseResource>
                 else if (release.SearchInfo?.SeriesId.HasValue == true)
                 {
                     var series = _seriesService.GetSeries(release.SearchInfo.SeriesId.Value);
-                    var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, series, true);
+                    var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, series);
 
                     if (episodes.Empty())
                     {
@@ -159,7 +158,7 @@ public class ReleaseController : RestController<ReleaseResource>
             }
             else if (remoteEpisode.Episodes.Empty())
             {
-                var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, remoteEpisode.Series, true);
+                var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, remoteEpisode.Series);
 
                 if (episodes.Empty() && release.SearchInfo?.EpisodeId.HasValue == true)
                 {

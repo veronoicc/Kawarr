@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             UseRealHttp();
 
-            _gameOfThrones = Mocker.Resolve<SkyHookProxy>().GetSeriesInfo(121361, Language.English, SeasonType.Official); // Game of thrones
+            _gameOfThrones = Mocker.Resolve<SkyHookProxy>().GetSeriesInfo(121361, Language.English); // Game of thrones
 
             // Remove specials.
             _gameOfThrones.Item2.RemoveAll(v => v.SeasonNumber == 0);
@@ -48,7 +48,6 @@ namespace NzbDrone.Core.Test.TvTests
         private Series GetAnimeSeries()
         {
             var series = Builder<Series>.CreateNew().Build();
-            series.SeriesType = SeriesTypes.Anime;
 
             return series;
         }

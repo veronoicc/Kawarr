@@ -130,30 +130,6 @@ function Statistics() {
     ];
   }, [colors, data]);
 
-  const typeItems = useMemo<DoughnutChartItem[]>(() => {
-    if (!data) {
-      return [];
-    }
-
-    return [
-      {
-        label: translate('Standard'),
-        value: data.standardSeriesCount,
-        color: colors.bar,
-      },
-      {
-        label: translate('Daily'),
-        value: data.dailySeriesCount,
-        color: colors.warningColor,
-      },
-      {
-        label: translate('Anime'),
-        value: data.animeSeriesCount,
-        color: colors.palette[4],
-      },
-    ];
-  }, [colors, data]);
-
   const episodeItems = useMemo<DoughnutChartItem[]>(() => {
     if (!data) {
       return [];
@@ -282,11 +258,6 @@ function Statistics() {
               <DoughnutChart
                 title={translate('SeriesByStatus')}
                 items={statusItems}
-              />
-
-              <DoughnutChart
-                title={translate('SeriesType')}
-                items={typeItems}
               />
 
               <DoughnutChart

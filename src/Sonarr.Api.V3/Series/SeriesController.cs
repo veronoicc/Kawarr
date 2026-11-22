@@ -4,7 +4,6 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.DataAugmentation.Scene;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.MediaCover;
@@ -40,7 +39,6 @@ namespace Sonarr.Api.V3.Series
         private readonly ISeriesTranslationService _seriesTranslationService;
         private readonly IAddSeriesService _addSeriesService;
         private readonly ISeriesStatisticsService _seriesStatisticsService;
-        private readonly ISceneMappingService _sceneMappingService;
         private readonly IMapCoversToLocal _coverMapper;
         private readonly IRootFolderService _rootFolderService;
 
@@ -49,7 +47,6 @@ namespace Sonarr.Api.V3.Series
                             ISeriesTranslationService seriesTranslationService,
                             IAddSeriesService addSeriesService,
                             ISeriesStatisticsService seriesStatisticsService,
-                            ISceneMappingService sceneMappingService,
                             IMapCoversToLocal coverMapper,
                             IRootFolderService rootFolderService,
                             RootFolderValidator rootFolderValidator,
@@ -67,7 +64,6 @@ namespace Sonarr.Api.V3.Series
             _seriesTranslationService = seriesTranslationService;
             _addSeriesService = addSeriesService;
             _seriesStatisticsService = seriesStatisticsService;
-            _sceneMappingService = sceneMappingService;
 
             _coverMapper = coverMapper;
             _rootFolderService = rootFolderService;
@@ -132,7 +128,6 @@ namespace Sonarr.Api.V3.Series
 
             MapCoversToLocal(seriesResources.ToArray());
             LinkSeriesStatistics(seriesResources, seriesStats.ToDictionary(x => x.SeriesId));
-            PopulateAlternateTitles(seriesResources);
             PopulateTranslations(seriesResources, translations.GroupBy(x => x.SeriesId).ToDictionary(x => x.Key, g => g.ToList()));
             seriesResources.ForEach(LinkRootFolderPath);
 
@@ -193,13 +188,9 @@ namespace Sonarr.Api.V3.Series
             var series = _seriesService.GetSeries(seriesResource.Id);
             var sourcePath = series.Path;
             var destinationPath = seriesResource.Path;
-            var seasonType = series.SeasonType;
             var language = series.Language;
 
             var model = seriesResource.ToModel(series);
-
-            // Don't change the season type for an existing series
-            model.SeasonType = seasonType;
             model.Language = seriesResource.Language ?? language;
 
             _seriesService.UpdateSeries(model, sourcePath, destinationPath, moveFiles);
@@ -223,7 +214,6 @@ namespace Sonarr.Api.V3.Series
             var resource = series.ToResource(includeSeasonImages);
             MapCoversToLocal(resource);
             FetchAndLinkSeriesStatistics(resource);
-            PopulateAlternateTitles(resource);
             FetchAndPopulateTranslations(resource);
             LinkRootFolderPath(resource);
 
@@ -270,26 +260,6 @@ namespace Sonarr.Api.V3.Series
                     season.Statistics = seriesStatistics.SeasonStatistics.SingleOrDefault(s => s.SeasonNumber == season.SeasonNumber).ToResource();
                 }
             }
-        }
-
-        private void PopulateAlternateTitles(List<SeriesResource> resources)
-        {
-            foreach (var resource in resources)
-            {
-                PopulateAlternateTitles(resource);
-            }
-        }
-
-        private void PopulateAlternateTitles(SeriesResource resource)
-        {
-            var mappings = _sceneMappingService.FindByTvdbId(resource.TvdbId);
-
-            if (mappings == null)
-            {
-                return;
-            }
-
-            resource.AlternateTitles = mappings.ConvertAll(AlternateTitleResourceMapper.ToResource);
         }
 
         private void FetchAndPopulateTranslations(SeriesResource resource)

@@ -25,7 +25,6 @@ namespace NzbDrone.Core.Indexers.BroadcastheNet
         public long Size { get; set; }
         public long Time { get; set; }
         public int? TvdbID { get; set; }
-        public int? TvrageID { get; set; }
         public string ImdbID { get; set; }
         public string InfoHash { get; set; }
         public List<string> Tags { get; set; }

@@ -689,13 +689,6 @@ namespace NzbDrone.Core.Notifications.Discord
                 return series.Title.Replace("`", "\\`");
             }
 
-            if (series.SeriesType == SeriesTypes.Daily)
-            {
-                var episode = episodes.First();
-
-                return $"{series.Title} - {episode.AirDate} - {episode.Title}".Replace("`", "\\`");
-            }
-
             var seasonNumbers = episodes.Select(e => e.SeasonNumber).Distinct().Order().ToList();
 
             if (seasonNumbers.Count > 1)

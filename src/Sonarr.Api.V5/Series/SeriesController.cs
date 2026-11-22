@@ -197,7 +197,10 @@ public class SeriesController : RestControllerWithSignalR<SeriesResource, NzbDro
         var sourcePath = series.Path;
         var destinationPath = seriesResource.Path;
 
+        var language = series.Language;
+
         var model = seriesResource.ToModel(series);
+        model.Language = seriesResource.Language ?? language;
 
         _seriesService.UpdateSeries(model, sourcePath, destinationPath, moveFiles);
 

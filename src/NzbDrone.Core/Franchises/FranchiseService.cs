@@ -190,8 +190,9 @@ namespace NzbDrone.Core.Franchises
 
                     if (title != franchise.Title)
                     {
+                        // Title only: a full update here could overwrite a concurrent PUT of the user settings.
                         franchise.Title = title;
-                        _franchiseRepository.Update(franchise);
+                        _franchiseRepository.SetFields(franchise, f => f.Title);
                     }
                 }
                 catch (Exception ex)

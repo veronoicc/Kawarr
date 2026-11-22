@@ -11,6 +11,7 @@ namespace Sonarr.Api.V3.Indexers
         public bool SupportsSearch { get; set; }
         public DownloadProtocol Protocol { get; set; }
         public int Priority { get; set; }
+        public int? SeasonSearchMaximumSingleEpisodeAge => null;
         public int DownloadClientId { get; set; }
     }
 

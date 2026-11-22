@@ -13,6 +13,7 @@ namespace Sonarr.Api.V3.ImportLists
         public NewItemMonitorTypes MonitorNewItems { get; set; }
         public string RootFolderPath { get; set; }
         public int QualityProfileId { get; set; }
+        public string SeriesType => "anime";
         public Language Language { get; set; }
         public bool SeasonFolder { get; set; }
         public ImportListType ListType { get; set; }

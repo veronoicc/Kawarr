@@ -41,14 +41,10 @@ public class FranchiseController : Controller
 
     [HttpGet("{id:int}")]
     [Produces("application/json")]
-    public Results<Ok<FranchiseResource>, NotFound> Get(int id)
+    public Ok<FranchiseResource> Get(int id)
     {
-        var franchise = _franchiseService.All().FirstOrDefault(f => f.Id == id);
-
-        if (franchise == null)
-        {
-            return TypedResults.NotFound();
-        }
+        // Throws ModelNotFoundException, which the error pipeline maps to 404.
+        var franchise = _franchiseService.Get(id);
 
         var entries = _seriesService.FindByFranchiseId(id)
             .OrderBy(s => s.FirstAired ?? DateTime.MaxValue)
@@ -65,14 +61,9 @@ public class FranchiseController : Controller
     [HttpPut("{id:int}")]
     [Consumes("application/json")]
     [Produces("application/json")]
-    public Results<Ok<FranchiseResource>, NotFound> Update(int id, [FromBody] FranchiseResource resource)
+    public Ok<FranchiseResource> Update(int id, [FromBody] FranchiseResource resource)
     {
-        var franchise = _franchiseService.All().FirstOrDefault(f => f.Id == id);
-
-        if (franchise == null)
-        {
-            return TypedResults.NotFound();
-        }
+        var franchise = _franchiseService.Get(id);
 
         if (!_qualityProfileService.Exists(resource.QualityProfileId))
         {

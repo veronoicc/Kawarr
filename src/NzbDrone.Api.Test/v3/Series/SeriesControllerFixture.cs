@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FluentAssertions;
+using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Test.Common;
@@ -61,6 +62,33 @@ namespace NzbDrone.Api.Test.v3.Series
 
             ex.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
             ex.Content.Should().Be("No AniDB entry maps to TVDB id 133391");
+        }
+
+        [Test]
+        public void should_resolve_anidb_id_from_tvdb_id_when_adding_without_anidb_id()
+        {
+            GivenMappings(Mapping(9134, "2"), Mapping(7525, "1"));
+
+            var added = new NzbDrone.Core.Tv.Series { Id = 5, AniDbId = 7525, Images = new List<NzbDrone.Core.MediaCover.MediaCover>(), Seasons = new List<NzbDrone.Core.Tv.Season>() };
+
+            NzbDrone.Core.Tv.Series passed = null;
+
+            Mocker.GetMock<NzbDrone.Core.Tv.IAddSeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<NzbDrone.Core.Tv.Series>()))
+                  .Callback<NzbDrone.Core.Tv.Series>(s => passed = s)
+                  .Returns(added);
+
+            Mocker.GetMock<NzbDrone.Core.Tv.ISeriesService>().Setup(s => s.GetSeries(5)).Returns(added);
+            Mocker.GetMock<NzbDrone.Core.SeriesStats.ISeriesStatisticsService>()
+                  .Setup(s => s.SeriesStatistics(It.IsAny<int>(), It.IsAny<int>()))
+                  .Returns(new NzbDrone.Core.SeriesStats.SeriesStatistics());
+            Mocker.GetMock<NzbDrone.Core.Tv.ISeriesTranslationService>()
+                  .Setup(s => s.GetTranslations(It.IsAny<int>()))
+                  .Returns(new List<NzbDrone.Core.Tv.SeriesTranslation>());
+
+            Subject.AddSeries(new SeriesResource { TvdbId = 133391, AniDbId = 0 });
+
+            passed.AniDbId.Should().Be(7525);
         }
     }
 }

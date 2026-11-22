@@ -9587,6 +9587,11 @@
             "type": "integer",
             "format": "int32"
           },
+          "seriesType": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
           "language": {
             "$ref": "#/components/schemas/Language"
           },
@@ -9673,6 +9678,12 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "seasonSearchMaximumSingleEpisodeAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -9796,6 +9807,12 @@
           "priority": {
             "type": "integer",
             "format": "int32"
+          },
+          "seasonSearchMaximumSingleEpisodeAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "readOnly": true
           },
           "downloadClientId": {
             "type": "integer",
@@ -12061,6 +12078,10 @@
           },
           "language": {
             "$ref": "#/components/schemas/Language"
+          },
+          "seriesType": {
+            "type": "string",
+            "nullable": true
           },
           "seasonFolder": {
             "type": "boolean",

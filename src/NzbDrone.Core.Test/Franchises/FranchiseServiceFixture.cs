@@ -307,7 +307,7 @@ namespace NzbDrone.Core.Test.Franchises
             Subject.HandleAsync(new ConfigSavedEvent());
 
             _franchises.Single().Title.Should().Be("俺の妹がこんなに可愛いわけがない");
-            Mocker.GetMock<IFranchiseRepository>().Verify(r => r.Update(It.IsAny<Franchise>()), Times.Once());
+            Mocker.GetMock<IFranchiseRepository>().Verify(r => r.SetFields(It.IsAny<Franchise>(), It.IsAny<System.Linq.Expressions.Expression<Func<Franchise, object>>>()), Times.Once());
         }
 
         [Test]
@@ -320,7 +320,7 @@ namespace NzbDrone.Core.Test.Franchises
 
             Subject.HandleAsync(new ConfigSavedEvent());
 
-            Mocker.GetMock<IFranchiseRepository>().Verify(r => r.Update(It.IsAny<Franchise>()), Times.Never());
+            Mocker.GetMock<IFranchiseRepository>().Verify(r => r.SetFields(It.IsAny<Franchise>(), It.IsAny<System.Linq.Expressions.Expression<Func<Franchise, object>>>()), Times.Never());
         }
 
         [Test]

@@ -9,6 +9,7 @@ namespace Sonarr.Api.V3.Indexers
         public bool? EnableAutomaticSearch { get; set; }
         public bool? EnableInteractiveSearch { get; set; }
         public int? Priority { get; set; }
+        public int? SeasonSearchMaximumSingleEpisodeAge => null;
     }
 
     public class IndexerBulkResourceMapper : ProviderBulkResourceMapper<IndexerBulkResource, IndexerDefinition>

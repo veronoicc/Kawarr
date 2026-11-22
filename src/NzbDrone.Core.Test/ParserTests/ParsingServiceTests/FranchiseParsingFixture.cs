@@ -81,7 +81,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             _library[1].CleanTitle = "title";
 
-            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
+            var criteria = new IndexerSearch.Definitions.AnimeEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
             var info = Absolute("Title", 5);
             var grabbed = Subject.Map(info, 0, null, criteria);
 
@@ -135,7 +135,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             _library[1].CleanTitle = "other";
 
-            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
+            var criteria = new IndexerSearch.Definitions.AnimeEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
             var info = Absolute("Title", 13);
             var grabbed = Subject.Map(info, 0, null, criteria);
 
@@ -159,7 +159,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             _library[1].CleanTitle = "title";
 
-            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
+            var criteria = new IndexerSearch.Definitions.AnimeEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
 
             var remote = Subject.Map(Absolute("Title", 5), 0, null, criteria);
 

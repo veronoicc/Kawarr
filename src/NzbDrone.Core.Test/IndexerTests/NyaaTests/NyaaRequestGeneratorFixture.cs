@@ -65,10 +65,11 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
         [Test]
         public void should_build_episode_query()
         {
-            var results = Subject.GetSearchRequests(_animeSearchCriteria);
+            var pages = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().Select(t => t.First().Url.FullUri).ToList();
 
-            results.GetAllTiers().Should().HaveCount(2);
-            results.GetTier(0).First().First().Url.FullUri.Should().Contain("term=Naruto+Shippuuden+9");
+            pages.Should().HaveCount(2);
+            pages[0].Should().EndWith("term=Naruto+Shippuuden+9");
+            pages[1].Should().EndWith("term=Naruto+Shippuuden+09");
         }
 
         [Test]
@@ -101,9 +102,13 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
         {
             _animeSeasonSearchCriteria.SceneTitles = new List<string> { "Naruto", "Naruto Shippuuden" };
 
-            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
+            var pages = Subject.GetSearchRequests(_animeSeasonSearchCriteria).GetAllTiers().Select(t => t.First().Url.FullUri).ToList();
 
-            results.GetAllTiers().Should().HaveCount(4);
+            pages.Should().HaveCount(4);
+            pages.Should().Contain(p => p.EndsWith("term=Naruto"));
+            pages.Should().Contain(p => p.EndsWith("term=Naruto+batch"));
+            pages.Should().Contain(p => p.EndsWith("term=Naruto+Shippuuden"));
+            pages.Should().Contain(p => p.EndsWith("term=Naruto+Shippuuden+batch"));
         }
 
         [Test]

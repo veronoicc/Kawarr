@@ -1,4 +1,3 @@
-using System.Linq;
 using NLog;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Parser.Model;
@@ -26,43 +25,9 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Accept();
             }
 
-            if (searchCriteria is SingleEpisodeSearchCriteria singleEpisodeSpec)
-            {
-                return IsSatisfiedBy(remoteEpisode, singleEpisodeSpec);
-            }
-
             if (searchCriteria is AnimeEpisodeSearchCriteria animeEpisodeSpec)
             {
                 return IsSatisfiedBy(remoteEpisode, animeEpisodeSpec);
-            }
-
-            return DownloadSpecDecision.Accept();
-        }
-
-        private DownloadSpecDecision IsSatisfiedBy(RemoteEpisode remoteEpisode, SingleEpisodeSearchCriteria singleEpisodeSpec)
-        {
-            var seasonNumbers = remoteEpisode.ParsedEpisodeInfo.SeasonNumbers;
-
-            var seasonMatches = seasonNumbers.Count > 0
-                ? seasonNumbers.Contains(singleEpisodeSpec.SeasonNumber)
-                : singleEpisodeSpec.SeasonNumber == remoteEpisode.MappedSeasonNumber;
-
-            if (!seasonMatches)
-            {
-                _logger.Debug("Season number does not match searched season number, skipping.");
-                return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongSeason, "Wrong season");
-            }
-
-            if (!remoteEpisode.ParsedEpisodeInfo.EpisodeNumbers.Any())
-            {
-                _logger.Debug("Full season result during single episode search, skipping.");
-                return DownloadSpecDecision.Reject(DownloadRejectionReason.FullSeason, "Full season pack");
-            }
-
-            if (!remoteEpisode.ParsedEpisodeInfo.EpisodeNumbers.Contains(singleEpisodeSpec.EpisodeNumber))
-            {
-                _logger.Debug("Episode number does not match searched episode number, skipping.");
-                return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongEpisode, "Wrong episode");
             }
 
             return DownloadSpecDecision.Accept();

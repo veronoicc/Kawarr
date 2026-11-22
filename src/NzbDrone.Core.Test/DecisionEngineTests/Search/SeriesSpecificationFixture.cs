@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
         private Series _series1;
         private Series _series2;
         private RemoteEpisode _remoteEpisode = new();
-        private SearchCriteriaBase _searchCriteria = new SingleEpisodeSearchCriteria();
+        private SearchCriteriaBase _searchCriteria = new AnimeEpisodeSearchCriteria();
         private ReleaseDecisionInformation _information;
 
         [SetUp]

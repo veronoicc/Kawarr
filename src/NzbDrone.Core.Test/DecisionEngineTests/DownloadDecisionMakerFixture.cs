@@ -238,7 +238,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             GivenSpecifications(_pass1, _pass2, _pass3);
             _reports[0].Title = "1937 - Snow White and the Seven Dwarves";
 
-            Subject.GetSearchDecision(_reports, new SingleEpisodeSearchCriteria()).ToList();
+            Subject.GetSearchDecision(_reports, new AnimeEpisodeSearchCriteria()).ToList();
 
             Mocker.GetMock<IParsingService>().Verify(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()), Times.Never());
 

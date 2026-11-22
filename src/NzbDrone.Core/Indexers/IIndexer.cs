@@ -15,10 +15,8 @@ namespace NzbDrone.Core.Indexers
         IEnumerable<FailDownloads> DefaultFailDownloads { get; }
 
         Task<IList<ReleaseInfo>> FetchRecent();
-        Task<IList<ReleaseInfo>> Fetch(SingleEpisodeSearchCriteria searchCriteria);
         Task<IList<ReleaseInfo>> Fetch(AnimeEpisodeSearchCriteria searchCriteria);
         Task<IList<ReleaseInfo>> Fetch(AnimeSeasonSearchCriteria searchCriteria);
-        Task<IList<ReleaseInfo>> Fetch(SpecialEpisodeSearchCriteria searchCriteria);
         HttpRequest GetDownloadRequest(string link);
     }
 }

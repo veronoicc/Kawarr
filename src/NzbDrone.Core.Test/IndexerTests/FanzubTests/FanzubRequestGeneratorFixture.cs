@@ -62,16 +62,45 @@ namespace NzbDrone.Core.Test.IndexerTests.FanzubTests
         }
 
         [Test]
-        public void should_search_by_standard_season_number()
+        public void should_search_batch_by_title()
         {
-            Subject.Settings.AnimeStandardFormatSearch = true;
             var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
 
             results.GetAllTiers().Should().HaveCount(1);
 
             var page = results.GetAllTiers().First().First();
 
-            page.Url.FullUri.Should().Contain("q=\"Naruto+Shippuuden%20S03\"|\"Naruto+Shippuuden%20-%20S03\"");
+            page.Url.FullUri.Should().Contain("q=\"Naruto+Shippuuden\"|\"Naruto+Shippuuden%20batch\"");
+        }
+
+        [Test]
+        public void should_not_search_batch_for_season_zero()
+        {
+            _animeSeasonSearchCriteria.SeasonNumber = 0;
+
+            Subject.GetSearchRequests(_animeSeasonSearchCriteria).GetAllTiers().Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_search_special_by_fractional_number()
+        {
+            _animeSearchCriteria.AbsoluteEpisodeNumber = 0;
+            _animeSearchCriteria.FractionalNumber = 12.5m;
+
+            var page = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().Single().First();
+
+            page.Url.FullUri.Should().Contain("q=\"Naruto+Shippuuden%2012.5\"|\"Naruto+Shippuuden%20-%2012.5\"");
+        }
+
+        [Test]
+        public void should_not_search_special_without_any_number()
+        {
+            _animeSearchCriteria.AbsoluteEpisodeNumber = 0;
+            _animeSearchCriteria.SeasonNumber = 0;
+            _animeSearchCriteria.EpisodeNumber = 1;
+            Subject.Settings.AnimeStandardFormatSearch = true;
+
+            Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().Should().BeEmpty();
         }
     }
 }

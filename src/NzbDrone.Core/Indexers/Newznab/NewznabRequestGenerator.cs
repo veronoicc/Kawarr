@@ -41,39 +41,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
         }
 
-        // Used for standard/daily
-        private bool SupportsTvQuerySearch
-        {
-            get
-            {
-                var capabilities = _capabilitiesProvider.GetCapabilities(Settings);
-
-                return capabilities.SupportedTvSearchParameters != null &&
-                       capabilities.SupportedTvSearchParameters.Contains("q");
-            }
-        }
-
-        // Used for standard/daily
-        private bool SupportsTvTitleSearch
-        {
-            get
-            {
-                var capabilities = _capabilitiesProvider.GetCapabilities(Settings);
-
-                return capabilities.SupportedTvSearchParameters != null &&
-                       capabilities.SupportedTvSearchParameters.Contains("title");
-            }
-        }
-
-        // Combines 'SupportsTvQuerySearch' and 'SupportsTvTitleSearch'
-        private bool SupportsTvTextSearches
-        {
-            get
-            {
-                return SupportsTvQuerySearch || SupportsTvTitleSearch;
-            }
-        }
-
         private bool SupportsTvdbSearch
         {
             get
@@ -104,15 +71,6 @@ namespace NzbDrone.Core.Indexers.Newznab
 
                 return capabilities.SupportedTvSearchParameters != null &&
                        capabilities.SupportedTvSearchParameters.Contains("tmdbid");
-            }
-        }
-
-        // Combines all ID based searches
-        private bool SupportsTvIdSearches
-        {
-            get
-            {
-                return SupportsTvdbSearch || SupportsImdbSearch || SupportsTmdbSearch;
             }
         }
 
@@ -152,16 +110,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
         }
 
-        private string TvTextSearchEngine
-        {
-            get
-            {
-                var capabilities = _capabilitiesProvider.GetCapabilities(Settings);
-
-                return capabilities.TvTextSearchEngine;
-            }
-        }
-
         public virtual IndexerPageableRequestChain GetRecentRequests()
         {
             var pageableRequests = new IndexerPageableRequestChain();
@@ -176,41 +124,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             {
                 pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", ""));
             }
-
-            return pageableRequests;
-        }
-
-        public virtual IndexerPageableRequestChain GetSearchRequests(SingleEpisodeSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-
-            if (!SupportsEpisodeSearch)
-            {
-                _logger.Debug("Indexer capabilities lacking season & ep query parameters, no Standard series search possible: {0}", Definition.Name);
-
-                return pageableRequests;
-            }
-
-            if (!SupportsTvTextSearches && !SupportsTvIdSearches)
-            {
-                _logger.Debug("Indexer capabilities lacking q, title, tvdbid, imdbid, tmdbid parameters, no Standard series search possible: {0}", Definition.Name);
-
-                return pageableRequests;
-            }
-
-            var categories = GetSearchCategories();
-
-            AddTvIdPageableRequests(pageableRequests,
-                categories,
-                searchCriteria,
-                $"&season={NewznabifySeasonNumber(searchCriteria.SeasonNumber)}&ep={searchCriteria.EpisodeNumber}");
-
-            pageableRequests.AddTier();
-
-            AddTitlePageableRequests(pageableRequests,
-                categories,
-                searchCriteria,
-                $"&season={NewznabifySeasonNumber(searchCriteria.SeasonNumber)}&ep={searchCriteria.EpisodeNumber}");
 
             return pageableRequests;
         }
@@ -310,29 +223,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             return pageableRequests;
         }
 
-        public virtual IndexerPageableRequestChain GetSearchRequests(SpecialEpisodeSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-
-            if (SupportsSearch)
-            {
-                var categories = GetSearchCategories();
-
-                foreach (var queryTitle in searchCriteria.EpisodeQueryTitles)
-                {
-                    var query = queryTitle.Replace('+', ' ');
-                    query = System.Web.HttpUtility.UrlEncode(query);
-
-                    pageableRequests.Add(GetPagedRequests(MaxPages,
-                        categories,
-                        "search",
-                        $"&q={query}"));
-                }
-            }
-
-            return pageableRequests;
-        }
-
         private void AddTvIdPageableRequests(IndexerPageableRequestChain chain, IEnumerable<int> categories, SearchCriteriaBase searchCriteria, string parameters)
         {
             var includeTvdbSearch = SupportsTvdbSearch && searchCriteria.Series.TvdbId > 0;
@@ -386,31 +276,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
         }
 
-        private void AddTitlePageableRequests(IndexerPageableRequestChain chain, IEnumerable<int> categories, SearchCriteriaBase searchCriteria, string parameters)
-        {
-            if (SupportsTvTitleSearch)
-            {
-                foreach (var searchTerm in searchCriteria.SceneTitles)
-                {
-                    chain.Add(GetPagedRequests(MaxPages,
-                        Settings.Categories,
-                        "tvsearch",
-                        $"&title={Uri.EscapeDataString(searchTerm)}{parameters}"));
-                }
-            }
-            else if (SupportsTvQuerySearch)
-            {
-                var queryTitles = TvTextSearchEngine == "raw" ? searchCriteria.AllSceneTitles : searchCriteria.CleanSceneTitles;
-                foreach (var queryTitle in queryTitles)
-                {
-                    chain.Add(GetPagedRequests(MaxPages,
-                        Settings.Categories,
-                        "tvsearch",
-                        $"&q={NewsnabifyTitle(queryTitle)}{parameters}"));
-                }
-            }
-        }
-
         private IEnumerable<IndexerRequest> GetPagedRequests(int maxPages, IEnumerable<int> categories, string searchType, string parameters)
         {
             if (categories.Empty())
@@ -451,11 +316,6 @@ namespace NzbDrone.Core.Indexers.Newznab
         private static string NewznabifySeasonNumber(int seasonNumber)
         {
             return seasonNumber == 0 ? "00" : seasonNumber.ToString();
-        }
-
-        private IList<int> GetSearchCategories()
-        {
-            return Settings.AnimeCategories.ToList();
         }
     }
 }

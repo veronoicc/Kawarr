@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         private Series _series;
         private List<Episode> _episodes;
         private ParsedEpisodeInfo _parsedEpisodeInfo;
-        private SingleEpisodeSearchCriteria _singleEpisodeSearchCriteria;
+        private AnimeEpisodeSearchCriteria _singleEpisodeSearchCriteria;
 
         [SetUp]
         public void Setup()
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 Languages = [Language.English]
             };
 
-            _singleEpisodeSearchCriteria = new SingleEpisodeSearchCriteria
+            _singleEpisodeSearchCriteria = new AnimeEpisodeSearchCriteria
             {
                 Series = _series,
                 EpisodeNumber = _episodes.First().EpisodeNumber,

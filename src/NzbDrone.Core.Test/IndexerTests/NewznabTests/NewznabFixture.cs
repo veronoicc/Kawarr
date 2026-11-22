@@ -70,6 +70,15 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         }
 
         [Test]
+        public void animetosho_preset_should_use_only_anime_categories()
+        {
+            var settings = (NewznabSettings)Subject.DefaultDefinitions.Single(d => d.Name == "AnimeTosho").Settings;
+
+            settings.Categories.Should().BeEmpty();
+            settings.AnimeCategories.Should().Equal(5070);
+        }
+
+        [Test]
         public async Task should_parse_recent_feed_from_newznab_animetosho()
         {
             var recentFeed = ReadAllText(@"Files/Indexers/Torznab/torznab_animetosho.xml");

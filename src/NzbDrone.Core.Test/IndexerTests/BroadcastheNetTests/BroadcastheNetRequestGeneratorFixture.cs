@@ -28,9 +28,9 @@ namespace NzbDrone.Core.Test.IndexerTests.BroadcastheNetTests
             _series = new Series { TvdbId = 433335 };
         }
 
-        private SingleEpisodeSearchCriteria SingleEpisode(int seasonNumber, params int[] episodeNumbers)
+        private AnimeEpisodeSearchCriteria AnimeEpisode(int seasonNumber, params int[] episodeNumbers)
         {
-            return new SingleEpisodeSearchCriteria
+            return new AnimeEpisodeSearchCriteria
             {
                 Series = _series,
                 SceneTitles = new List<string> { "Series Title" },
@@ -50,59 +50,29 @@ namespace NzbDrone.Core.Test.IndexerTests.BroadcastheNetTests
         }
 
         [Test]
-        public void should_search_for_three_digit_episode_number_in_the_same_request()
-        {
-            var results = Subject.GetSearchRequests(SingleEpisode(1, 99));
-
-            results.Tiers.Should().Be(1);
-            QueriedNames(results, 0).Should().HaveCount(1);
-            QueriedNames(results, 0).First().Should().Contain(@"""Name"":""S01%E%99%""");
-        }
-
-        [TestCase(1, "S01%E%01%")]
-        [TestCase(9, "S01%E%09%")]
-        [TestCase(97, "S01%E%97%")]
-        [TestCase(99, "S01%E%99%")]
-        public void should_wildcard_episode_numbers_below_one_hundred(int episodeNumber, string expected)
-        {
-            var results = Subject.GetSearchRequests(SingleEpisode(1, episodeNumber));
-
-            results.Tiers.Should().Be(1);
-            QueriedNames(results, 0).Should().HaveCount(1);
-            QueriedNames(results, 0).First().Should().Contain($@"""Name"":""{expected}""");
-        }
-
-        [TestCase(100, "S01%E100%")]
-        [TestCase(101, "S01%E101%")]
-        [TestCase(999, "S01%E999%")]
-        public void should_not_wildcard_episode_numbers_over_ninety_nine(int episodeNumber, string expected)
-        {
-            var results = Subject.GetSearchRequests(SingleEpisode(1, episodeNumber));
-
-            results.Tiers.Should().Be(1);
-            QueriedNames(results, 0).Should().HaveCount(1);
-            QueriedNames(results, 0).First().Should().Contain($@"""Name"":""{expected}""");
-        }
-
-        [Test]
-        public void should_only_wildcard_the_episodes_below_one_hundred_of_a_multi_episode_search()
-        {
-            var results = Subject.GetSearchRequests(SingleEpisode(1, 99, 100));
-
-            results.Tiers.Should().Be(1);
-            QueriedNames(results, 0).Should().HaveCount(2);
-            QueriedNames(results, 0)[0].Should().Contain(@"""Name"":""S01%E%99%""");
-            QueriedNames(results, 0)[1].Should().Contain(@"""Name"":""S01%E100%""");
-        }
-
-        [Test]
-        public void should_not_search_without_a_tvdb_or_tvrage_id()
+        public void should_not_search_without_a_tvdb_id()
         {
             _series.TvdbId = 0;
 
-            var results = Subject.GetSearchRequests(SingleEpisode(1, 99));
+            Subject.GetSearchRequests(AnimeEpisode(1, 99)).GetAllTiers().Should().BeEmpty();
+        }
 
-            results.GetAllTiers().Should().BeEmpty();
+        [Test]
+        public void should_not_add_season_zero_wildcard_for_specials()
+        {
+            var names = QueriedNames(Subject.GetSearchRequests(AnimeEpisode(0, 1)), 0);
+
+            names.Should().ContainSingle().Which.Should().Contain(@"""Name"":""S00E%01""");
+            names.Should().NotContain(n => n.Contains("Season 0%"));
+        }
+
+        [Test]
+        public void should_add_season_wildcard_for_regular_episodes()
+        {
+            var names = QueriedNames(Subject.GetSearchRequests(AnimeEpisode(1, 5)), 0);
+
+            names.Should().HaveCount(2);
+            names[1].Should().Contain(@"""Name"":""Season 1%""");
         }
 
         [TestCase(99, "S01E%99")]

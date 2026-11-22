@@ -26,9 +26,9 @@ namespace NzbDrone.Core.Test.IndexerTests.HDBitsTests
             _series = new Series { TvdbId = 433335 };
         }
 
-        private SingleEpisodeSearchCriteria SingleEpisode(int seasonNumber, params int[] episodeNumbers)
+        private AnimeEpisodeSearchCriteria AnimeEpisode(int seasonNumber, params int[] episodeNumbers)
         {
-            return new SingleEpisodeSearchCriteria
+            return new AnimeEpisodeSearchCriteria
             {
                 Series = _series,
                 SceneTitles = ["Series Title"],
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.IndexerTests.HDBitsTests
         {
             _series.TvdbId = 0;
 
-            var results = Subject.GetSearchRequests(SingleEpisode(1, 1));
+            var results = Subject.GetSearchRequests(AnimeEpisode(1, 1));
 
             results.GetAllTiers().Should().BeEmpty();
         }

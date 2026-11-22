@@ -39,29 +39,6 @@ namespace NzbDrone.Core.Indexers.BroadcastheNet
             return pageableRequests;
         }
 
-        public virtual IndexerPageableRequestChain GetSearchRequests(SingleEpisodeSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-            var parameters = new BroadcastheNetTorrentQuery();
-
-            if (AddSeriesSearchParameters(parameters, searchCriteria))
-            {
-                foreach (var episode in searchCriteria.Episodes)
-                {
-                    parameters = parameters.Clone();
-
-                    parameters.Category = "Episode";
-                    parameters.Name = episode.EpisodeNumber is > 0 and < 100
-                        ? $"S{episode.SeasonNumber:00}%E%{episode.EpisodeNumber:00}%"
-                        : $"S{episode.SeasonNumber:00}%E{episode.EpisodeNumber:00}%";
-
-                    pageableRequests.Add(GetPagedRequests(MaxPages, parameters));
-                }
-            }
-
-            return pageableRequests;
-        }
-
         public virtual IndexerPageableRequestChain GetSearchRequests(AnimeEpisodeSearchCriteria searchCriteria)
         {
             var pageableRequests = new IndexerPageableRequestChain();
@@ -81,7 +58,7 @@ namespace NzbDrone.Core.Indexers.BroadcastheNet
                     pageableRequests.Add(GetPagedRequests(MaxPages, parameters));
                 }
 
-                foreach (var seasonNumber in searchCriteria.Episodes.Select(v => v.SeasonNumber).Distinct())
+                foreach (var seasonNumber in searchCriteria.Episodes.Select(v => v.SeasonNumber).Where(s => s > 0).Distinct())
                 {
                     parameters = parameters.Clone();
 
@@ -115,31 +92,6 @@ namespace NzbDrone.Core.Indexers.BroadcastheNet
 
                     parameters.Category = "Episode";
                     parameters.Name = $"S{seasonNumber:00}E%";
-
-                    pageableRequests.Add(GetPagedRequests(MaxPages, parameters));
-                }
-            }
-
-            return pageableRequests;
-        }
-
-        public virtual IndexerPageableRequestChain GetSearchRequests(SpecialEpisodeSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-            var parameters = new BroadcastheNetTorrentQuery();
-
-            if (AddSeriesSearchParameters(parameters, searchCriteria))
-            {
-                var episodeQueryTitle = searchCriteria.Episodes.Where(e => !string.IsNullOrWhiteSpace(e.Title))
-                    .Select(e => SearchCriteriaBase.GetCleanSceneTitle(e.Title))
-                    .ToArray();
-
-                foreach (var queryTitle in episodeQueryTitle)
-                {
-                    parameters = parameters.Clone();
-
-                    parameters.Category = "Episode";
-                    parameters.Name = $"%{queryTitle}%";
 
                     pageableRequests.Add(GetPagedRequests(MaxPages, parameters));
                 }

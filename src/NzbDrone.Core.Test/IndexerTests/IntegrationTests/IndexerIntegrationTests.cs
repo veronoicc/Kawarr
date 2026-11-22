@@ -14,20 +14,12 @@ namespace NzbDrone.Core.Test.IndexerTests.IntegrationTests
     [IntegrationTest]
     public class IndexerIntegrationTests : CoreTest
     {
-        private SingleEpisodeSearchCriteria _singleSearchCriteria;
         private AnimeEpisodeSearchCriteria _animeSearchCriteria;
 
         [SetUp]
         public void SetUp()
         {
             UseRealHttp();
-
-            _singleSearchCriteria = new SingleEpisodeSearchCriteria()
-                {
-                    SceneTitles = new List<string> { "Person of Interest" },
-                    SeasonNumber = 1,
-                    EpisodeNumber = 1
-                };
 
             _animeSearchCriteria = new AnimeEpisodeSearchCriteria()
             {

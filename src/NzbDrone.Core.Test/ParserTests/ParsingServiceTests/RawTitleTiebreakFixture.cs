@@ -87,7 +87,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [TestCase(7525, S1Title, 7525)]
         public void should_not_let_entry_search_claim_a_release_naming_the_sibling(int searchedId, string releaseTitle, int expectedId)
         {
-            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library.Single(s => s.Id == searchedId), Episodes = new List<Episode>() };
+            var criteria = new IndexerSearch.Definitions.AnimeEpisodeSearchCriteria { Series = _library.Single(s => s.Id == searchedId), Episodes = new List<Episode>() };
             var info = Subject.ParseTitle("[SubsPlease] " + releaseTitle + " - 02 (1080p) [ABCD1234].mkv");
 
             Subject.Map(info, 0, null, criteria).Series.Id.Should().Be(expectedId);

@@ -11,6 +11,7 @@ namespace NzbDrone.Core.Tv
         public Episode()
         {
             Images = new List<MediaCover.MediaCover>();
+            EpisodeType = AniDbEpisodeType.Regular;
         }
 
         public const string AIR_DATE_FORMAT = "yyyy-MM-dd";

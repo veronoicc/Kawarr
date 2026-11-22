@@ -42,7 +42,8 @@ public class kawarr_domainFixture : MigrationTest<kawarr_domain>
 
         InsertSeries(db, aniDbId: 7525, tvdbId: 100);
 
-        Assert.Catch(() => InsertSeries(db, aniDbId: 7525, tvdbId: 101));
+        var ex = Assert.Catch(() => InsertSeries(db, aniDbId: 7525, tvdbId: 101));
+        ex.Message.Should().Contain("AniDbId");
     }
 
     [Test]
@@ -52,7 +53,8 @@ public class kawarr_domainFixture : MigrationTest<kawarr_domain>
 
         InsertEpisode(db, 126577);
 
-        Assert.Catch(() => InsertEpisode(db, 126577));
+        var ex = Assert.Catch(() => InsertEpisode(db, 126577));
+        ex.Message.Should().Contain("AniDbEpisodeId");
     }
 
     private static void InsertSeries(IDbConnection db, int aniDbId, int tvdbId)

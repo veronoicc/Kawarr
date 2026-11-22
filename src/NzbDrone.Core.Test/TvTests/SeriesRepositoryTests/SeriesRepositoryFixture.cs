@@ -45,6 +45,9 @@ namespace NzbDrone.Core.Test.TvTests.SeriesRepositoryTests
                 .With(x => x.CleanTitle = "crownextralong")
                 .BuildList();
 
+            series[0].AniDbId = 1;
+            series[1].AniDbId = 2;
+
             Subject.InsertMany(series);
         }
 
@@ -92,6 +95,9 @@ namespace NzbDrone.Core.Test.TvTests.SeriesRepositoryTests
                 .With(a => a.CleanTitle = "breakingbad")
                 .With(a => a.Year = 2008)
                 .BuildList();
+
+            series[0].AniDbId = 1;
+            series[1].AniDbId = 2;
 
             Subject.InsertMany(series);
 

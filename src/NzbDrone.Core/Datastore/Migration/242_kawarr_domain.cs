@@ -13,9 +13,8 @@ namespace NzbDrone.Core.Datastore.Migration
             IfDatabase(ProcessorIdConstants.PostgreSQL).Execute.Sql(
                 "DO $$ DECLARE r record; BEGIN " +
                 "FOR r IN SELECT con.conname FROM pg_constraint con " +
-                "JOIN pg_class rel ON rel.oid = con.conrelid " +
-                "JOIN pg_attribute a ON a.attrelid = rel.oid AND a.attnum = ANY(con.conkey) " +
-                "WHERE rel.relname = 'Series' AND con.contype = 'u' AND a.attname = 'TvdbId' " +
+                "JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = ANY(con.conkey) " +
+                "WHERE con.conrelid = '\"Series\"'::regclass AND con.contype = 'u' AND a.attname = 'TvdbId' " +
                 "LOOP EXECUTE format('ALTER TABLE \"Series\" DROP CONSTRAINT %I', r.conname); END LOOP; END $$;");
 
             // Tables are empty on a fresh Kawarr install: no data conversion.
@@ -87,11 +86,10 @@ namespace NzbDrone.Core.Datastore.Migration
 
             // several entries (cours, OVAs, movies) share one TVDB id
             Create.Index().OnTable("Series").OnColumn("TvdbId");
-            Execute.Sql("CREATE UNIQUE INDEX \"IX_Series_AniDbId\" ON \"Series\" (\"AniDbId\") WHERE \"AniDbId\" > 0");
+            Create.Index().OnTable("Series").OnColumn("AniDbId").Ascending().WithOptions().Unique();
             Create.Index().OnTable("Series").OnColumn("FranchiseId");
 
-            // 0 = "no AniDB id yet" (rows not created through the AniDB provider), so uniqueness only applies to real ids
-            Execute.Sql("CREATE UNIQUE INDEX \"IX_Episodes_AniDbEpisodeId\" ON \"Episodes\" (\"AniDbEpisodeId\") WHERE \"AniDbEpisodeId\" > 0");
+            Create.Index().OnTable("Episodes").OnColumn("AniDbEpisodeId").Ascending().WithOptions().Unique();
 
             Create.TableForModel("Franchises")
                   .WithColumn("Title").AsString().NotNullable()

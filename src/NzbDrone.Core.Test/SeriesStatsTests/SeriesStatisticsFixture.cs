@@ -179,6 +179,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
 
             episode2.Id = 0;
             episode2.EpisodeNumber += 1;
+            episode2.AniDbEpisodeId += 1;
 
             Db.Insert(episode2);
 

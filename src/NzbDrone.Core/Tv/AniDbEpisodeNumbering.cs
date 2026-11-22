@@ -13,6 +13,9 @@ namespace NzbDrone.Core.Tv
         public const int Parody = 300;
         public const int Other = 400;
 
+        // ponytail: AniDB addressing allows 100 episodes per type; P101 and O1 both map to (0, 401).
+        // Identity is AniDbEpisodeId; widen the offsets only if Anime-Lists compatibility is dropped.
+
         // AniDB epno + epno@type (1 regular, 2 S, 3 C, 4 T, 5 P, 6 O) -> (season, episode) in AniDB addressing
         public static (int Season, int Episode) FromEpNo(string epno, int type)
         {

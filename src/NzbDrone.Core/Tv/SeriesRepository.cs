@@ -74,7 +74,7 @@ namespace NzbDrone.Core.Tv
 
         public List<Series> FindByTvRageId(int tvRageId)
         {
-            return Query(s => s.TvRageId == tvRageId).ToList();
+            return new List<Series>(); // TvRageId column dropped in 242; P1.3 removes this chain
         }
 
         public List<Series> FindByImdbId(string imdbId)

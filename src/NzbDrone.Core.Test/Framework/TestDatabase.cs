@@ -42,12 +42,17 @@ namespace NzbDrone.Core.Test.Framework
         public void InsertMany<T>(IEnumerable<T> items)
             where T : ModelBase, new()
         {
-            new BasicRepository<T>(_dbConnection, _eventAggregator).InsertMany(items.ToList());
+            var list = items.ToList();
+            list.ForEach(UniqueAniDbIdSetup.AssignIfUnset);
+
+            new BasicRepository<T>(_dbConnection, _eventAggregator).InsertMany(list);
         }
 
         public T Insert<T>(T item)
             where T : ModelBase, new()
         {
+            UniqueAniDbIdSetup.AssignIfUnset(item);
+
             return new BasicRepository<T>(_dbConnection, _eventAggregator).Insert(item);
         }
 

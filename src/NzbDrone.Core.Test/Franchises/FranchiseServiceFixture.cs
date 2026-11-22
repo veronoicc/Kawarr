@@ -359,6 +359,36 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_fall_back_to_stale_data_when_refetch_of_unfinished_sibling_fails()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel")), DateTime.UtcNow.AddDays(-2)));
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(2)).Throws(new System.Net.WebException("timeout"));
+            GivenLibrarySeries(1, 7);
+
+            var chain = Subject.GetMainStoryChain(7);
+
+            chain.Select(e => (e.AniDbId, e.EpisodeCount, e.AbsoluteOffset)).Should().Equal((1, 12, 0), (2, 12, 12));
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_not_refetch_unfinished_non_main_story_sibling()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Side Story"));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, Chained(2, "OVA", "2002-01-01", 0, (1, "Parent Story")), DateTime.UtcNow.AddDays(-2)));
+            GivenLibrarySeries(1, 7);
+
+            Subject.GetMainStoryChain(7).Select(e => e.AniDbId).Should().Equal(1);
+
+            _fetched.Should().NotContain(2);
+        }
+
+        [Test]
         public void should_not_refetch_fresh_unfinished_sibling_outside_library()
         {
             _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));

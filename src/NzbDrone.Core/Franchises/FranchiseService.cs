@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Xml;
 using NLog;
 using NzbDrone.Common.Extensions;
@@ -374,9 +376,11 @@ namespace NzbDrone.Core.Franchises
                 return xml;
             }
 
-            var end = AniDbAnimeParser.Parse(xml).EndDate;
+            var cachedAnime = AniDbAnimeParser.Parse(xml);
 
-            if (end.HasValue && end.Value <= cached.FetchedAt)
+            // Only an unfinished main story entry can still change the chain.
+            if (!MainStoryFormats.Contains(AniDbSeriesMapper.MapFormat(cachedAnime.Type, null)) ||
+                (cachedAnime.EndDate.HasValue && cachedAnime.EndDate.Value <= cached.FetchedAt))
             {
                 return xml;
             }
@@ -394,7 +398,7 @@ namespace NzbDrone.Core.Franchises
 
         private static bool IsUnreachable(Exception ex)
         {
-            return ex is SeriesNotFoundException || ex is AniDbException || ex is HttpException || ex is TimeoutException || ex is XmlException;
+            return ex is SeriesNotFoundException || ex is AniDbException || ex is HttpException || ex is WebException || ex is HttpRequestException || ex is TimeoutException || ex is XmlException;
         }
 
         private static Node ToNode(int aniDbId, AniDbAnime anime)

@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Datastore.Migration
             Create.TableForModel("AniDbCache")
                 .WithColumn("AniDbId").AsInt32().NotNullable()
                 .WithColumn("Xml").AsBinary().NotNullable()
-                .WithColumn("FetchedAt").AsDateTime().NotNullable();
+                .WithColumn("FetchedAt").AsDateTimeOffset().NotNullable();
 
             Create.Index().OnTable("AniDbCache").OnColumn("AniDbId").Ascending().WithOptions().Unique();
 

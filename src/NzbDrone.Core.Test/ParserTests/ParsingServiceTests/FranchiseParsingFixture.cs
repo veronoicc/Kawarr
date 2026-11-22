@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using System.Linq;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Core.Franchises;
+using NzbDrone.Core.MetadataSource.AniDb;
+using NzbDrone.Core.Parser;
+using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Test.Framework;
+using NzbDrone.Core.Tv;
+
+namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
+{
+    [TestFixture]
+    public class FranchiseParsingFixture : CoreTest<ParsingService>
+    {
+        private readonly List<Series> _library = new();
+        private readonly Dictionary<int, List<Episode>> _episodes = new();
+
+        [SetUp]
+        public void Setup()
+        {
+            _library.Clear();
+            _episodes.Clear();
+
+            GivenEntry(1, 12, "Title");
+            GivenEntry(2, 13, "Title");
+
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindAllByTitle(It.IsAny<string>()))
+                  .Returns((string title) => _library.Where(s => s.Title.CleanSeriesTitle() == title.CleanSeriesTitle()).ToList());
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(1)).Returns(() => _library.ToList());
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(It.IsAny<int>())).Returns((int id) => _episodes[id]);
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindAllByTitle(It.IsAny<string>(), It.IsAny<int>())).Returns(new List<Series>());
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.FindEpisode(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()))
+                  .Returns((int id, int season, int number) => _episodes[id].FirstOrDefault(e => e.SeasonNumber == season && e.EpisodeNumber == number));
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
+                  .Returns((int id, int season) => _episodes[id].Where(e => e.SeasonNumber == season).ToList());
+            Mocker.GetMock<IAnimeTitleIndex>().Setup(i => i.GetMainStoryChain(1))
+                  .Returns(() => new List<MainStoryEntry> { new(1, 1, 12, 0), new(2, _library.Any(s => s.Id == 2) ? 2 : null, 13, 12) });
+            Mocker.GetMock<IAniDbTitlesService>().Setup(t => t.GetTitles(2))
+                  .Returns(new List<AniDbTitle> { new() { AniDbId = 2, Title = "Title Second", Type = "main" } });
+
+            Mocker.SetConstant<IFranchiseEpisodeResolver>(Mocker.Resolve<FranchiseEpisodeResolver>());
+        }
+
+        private void GivenEntry(int id, int count, string title)
+        {
+            _library.Add(new Series { Id = id, AniDbId = id, FranchiseId = 1, Title = title });
+            _episodes[id] = Enumerable.Range(1, count)
+                                      .Select(n => new Episode { Id = (id * 1000) + n, SeriesId = id, SeasonNumber = 1, EpisodeNumber = n })
+                                      .ToList();
+        }
+
+        private static ParsedEpisodeInfo Absolute(string title, int number) => new()
+        {
+            SeriesTitle = title,
+            SeriesTitleInfo = new SeriesTitleInfo { Title = title },
+            SeasonNumbers = [0],
+            AbsoluteEpisodeNumbers = [number]
+        };
+
+        [Test]
+        public void should_resolve_from_the_entry_the_title_names_when_resolved_again_with_the_stored_entry()
+        {
+            var info = Absolute("Title", 13);
+
+            var grabbed = Subject.Map(info, 0, imdbId: null);
+            var again = Subject.GetEpisodes(info, _library[1]);
+            var mapped = Subject.Map(info, _library[1]);
+
+            grabbed.Series.Id.Should().Be(2);
+            grabbed.Episodes.Select(e => e.Id).Should().Equal(2001);
+            again.Select(e => e.Id).Should().Equal(2001);
+            mapped.Episodes.Select(e => e.Id).Should().Equal(2001);
+        }
+
+        [Test]
+        public void should_keep_own_number_when_title_names_the_second_entry()
+        {
+            _library[1].Title = "Title Second";
+
+            Subject.GetEpisodes(Absolute("Title Second", 13), _library[1]).Select(e => e.Id).Should().Equal(2013);
+        }
+
+        [Test]
+        public void should_report_missing_sibling_without_mapping_onto_the_first_entry()
+        {
+            _library.RemoveAll(s => s.Id == 2);
+
+            var remote = Subject.Map(Absolute("Title", 14), 0, imdbId: null);
+
+            remote.Episodes.Should().BeEmpty();
+            remote.MissingSiblingAniDbId.Should().Be(2);
+            remote.MissingSiblingTitle.Should().Be("Title Second");
+        }
+
+        [Test]
+        public void should_report_missing_sibling_for_season_episode()
+        {
+            _library.RemoveAll(s => s.Id == 2);
+
+            var info = new ParsedEpisodeInfo
+            {
+                SeriesTitle = "Title",
+                SeriesTitleInfo = new SeriesTitleInfo { Title = "Title" },
+                SeasonNumbers = [2],
+                EpisodeNumbers = [2]
+            };
+
+            var remote = Subject.Map(info, 0, imdbId: null);
+
+            remote.Episodes.Should().BeEmpty();
+            remote.MissingSiblingAniDbId.Should().Be(2);
+        }
+
+        [Test]
+        public void should_keep_title_ambiguous_when_an_off_chain_entry_shares_the_alias()
+        {
+            GivenEntry(3, 2, "Title");
+
+            var result = Subject.GetSeriesMatch("Title - 05");
+
+            result.Series.Should().BeNull();
+            result.AmbiguousSeries.Select(s => s.Id).Should().BeEquivalentTo(new[] { 1, 2, 3 });
+        }
+    }
+}

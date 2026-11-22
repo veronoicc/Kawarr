@@ -18,13 +18,15 @@ namespace NzbDrone.Core.Parser
         public int? MissingSiblingAniDbId { get; set; }
         public string MissingSiblingTitle { get; set; }
 
-        public string MissingSiblingMessage => MissingSiblingAniDbId == null ? null : $"Entry not in library: {MissingSiblingTitle} (AniDB {MissingSiblingAniDbId})";
+        public static string FormatMissingSibling(int? aniDbId, string title) => aniDbId == null ? null : $"Entry not in library: {title} (AniDB {aniDbId})";
+
+        public string MissingSiblingMessage => FormatMissingSibling(MissingSiblingAniDbId, MissingSiblingTitle);
     }
 
     public interface IFranchiseEpisodeResolver
     {
         // restrictToEntry: only episodes of matchedEntry are returned (import of a file into a known entry), a missing sibling is still reported.
-        FranchiseResolution Resolve(Series matchedEntry, ParsedEpisodeInfo info, bool restrictToEntry = false);
+        FranchiseResolution Resolve(Series matchedEntry, ParsedEpisodeInfo info, bool restrictToEntry = false, int? restrictToSeriesId = null);
     }
 
     // §4.5: per-entry numbers, then absolute numbers over the main story chain, then TVDB / TMDB season-episode, then per-cour numbering, then fractional specials.
@@ -50,7 +52,7 @@ namespace NzbDrone.Core.Parser
             _logger = logger;
         }
 
-        public FranchiseResolution Resolve(Series matchedEntry, ParsedEpisodeInfo info, bool restrictToEntry = false)
+        public FranchiseResolution Resolve(Series matchedEntry, ParsedEpisodeInfo info, bool restrictToEntry = false, int? restrictToSeriesId = null)
         {
             var result = new FranchiseResolution { Entry = matchedEntry };
 
@@ -89,6 +91,20 @@ namespace NzbDrone.Core.Parser
                     Take(episode, missingAniDbId);
                 }
             }
+            else if (info.FullSeason && !info.IsMultiSeason && info.SeasonNumbers.Any())
+            {
+                var (episodes, missingAniDbId) = ResolveFullSeason(scope, info.SeasonNumbers.First());
+
+                foreach (var episode in episodes)
+                {
+                    Take(episode, null);
+                }
+
+                if (!episodes.Any())
+                {
+                    Take(null, missingAniDbId);
+                }
+            }
             else if (info.SeasonNumbers.Any())
             {
                 foreach (var number in info.EpisodeNumbers ?? Array.Empty<int>())
@@ -101,7 +117,9 @@ namespace NzbDrone.Core.Parser
 
             if (restrictToEntry)
             {
-                found = found.Where(e => e.SeriesId == matchedEntry.Id).ToList();
+                var onlyId = restrictToSeriesId ?? matchedEntry.Id;
+
+                found = found.Where(e => e.SeriesId == onlyId).ToList();
             }
 
             if (found.Any())
@@ -147,7 +165,7 @@ namespace NzbDrone.Core.Parser
                 return (own, null);
             }
 
-            var owner = scope.ChainEntryFor(number);
+            var (owner, offset) = scope.ChainEntryFor(number);
 
             if (owner == null)
             {
@@ -159,11 +177,28 @@ namespace NzbDrone.Core.Parser
                 return (null, owner.AniDbId);
             }
 
-            var episode = scope.EpisodesOf(owner.SeriesId.Value)
-                               .FirstOrDefault(e => e.SeasonNumber == 1 && e.AbsoluteEpisodeNumber == number)
-                          ?? scope.EpisodesOf(owner.SeriesId.Value).FirstOrDefault(e => e.SeasonNumber == 1 && e.EpisodeNumber == number - owner.AbsoluteOffset);
+            // The stored absolute numbers are a cache, the chain (or the user's offset override) is the truth
+            var episode = scope.EpisodesOf(owner.SeriesId.Value).FirstOrDefault(e => e.SeasonNumber == 1 && e.EpisodeNumber == number - offset);
 
             return (episode, null);
+        }
+
+        private (List<Episode> Episodes, int? MissingAniDbId) ResolveFullSeason(Scope scope, int season)
+        {
+            // Entries carry only season 0 and 1; "Title S02" names the second main story entry
+            var owner = season > 1 ? scope.ChainEntryAt(season - 1) : null;
+
+            if (owner == null)
+            {
+                return (new List<Episode>(), null);
+            }
+
+            if (owner.SeriesId == null)
+            {
+                return (new List<Episode>(), owner.AniDbId);
+            }
+
+            return (scope.EpisodesOf(owner.SeriesId.Value).Where(e => e.SeasonNumber == 1).ToList(), null);
         }
 
         private (Episode Episode, int? MissingAniDbId) ResolveSeasonEpisode(Scope scope, int season, int number)
@@ -258,9 +293,26 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
-            public MainStoryEntry ChainEntryFor(int absoluteNumber)
+            // The owning chain entry with its effective offset: a library entry's AbsoluteOffsetOverride wins over the chain's.
+            public (MainStoryEntry Entry, int Offset) ChainEntryFor(int absoluteNumber)
             {
-                return Chain?.FirstOrDefault(c => absoluteNumber > c.AbsoluteOffset && absoluteNumber <= c.AbsoluteOffset + c.EpisodeCount);
+                if (Chain == null)
+                {
+                    return (null, 0);
+                }
+
+                foreach (var c in Chain)
+                {
+                    var library = c.SeriesId == null ? null : Library.FirstOrDefault(s => s.Id == c.SeriesId);
+                    var offset = library?.AbsoluteOffsetOverride ?? c.AbsoluteOffset;
+
+                    if (absoluteNumber > offset && absoluteNumber <= offset + c.EpisodeCount)
+                    {
+                        return (c, offset);
+                    }
+                }
+
+                return (null, 0);
             }
 
             public MainStoryEntry ChainEntryAt(int index)

@@ -30,8 +30,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                              };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedEpisodeInfo>(), _series, null))
-                  .Returns(Builder<Episode>.CreateListOfSize(1).BuildList());
+                  .Setup(s => s.ResolveEpisodes(It.IsAny<ParsedEpisodeInfo>(), _series, null, true))
+                  .Returns(new FranchiseResolution { Entry = _series, Episodes = Builder<Episode>.CreateListOfSize(1).BuildList().ToList() });
 
             Mocker.SetConstant(augmenters.Select(c => c.Object));
         }
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(fileEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(fileEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(fileEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(fileEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(fileEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(fileEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(fileEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(fileEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(folderEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(folderEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(fileEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(fileEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -166,8 +166,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                                };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(fileEpisodeInfo, _series, null))
-                  .Returns(new List<Episode>());
+                  .Setup(s => s.ResolveEpisodes(fileEpisodeInfo, _series, null, true))
+                  .Returns(new FranchiseResolution { Entry = _series });
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveEpisodes(specialEpisodeInfo, _series, null, true))
+                  .Returns(new FranchiseResolution { Entry = _series });
 
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.ParseSpecialEpisodeTitle(fileEpisodeInfo, It.IsAny<string>(), _series))
@@ -176,7 +180,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Subject.Aggregate(localEpisode, null);
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(v => v.GetEpisodes(specialEpisodeInfo, _series, null), Times.Once());
+                  .Verify(v => v.ResolveEpisodes(specialEpisodeInfo, _series, null, true), Times.Once());
         }
 
         [Test]
@@ -189,10 +193,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                                    Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
                                    Series = _series
                                };
-
-            Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(fileEpisodeInfo, _series, null))
-                  .Returns(new List<Episode>());
 
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.ResolveEpisodes(fileEpisodeInfo, _series, null, true))

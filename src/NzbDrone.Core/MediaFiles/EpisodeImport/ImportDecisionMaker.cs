@@ -131,7 +131,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                 {
                     if (localEpisode.MissingSiblingAniDbId.HasValue)
                     {
-                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, $"Entry not in library: {localEpisode.MissingSiblingTitle} (AniDB {localEpisode.MissingSiblingAniDbId})"));
+                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, Parser.FranchiseResolution.FormatMissingSibling(localEpisode.MissingSiblingAniDbId, localEpisode.MissingSiblingTitle)));
                     }
                     else if (IsPartialSeason(localEpisode))
                     {

@@ -73,27 +73,22 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
                 return new List<Episode>();
             }
 
-            var episodes = _parsingService.GetEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series);
+            var resolution = _parsingService.ResolveEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series, null, true);
 
-            if (episodes.Empty() && bestEpisodeInfoForEpisodes.IsPossibleSpecialEpisode)
+            if (resolution.Episodes.Empty() && bestEpisodeInfoForEpisodes.IsPossibleSpecialEpisode)
             {
                 var parsedSpecialEpisodeInfo = GetSpecialEpisodeInfo(localEpisode, bestEpisodeInfoForEpisodes);
 
                 if (parsedSpecialEpisodeInfo != null)
                 {
-                    episodes = _parsingService.GetEpisodes(parsedSpecialEpisodeInfo, localEpisode.Series);
+                    resolution = _parsingService.ResolveEpisodes(parsedSpecialEpisodeInfo, localEpisode.Series, null, true);
                 }
             }
 
-            if (episodes.Empty())
-            {
-                var missing = _parsingService.ResolveEpisodes(bestEpisodeInfoForEpisodes, localEpisode.Series, null, true);
+            localEpisode.MissingSiblingAniDbId = resolution.Episodes.Empty() ? resolution.MissingSiblingAniDbId : null;
+            localEpisode.MissingSiblingTitle = resolution.Episodes.Empty() ? resolution.MissingSiblingTitle : null;
 
-                localEpisode.MissingSiblingAniDbId = missing?.MissingSiblingAniDbId;
-                localEpisode.MissingSiblingTitle = missing?.MissingSiblingTitle;
-            }
-
-            return episodes;
+            return resolution.Episodes;
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

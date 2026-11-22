@@ -582,10 +582,15 @@ namespace NzbDrone.Core.Parser
                 return null;
             }
 
+            // Only entries of the franchise's main story can stand for each other; a side story or alternative version sharing the alias stays ambiguous
             var chain = _titleIndex.GetMainStoryChain(matches[0].FranchiseId);
 
-            return chain?.Select(c => matches.FirstOrDefault(m => m.Id == c.SeriesId)).FirstOrDefault(m => m != null)
-                   ?? matches.OrderBy(m => m.FirstAired ?? DateTime.MaxValue).ThenBy(m => m.AniDbId).First();
+            if (chain == null || matches.Any(m => chain.All(c => c.SeriesId != m.Id)))
+            {
+                return null;
+            }
+
+            return chain.Select(c => matches.FirstOrDefault(m => m.Id == c.SeriesId)).First(m => m != null);
         }
 
         private static void AddAmbiguousSeries(List<Series> matches, List<Series> ambiguousSeries)
@@ -597,13 +602,20 @@ namespace NzbDrone.Core.Parser
         {
             if (parsedEpisodeInfo.FullSeason)
             {
-                return new FranchiseResolution
+                if (parsedEpisodeInfo.IsMultiSeason)
                 {
-                    Entry = series,
-                    Episodes = parsedEpisodeInfo.IsMultiSeason
-                        ? GetMultiSeasonEpisodes(parsedEpisodeInfo, series)
-                        : _episodeService.GetEpisodesBySeason(series.Id, mappedSeasonNumber)
-                };
+                    return new FranchiseResolution { Entry = series, Episodes = GetMultiSeasonEpisodes(parsedEpisodeInfo, series) };
+                }
+
+                var seasonEpisodes = _episodeService.GetEpisodesBySeason(series.Id, mappedSeasonNumber) ?? new List<Episode>();
+
+                if (seasonEpisodes.Any() || mappedSeasonNumber <= 1)
+                {
+                    return new FranchiseResolution { Entry = series, Episodes = seasonEpisodes };
+                }
+
+                // "Title S02" while the entry has no season 2: the second main story entry
+                return ResolveInFranchise(series, parsedEpisodeInfo, restrictToEntry);
             }
 
             if (!parsedEpisodeInfo.IsAbsoluteNumbering)
@@ -614,7 +626,7 @@ namespace NzbDrone.Core.Parser
 
                     if (parsedSpecialEpisodeInfo != null)
                     {
-                        return _franchiseEpisodeResolver.Resolve(series, parsedSpecialEpisodeInfo, restrictToEntry);
+                        return ResolveInFranchise(series, parsedSpecialEpisodeInfo, restrictToEntry);
                     }
                 }
 
@@ -625,7 +637,7 @@ namespace NzbDrone.Core.Parser
 
                 // The episodes the search asked for need no lookup
                 var requested = parsedEpisodeInfo.EpisodeNumbers?
-                    .Select(n => searchCriteria?.Episodes.SingleOrDefault(e => e.SeasonNumber == mappedSeasonNumber && e.EpisodeNumber == n))
+                    .Select(n => searchCriteria?.Episodes.FirstOrDefault(e => e.SeasonNumber == mappedSeasonNumber && e.EpisodeNumber == n))
                     .ToList();
 
                 if (requested is { Count: > 0 } && requested.All(e => e != null))
@@ -634,7 +646,41 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
-            return _franchiseEpisodeResolver.Resolve(series, parsedEpisodeInfo, restrictToEntry);
+            return ResolveInFranchise(series, parsedEpisodeInfo, restrictToEntry);
+        }
+
+        // The numbers of a release are relative to the entry its title names, not to the entry stored with the grab:
+        // "Title - 13" resolves from the first entry (to entry 2, episode 1) however many times it is resolved again.
+        private FranchiseResolution ResolveInFranchise(Series series, ParsedEpisodeInfo info, bool restrictToEntry)
+        {
+            var start = FindTitleEntryInFranchise(series, info) ?? series;
+            var result = _franchiseEpisodeResolver.Resolve(start, info, restrictToEntry, series.Id);
+
+            if (restrictToEntry)
+            {
+                result.Entry = series;
+            }
+
+            return result;
+        }
+
+        private Series FindTitleEntryInFranchise(Series series, ParsedEpisodeInfo info)
+        {
+            if (series.FranchiseId <= 0 || info.SeriesTitle.IsNullOrWhiteSpace())
+            {
+                return null;
+            }
+
+            var matches = FindByCleanTitle(info.SeriesTitle);
+
+            if (matches.Count == 0)
+            {
+                matches = FindByFranchiseTitle(info.SeriesTitle);
+            }
+
+            var match = matches.Count == 1 ? matches[0] : SelectFranchiseEntry(matches);
+
+            return match != null && match.FranchiseId == series.FranchiseId ? match : null;
         }
     }
 }

@@ -210,5 +210,49 @@ namespace NzbDrone.Core.Test.ParserTests
             Subject.Resolve(_s1, Absolute(5)).Episodes.Should().ContainSingle();
             Subject.Resolve(_s1, Absolute(14)).Episodes.Should().BeEmpty();
         }
+
+        [Test]
+        public void should_not_depend_on_stored_absolute_numbers()
+        {
+            foreach (var episode in _episodes.Values.SelectMany(e => e))
+            {
+                episode.AbsoluteEpisodeNumber = 999;
+            }
+
+            Subject.Resolve(_s1, Absolute(13)).Episodes.Select(e => e.Id).Should().Equal(2001);
+        }
+
+        [Test]
+        public void should_use_absolute_offset_override_of_owner()
+        {
+            _s2.AbsoluteOffsetOverride = 20;
+
+            Subject.Resolve(_s1, Absolute(21)).Episodes.Select(e => e.Id).Should().Equal(2001);
+            Subject.Resolve(_s1, Absolute(13)).Episodes.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_resolve_season_pack_to_nth_main_story_entry()
+        {
+            var info = new ParsedEpisodeInfo { SeasonNumbers = [2], FullSeason = true };
+
+            var result = Subject.Resolve(_s1, info);
+
+            result.Entry.Should().Be(_s2);
+            result.Episodes.Should().HaveCount(12);
+            result.Episodes.Should().OnlyContain(e => e.SeriesId == 2);
+        }
+
+        [Test]
+        public void should_reject_season_pack_when_nth_entry_is_missing()
+        {
+            _library.RemoveAll(s => s.Id != 1);
+            GivenChain(new MainStoryEntry(1, 1, 12, 0), new MainStoryEntry(2, null, 12, 12));
+
+            var result = Subject.Resolve(_s1, new ParsedEpisodeInfo { SeasonNumbers = [2], FullSeason = true });
+
+            result.Episodes.Should().BeEmpty();
+            result.MissingSiblingAniDbId.Should().Be(2);
+        }
     }
 }

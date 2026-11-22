@@ -3,12 +3,12 @@ name: Build
 on:
   push:
     branches:
-      - develop
+      - main
     paths-ignore:
       - "src/Sonarr.Api.*/openapi.json"
   pull_request:
     branches:
-      - develop
+      - main
     paths-ignore:
       - "src/NzbDrone.Core/Localization/Core/**"
       - "src/Sonarr.Api.*/openapi.json"
@@ -210,55 +210,3 @@ jobs:
           integration_tests: true
           binary_artifact: ${{ matrix.binary_artifact }}
           binary_path: ${{ matrix.binary_path }}
-
-  deploy:
-    if: ${{ github.repository == 'Sonarr/Sonarr' && github.ref_name == 'develop' }}
-    needs:
-      [
-        prepare,
-        backend,
-        frontend,
-        unit_test,
-        unit_test_postgres,
-        integration_test,
-      ]
-    secrets: inherit
-    uses: ./.github/workflows/deploy.yml
-    permissions:
-      contents: write
-    with:
-      framework: ${{ needs.prepare.outputs.framework }}
-      branch: ${{ github.ref_name }}
-      major_version: ${{ needs.prepare.outputs.major_version }}
-      version: ${{ needs.prepare.outputs.version }}
-
-  notify:
-    name: Discord Notification
-    needs:
-      [
-        prepare,
-        backend,
-        frontend,
-        unit_test,
-        unit_test_postgres,
-        integration_test,
-        deploy,
-      ]
-    if: ${{ !cancelled() && github.repository == 'Sonarr/Sonarr' && github.ref_name == 'develop' }}
-    env:
-      STATUS: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Notify
-        uses: tsickert/discord-webhook@v7.0.0
-        with:
-          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          username: "GitHub Actions"
-          avatar-url: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png"
-          embed-title: "${{ github.workflow }}: ${{ env.STATUS == 'success' && 'Success' || 'Failure' }}"
-          embed-url: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          embed-description: |
-            **Branch** ${{ github.ref }}
-            **Build** ${{ needs.prepare.outputs.version }}
-          embed-color: ${{ env.STATUS == 'success' && '3066993' || '15158332' }}

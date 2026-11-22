@@ -233,6 +233,7 @@ namespace NzbDrone.Core.Franchises
                 {
                     Title = title,
                     RootAniDbId = rootAniDbId,
+                    MonitorNewEntries = seed.AddOptions?.MonitorNewEntries ?? MonitorNewEntriesType.None,
                     QualityProfileId = seed.QualityProfileId,
                     RootFolderPath = seed.RootFolderPath,
                     Tags = new HashSet<int>(seed.Tags ?? new HashSet<int>())

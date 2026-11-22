@@ -182,6 +182,31 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_apply_monitor_new_entries_from_add_options_to_a_new_franchise()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            var first = new Series { AniDbId = 7525, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.MainStory } };
+
+            Subject.GetOrCreateForSeries(first).MonitorNewEntries.Should().Be(MonitorNewEntriesType.MainStory);
+        }
+
+        [Test]
+        public void should_not_change_policy_of_existing_franchise_on_a_later_add()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            Subject.GetOrCreateForSeries(new Series { AniDbId = 7525, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.MainStory } });
+
+            var later = Subject.GetOrCreateForSeries(new Series { AniDbId = 9134, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.Everything } });
+
+            later.MonitorNewEntries.Should().Be(MonitorNewEntriesType.MainStory);
+            _franchises.Should().ContainSingle().Which.MonitorNewEntries.Should().Be(MonitorNewEntriesType.MainStory);
+        }
+
+        [Test]
         public void should_stop_at_60_entries()
         {
             for (var aid = 1; aid <= 100; aid++)

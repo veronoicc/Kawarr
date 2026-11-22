@@ -151,6 +151,19 @@ namespace NzbDrone.Core.MetadataSource
             return format;
         }
 
+        // Preferred language first, then the other readable titles; "Episode {epno}" when AniDB has none.
+        public static string GetEpisodeDisplayTitle(Episode episode, TitleLanguage pref)
+        {
+            var ordered = pref switch
+            {
+                TitleLanguage.Native => new[] { episode.TitleNative, episode.TitleEnglish, episode.TitleRomaji },
+                TitleLanguage.English => new[] { episode.TitleEnglish, episode.TitleRomaji },
+                _ => new[] { episode.TitleRomaji, episode.TitleEnglish }
+            };
+
+            return FirstNotEmpty(ordered) ?? $"Episode {episode.AniDbEpisodeNumber}";
+        }
+
         // MainTitleOverride wins; otherwise the preferred language with Romaji as the guaranteed fallback.
         public static string GetDisplayTitle(Series series, TitleLanguage pref)
         {
@@ -297,13 +310,6 @@ namespace NzbDrone.Core.MetadataSource
             var english = CleanText(source.Titles.GetValueOrDefault("en"));
             var native = CleanText(source.Titles.GetValueOrDefault("ja"));
 
-            var ordered = pref switch
-            {
-                TitleLanguage.Native => new[] { native, english, romaji },
-                TitleLanguage.English => new[] { english, romaji },
-                _ => new[] { romaji, english }
-            };
-
             var episode = new Episode
             {
                 AniDbEpisodeId = source.Id,
@@ -314,11 +320,12 @@ namespace NzbDrone.Core.MetadataSource
                 TitleRomaji = romaji,
                 TitleEnglish = english,
                 TitleNative = native,
-                Title = FirstNotEmpty(ordered) ?? $"Episode {source.EpNo}",
                 Overview = CleanOverview(source.Summary),
                 Runtime = source.Length,
                 AbsoluteEpisodeNumber = type == AniDbEpisodeType.Regular ? number : null
             };
+
+            episode.Title = GetEpisodeDisplayTitle(episode, pref);
 
             if (source.Rating.HasValue)
             {

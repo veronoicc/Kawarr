@@ -8056,6 +8056,9 @@
           },
           "addFranchise": {
             "type": "boolean"
+          },
+          "monitorNewEntries": {
+            "$ref": "#/components/schemas/MonitorNewEntriesType"
           }
         },
         "additionalProperties": false

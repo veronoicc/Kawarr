@@ -112,6 +112,7 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<SceneMapping>("SceneMappings").RegisterModel();
 
             Mapper.Entity<AniDbCache>("AniDbCache").RegisterModel();
+            Mapper.Entity<AniDbTitle>("AniDbTitles").RegisterModel();
 
             Mapper.Entity<EpisodeHistory>("History").RegisterModel();
 

@@ -364,6 +364,7 @@
   "CountAlreadyInLibrary": "{count} already in library",
   "CountCustomFormatsSelected": "{count} custom formats(s) selected",
   "CountDownloadClientsSelected": "{count} download client(s) selected",
+  "CountEntries": "{count} Entries",
   "CountEpisodes": "{count} Episodes",
   "CountImportListsSelected": "{count} import list(s) selected",
   "CountIndexersSelected": "{count} indexer(s) selected",

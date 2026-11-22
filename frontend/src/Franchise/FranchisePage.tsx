@@ -1,24 +1,149 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import Alert from 'Components/Alert';
-import FormInput from 'Components/Form/FormInput';
-import FormInputHelpText from 'Components/Form/FormInputHelpText';
-import FormLabel from 'Components/Form/FormLabel';
-import FormRow from 'Components/Form/FormRow';
-import SpinnerButton from 'Components/Link/SpinnerButton';
+import Label from 'Components/Label';
+import Link from 'Components/Link/Link';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import NotFound from 'Components/NotFound';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
-import { inputTypes, kinds } from 'Helpers/Props';
-import { InputChanged } from 'typings/inputs';
+import PageToolbar from 'Components/Page/Toolbar/PageToolbar';
+import PageToolbarSpacer from 'Components/Page/Toolbar/PageToolbarSpacer';
+import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
+import TableRowCell from 'Components/Table/Cells/TableRowCell';
+import Column from 'Components/Table/Column';
+import Table from 'Components/Table/Table';
+import TableBody from 'Components/Table/TableBody';
+import TableRow from 'Components/Table/TableRow';
+import { icons, kinds, sizes } from 'Helpers/Props';
+import detailsStyles from 'Series/Details/SeriesDetails.module.css';
+import SeriesPoster from 'Series/SeriesPoster';
+import { useSingleSeries } from 'Series/useSeries';
+import QualityProfileName from 'Settings/Profiles/Quality/QualityProfileName';
 import { getFormatLabel } from 'Utilities/Series/animeLabels';
+import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import monitorNewEntriesOptions from 'Utilities/Series/monitorNewEntriesOptions';
 import translate from 'Utilities/String/translate';
-import Franchise from './Franchise';
+import EditFranchiseModal from './EditFranchiseModal';
+import Franchise, { FranchiseEntry } from './Franchise';
 import FranchiseRelationGraph from './FranchiseRelationGraph';
-import { useFranchise, useUpdateFranchise } from './useFranchise';
+import { useFranchise } from './useFranchise';
 import styles from './FranchisePage.module.css';
+
+const columns: Column[] = [
+  { name: 'title', label: () => translate('Title'), isVisible: true },
+  { name: 'format', label: () => translate('Format'), isVisible: true },
+  { name: 'firstAired', label: () => translate('FirstAired'), isVisible: true },
+  { name: 'episodes', label: () => translate('Episodes'), isVisible: true },
+  { name: 'aniDbId', label: () => translate('AniDbId'), isVisible: true },
+];
+
+function FranchiseEntryRow({ entry }: { entry: FranchiseEntry }) {
+  const series = useSingleSeries(entry.seriesId);
+
+  return (
+    <TableRow>
+      <TableRowCell>
+        {series ? (
+          <Link to={getSeriesPath(series)}>{entry.title}</Link>
+        ) : (
+          entry.title
+        )}
+      </TableRowCell>
+      <TableRowCell>
+        {entry.format === 'unknown' ? '' : getFormatLabel(entry.format)}
+      </TableRowCell>
+      <TableRowCell>{entry.firstAired?.slice(0, 10)}</TableRowCell>
+      <TableRowCell>{entry.episodeCount || ''}</TableRowCell>
+      <TableRowCell>{entry.aniDbId}</TableRowCell>
+    </TableRow>
+  );
+}
+
+function FranchiseHeader({ franchise }: { franchise: Franchise }) {
+  const { entries = [] } = franchise;
+  const rootEntry =
+    entries.find((entry) => entry.aniDbId === franchise.rootAniDbId) ??
+    entries[0];
+  const rootSeries = useSingleSeries(rootEntry?.seriesId);
+  const images = rootSeries?.images ?? [];
+  const fanartUrl = images.find((image) => image.coverType === 'fanart')?.url;
+
+  return (
+    <div className={detailsStyles.header}>
+      <div
+        className={detailsStyles.backdrop}
+        style={fanartUrl ? { backgroundImage: `url(${fanartUrl})` } : undefined}
+      >
+        <div className={detailsStyles.backdropOverlay} />
+      </div>
+
+      <div className={detailsStyles.headerContent}>
+        <SeriesPoster
+          className={detailsStyles.poster}
+          images={images}
+          size={500}
+          title={franchise.title}
+          lazy={false}
+        />
+
+        <div className={detailsStyles.info}>
+          <div className={detailsStyles.titleRow}>
+            <div className={detailsStyles.titleContainer}>
+              <div className={detailsStyles.title}>{franchise.title}</div>
+            </div>
+          </div>
+
+          <div className={detailsStyles.detailsChips}>
+            <div className={detailsStyles.chipsRow}>
+              <Label
+                className={detailsStyles.detailsLabel}
+                size={sizes.LARGE}
+                icon={icons.SERIES_CONTINUING}
+              >
+                <span className={detailsStyles.statusName}>
+                  {translate('CountEntries', { count: entries.length })}
+                </span>
+              </Label>
+
+              <Label
+                className={detailsStyles.detailsLabel}
+                title={translate('MonitorNewEntries')}
+                size={sizes.LARGE}
+                icon={icons.MONITORED}
+              >
+                <span className={detailsStyles.monitoredText}>
+                  {monitorNewEntriesOptions.find(
+                    (option) => option.key === franchise.monitorNewEntries
+                  )?.value ?? ''}
+                </span>
+              </Label>
+
+              <Label
+                className={detailsStyles.detailsLabel}
+                title={translate('QualityProfile')}
+                size={sizes.LARGE}
+                icon={icons.PROFILE}
+              >
+                <span className={detailsStyles.qualityProfileName}>
+                  <QualityProfileName
+                    qualityProfileId={franchise.qualityProfileId}
+                  />
+                </span>
+              </Label>
+            </div>
+          </div>
+
+          {franchise.path ? (
+            <div className={detailsStyles.heroFooter}>
+              <span>{franchise.path}</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function FranchisePage() {
   const { franchiseId: franchiseIdParam } = useParams<{
@@ -32,25 +157,10 @@ function FranchisePage() {
     isFetched,
     error,
   } = useFranchise(isValidId ? franchiseId : undefined);
-  const { updateFranchise, isUpdating } = useUpdateFranchise(franchiseId);
-  const [changes, setChanges] = useState<Partial<Franchise>>({});
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  useEffect(() => {
-    setChanges({});
-  }, [franchise]);
-
-  const handleInputChange = useCallback(
-    ({ name, value }: InputChanged<string | number | number[]>) => {
-      setChanges((current) => ({ ...current, [name]: value }));
-    },
-    []
-  );
-
-  const handleSavePress = useCallback(() => {
-    if (franchise) {
-      updateFranchise({ ...franchise, ...changes });
-    }
-  }, [franchise, changes, updateFranchise]);
+  const handleEditPress = useCallback(() => setIsEditModalOpen(true), []);
+  const handleEditModalClose = useCallback(() => setIsEditModalOpen(false), []);
 
   if (!isValidId) {
     return <NotFound message={translate('FranchiseCannotBeFound')} />;
@@ -71,125 +181,61 @@ function FranchisePage() {
   }
 
   const { entries = [], relations = [] } = franchise;
-  const settings = { ...franchise, ...changes };
 
   return (
     <PageContent title={franchise.title}>
-      <PageContentBody>
-        <div className={styles.page}>
-          <h2 className={styles.heading}>{franchise.title}</h2>
+      <PageToolbar>
+        <ToolbarItem
+          id="edit"
+          priority={1}
+          groupId="left-a"
+          label={translate('Edit')}
+          iconName={icons.EDIT}
+          onPress={handleEditPress}
+        />
 
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
+        <PageToolbarSpacer />
+      </PageToolbar>
+
+      <PageContentBody innerClassName={detailsStyles.innerContentBody}>
+        <FranchiseHeader franchise={franchise} />
+
+        <div className={detailsStyles.contentContainer}>
+          <div className={styles.section}>
+            <div className={styles.sectionTitle}>
               {translate('FranchiseEntries')}
-            </h3>
+            </div>
 
             {entries.length ? (
-              <table className={styles.entries}>
-                <thead>
-                  <tr>
-                    <th>{translate('Title')}</th>
-                    <th>{translate('Format')}</th>
-                    <th>{translate('FirstAired')}</th>
-                    <th>{translate('Episodes')}</th>
-                    <th>{translate('AniDbId')}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table columns={columns}>
+                <TableBody>
                   {entries.map((entry) => (
-                    <tr key={entry.aniDbId}>
-                      <td>{entry.title}</td>
-                      <td>
-                        {entry.format === 'unknown'
-                          ? ''
-                          : getFormatLabel(entry.format)}
-                      </td>
-                      <td>{entry.firstAired?.slice(0, 10)}</td>
-                      <td>{entry.episodeCount || ''}</td>
-                      <td>{entry.aniDbId}</td>
-                    </tr>
+                    <FranchiseEntryRow key={entry.aniDbId} entry={entry} />
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             ) : (
               <Alert kind={kinds.WARNING}>
                 {translate('FranchiseNoEntries')}
               </Alert>
             )}
-          </section>
+          </div>
 
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
+          <div className={styles.section}>
+            <div className={styles.sectionTitle}>
               {translate('FranchiseRelations')}
-            </h3>
+            </div>
 
             <FranchiseRelationGraph entries={entries} relations={relations} />
-          </section>
-
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-              {translate('FranchiseSettings')}
-            </h3>
-
-            <FormRow>
-              <FormLabel>{translate('MonitorNewEntries')}</FormLabel>
-
-              <FormInputHelpText
-                text={translate('MonitorNewEntriesHelpText')}
-              />
-              <FormInput
-                type={inputTypes.SELECT}
-                name="monitorNewEntries"
-                value={settings.monitorNewEntries}
-                values={monitorNewEntriesOptions}
-                onChange={handleInputChange}
-              />
-            </FormRow>
-
-            <FormRow>
-              <FormLabel>{translate('QualityProfile')}</FormLabel>
-
-              <FormInput
-                type={inputTypes.QUALITY_PROFILE_SELECT}
-                name="qualityProfileId"
-                value={settings.qualityProfileId}
-                onChange={handleInputChange}
-              />
-            </FormRow>
-
-            <FormRow>
-              <FormLabel>{translate('RootFolder')}</FormLabel>
-
-              <FormInput
-                type={inputTypes.ROOT_FOLDER_SELECT}
-                name="rootFolderPath"
-                value={settings.rootFolderPath}
-                onChange={handleInputChange}
-              />
-            </FormRow>
-
-            <FormRow>
-              <FormLabel>{translate('Tags')}</FormLabel>
-
-              <FormInput
-                type={inputTypes.TAG}
-                name="tags"
-                value={settings.tags ?? []}
-                onChange={handleInputChange}
-              />
-            </FormRow>
-
-            <SpinnerButton
-              kind={kinds.PRIMARY}
-              isSpinning={isUpdating}
-              isDisabled={Object.keys(changes).length === 0}
-              onPress={handleSavePress}
-            >
-              {translate('Save')}
-            </SpinnerButton>
-          </section>
+          </div>
         </div>
       </PageContentBody>
+
+      <EditFranchiseModal
+        isOpen={isEditModalOpen}
+        franchise={franchise}
+        onModalClose={handleEditModalClose}
+      />
     </PageContent>
   );
 }

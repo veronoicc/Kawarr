@@ -1,0 +1,241 @@
+[
+  {
+    "type": "TV",
+    "anidb_id": 69,
+    "anilist_id": 21,
+    "animecountdown_id": 38636,
+    "animenewsnetwork_id": 836,
+    "anime-planet_id": "one-piece",
+    "anisearch_id": 2227,
+    "imdb_id": [
+      "tt0388629"
+    ],
+    "kitsu_id": 12,
+    "livechart_id": 321,
+    "mal_id": 21,
+    "simkl_id": 38636,
+    "themoviedb_id": {
+      "tv": 37854
+    },
+    "tvdb_id": 81797
+  },
+  {
+    "type": "TV",
+    "anidb_id": 7525,
+    "anilist_id": 8769,
+    "animecountdown_id": 41737,
+    "animenewsnetwork_id": 11512,
+    "anime-planet_id": "oreimo",
+    "anisearch_id": 6232,
+    "imdb_id": [
+      "tt1751305"
+    ],
+    "kitsu_id": 5487,
+    "livechart_id": 3251,
+    "mal_id": 8769,
+    "simkl_id": 41737,
+    "themoviedb_id": {
+      "tv": 56353
+    },
+    "tvdb_id": 194961,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 7656,
+    "animecountdown_id": 40634,
+    "animenewsnetwork_id": 11603,
+    "anime-planet_id": "yosuga-no-sora-in-solitude-where-we-are-least-alone",
+    "anisearch_id": 6242,
+    "imdb_id": [
+      "tt1743681"
+    ],
+    "kitsu_id": 5513,
+    "livechart_id": 3477,
+    "mal_id": 8861,
+    "simkl_id": 40634,
+    "themoviedb_id": {
+      "tv": 68005
+    },
+    "tvdb_id": 195231,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 9134,
+    "anilist_id": 13659,
+    "animecountdown_id": 37740,
+    "animenewsnetwork_id": 14208,
+    "anime-planet_id": "oreimo-2",
+    "anisearch_id": 7763,
+    "imdb_id": [
+      "tt1751305"
+    ],
+    "kitsu_id": 7006,
+    "livechart_id": 829,
+    "mal_id": 13659,
+    "simkl_id": 37740,
+    "themoviedb_id": {
+      "tv": 56353
+    },
+    "tvdb_id": 194961,
+    "season": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 9541,
+    "anilist_id": 16498,
+    "animecountdown_id": 39687,
+    "animenewsnetwork_id": 14950,
+    "anime-planet_id": "attack-on-titan",
+    "anisearch_id": 8219,
+    "imdb_id": [
+      "tt2560140"
+    ],
+    "kitsu_id": 7442,
+    "livechart_id": 38,
+    "mal_id": 16498,
+    "simkl_id": 39687,
+    "themoviedb_id": {
+      "tv": 1429
+    },
+    "tvdb_id": 267440,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 10944,
+    "anilist_id": 20958,
+    "animecountdown_id": 439744,
+    "animenewsnetwork_id": 16681,
+    "anime-planet_id": "attack-on-titan-2nd-season",
+    "anisearch_id": 10082,
+    "imdb_id": [
+      "tt2560140"
+    ],
+    "kitsu_id": 8671,
+    "livechart_id": 754,
+    "mal_id": 25777,
+    "simkl_id": 439744,
+    "themoviedb_id": {
+      "tv": 1429
+    },
+    "tvdb_id": 267440,
+    "season": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 11803,
+    "anilist_id": 21507,
+    "animecountdown_id": 541198,
+    "animenewsnetwork_id": 18064,
+    "anime-planet_id": "mob-psycho-100",
+    "anisearch_id": 11092,
+    "imdb_id": [
+      "tt5897304"
+    ],
+    "kitsu_id": 11578,
+    "livechart_id": 1936,
+    "mal_id": 32182,
+    "simkl_id": 541198,
+    "themoviedb_id": {
+      "tv": 67075
+    },
+    "tvdb_id": 307375,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 15113,
+    "anilist_id": 112151,
+    "animecountdown_id": 1176707,
+    "animenewsnetwork_id": 23040,
+    "anime-planet_id": "demon-slayer-kimetsu-no-yaiba-movie-mugen-train",
+    "anisearch_id": 14653,
+    "imdb_id": [
+      "tt11032374"
+    ],
+    "kitsu_id": 42586,
+    "livechart_id": 9614,
+    "mal_id": 40456,
+    "simkl_id": 1176707,
+    "themoviedb_id": {
+      "movie": [
+        635302
+      ]
+    },
+    "tvdb_id": 348545,
+    "season": {
+      "tvdb": 0
+    },
+    "episode_offset": {
+      "tvdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 15441,
+    "anilist_id": 116589,
+    "animecountdown_id": 1298975,
+    "animenewsnetwork_id": 23089,
+    "anime-planet_id": "86-eighty-six",
+    "anisearch_id": 15075,
+    "imdb_id": [
+      "tt13718450"
+    ],
+    "kitsu_id": 43066,
+    "livechart_id": 9836,
+    "mal_id": 41457,
+    "simkl_id": 1298975,
+    "themoviedb_id": {
+      "tv": 100565
+    },
+    "tvdb_id": 378609,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 17617,
+    "anilist_id": 154587,
+    "animecountdown_id": 1990194,
+    "animenewsnetwork_id": 26334,
+    "anime-planet_id": "frieren-beyond-journeys-end",
+    "anisearch_id": 17669,
+    "imdb_id": [
+      "tt22248376"
+    ],
+    "kitsu_id": 46474,
+    "livechart_id": 11376,
+    "mal_id": 52991,
+    "simkl_id": 1990194,
+    "themoviedb_id": {
+      "tv": 209867
+    },
+    "tvdb_id": 424536,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  }
+]

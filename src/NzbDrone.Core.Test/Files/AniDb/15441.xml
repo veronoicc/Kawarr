@@ -1,0 +1,1280 @@
+<?xml version="1.0" encoding="UTF-8"?><anime id="15441" restricted="false">
+    <type>TV Series</type>
+    <episodecount>11</episodecount>
+    <startdate>2021-04-11</startdate>
+    <enddate>2021-06-20</enddate>
+    <titles>
+        <title xml:lang="x-jat" type="main">86</title>
+        <title xml:lang="ja" type="synonym">エイティシックス</title>
+        <title xml:lang="ja" type="synonym">86-エイティシックス-</title>
+        <title xml:lang="x-jat" type="synonym">Eighty-Six</title>
+        <title xml:lang="x-jat" type="synonym">86: Eighty-Six</title>
+        <title xml:lang="uk" type="synonym">Вісімдесят шість</title>
+        <title xml:lang="ja" type="official">86</title>
+        <title xml:lang="en" type="official">86 Eighty-Six</title>
+        <title xml:lang="ru" type="official">86 ВОСЕМЬДЕСЯТ ШЕСТЬ</title>
+        <title xml:lang="ko" type="official">86 -에이티식스-</title>
+        <title xml:lang="pl" type="official">86 eighty-six</title>
+        <title xml:lang="zh-Hant" type="official">86－不存在的戰區－</title>
+        <title xml:lang="zh-Hans" type="official">86 -不存在的战区-</title>
+    </titles>
+    <relatedanime>
+        <anime id="16172" type="Sequel">86 (2021)</anime>
+    </relatedanime>
+    <similaranime>
+        <anime id="10445" approval="14" total="14">Aldnoah.Zero</anime>
+        <anime id="9541" approval="6" total="14">Shingeki no Kyojin</anime>
+        <anime id="7508" approval="6" total="8">Code Geass: Boukoku no Akito</anime>
+        <anime id="10540" approval="2" total="2">Gyakusatsu Kikan</anime>
+        <anime id="518" approval="2" total="2">Gunparade March: Aratanaru Kougunka</anime>
+    </similaranime>
+    <recommendations total="12">
+        <recommendation type="Recommended" uid="83001">The better half of a two-part series, a vision of a future where a part of society behaves in a very dark but frighteningly believable way. Obvious analogies to the world of today make it poignant. There are some fan-service moments that don`t belong, but overall it`s a great show. The second season is less impressive, letting one of its characters fall into the trap of self-pity and making this the central point of the season, fighting and everything else being just filler.</recommendation>
+        <recommendation type="Recommended" uid="240810">This was one of the best Anime of that season. Overall really good story and great characters.</recommendation>
+        <recommendation type="Must See" uid="27155">The anime 86 begins with mass racism and its victims. The type of racism depicted is based entirely on Hitler`s ideology and is defined by appearance. The magnitude of the racism is so great that it is difficult to understand; ordinary citizens must be complete idiots to believe and accept such blatant racism. The series features intense emotions and a constant struggle against a well-developed enemy — not aliens or supernatural giants, but rather an army of robots created by a neighboring country, the Empire. Season 1 ends with a strong cliffhanger.</recommendation>
+    </recommendations>
+    <url>https://anime-86.com/</url>
+    <creators>
+        <name id="59959" type="Original Work">Asato Asato</name>
+        <name id="8138" type="Character Design">Kawakami Tetsuya</name>
+        <name id="23623" type="Series Composition">Oono Toshiya</name>
+        <name id="43806" type="Direction">Ishii Toshimasa</name>
+        <name id="6722" type="Music">Sawano Hiroyuki</name>
+        <name id="48260" type="Music">Kohta Yamamoto</name>
+        <name id="1303" type="Work">A-1 Pictures</name>
+        <name id="8138" type="Chief Animation Direction">Kawakami Tetsuya</name>
+        <name id="6636" type="Producer">Nakayama Nobuhiro</name>
+        <name id="63755" type="Producer">Kiyose Takao</name>
+        <name id="63756" type="Producer">Miyako Mayu</name>
+        <name id="15746" type="Chief Animation Direction">Inoguchi Mio</name>
+    </creators>
+    <description>* Based on a sci-fi military action light novel series written by http://anidb.net/cr59959 [Asato Asato] and illustrated by http://anidb.net/cr40181 [Shirabi].
+The Republic of San Magnolia has long been under attack from the neighboring Giadian Empire`s army of unmanned drones known as the Legion. After years of painstaking research, the Republic finally developed autonomous drones of their own, turning the one-sided struggle into a war without casualties-or at least, that`s what the government claims.
+In truth, there is no such thing as a bloodless war. Beyond the fortified walls protecting the eighty-five Republic territories lies the "nonexistent" Eighty-Sixth Sector. The young men and women of this forsaken land are branded the Eighty-Six and, stripped of their humanity, pilot the "unmanned" weapons into battle...
+Source: Yen Press</description>
+    <ratings>
+        <permanent count="2745">7.57</permanent>
+        <temporary count="2774">7.69</temporary>
+        <review count="4">6.70</review>
+    </ratings>
+    <picture>258126.jpg</picture>
+    <resources>
+        <resource type="1">
+            <externalentity>
+                <identifier>23089</identifier>
+            </externalentity>
+        </resource>
+        <resource type="2">
+            <externalentity>
+                <identifier>49235</identifier>
+            </externalentity>
+            <externalentity>
+                <identifier>41457</identifier>
+            </externalentity>
+        </resource>
+        <resource type="4">
+            <externalentity>
+                <url>https://anime-86.com/</url>
+            </externalentity>
+        </resource>
+        <resource type="6">
+            <externalentity>
+                <identifier>86_(novel_series)</identifier>
+            </externalentity>
+        </resource>
+        <resource type="7">
+            <externalentity>
+                <identifier>86-エイティシックス-</identifier>
+            </externalentity>
+        </resource>
+        <resource type="8">
+            <externalentity>
+                <identifier>5973</identifier>
+            </externalentity>
+        </resource>
+        <resource type="9">
+            <externalentity>
+                <identifier>371943</identifier>
+            </externalentity>
+        </resource>
+        <resource type="10">
+            <externalentity>
+                <identifier>23480</identifier>
+            </externalentity>
+        </resource>
+        <resource type="23">
+            <externalentity>
+                <identifier>anime_eightysix</identifier>
+            </externalentity>
+        </resource>
+        <resource type="26">
+            <externalentity>
+                <identifier>watch?v=WVegRUOgkPM</identifier>
+            </externalentity>
+            <externalentity>
+                <identifier>watch?v=x0qTH6eXtdc</identifier>
+            </externalentity>
+            <externalentity>
+                <identifier>watch?v=x0jVFUq7HIc</identifier>
+            </externalentity>
+            <externalentity>
+                <identifier>watch?v=KfQODo4PzTs</identifier>
+            </externalentity>
+            <externalentity>
+                <identifier>watch?v=SiJm6LdYQj0</identifier>
+            </externalentity>
+            <externalentity>
+                <identifier>watch?v=QdxwFQBcxhk</identifier>
+            </externalentity>
+        </resource>
+        <resource type="28">
+            <externalentity>
+                <identifier>GVDHX8DM5</identifier>
+            </externalentity>
+        </resource>
+        <resource type="44">
+            <externalentity>
+                <identifier>100565</identifier>
+                <identifier>tv</identifier>
+            </externalentity>
+        </resource>
+    </resources>
+    <tags>
+        <tag id="30" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-09-10">
+            <name>maintenance tags</name>
+            <description>These tags are used for maintenance.</description>
+        </tag>
+        <tag id="36" parentid="2607" infobox="true" weight="600" localspoiler="false" globalspoiler="false" verified="true" update="2018-01-21">
+            <name>military</name>
+            <description>The military, also known as the armed forces, are forces authorized and legally entitled to use deadly force so as to support the interests of the state and its citizens. The task of the military is usually defined as defence of the state and its citizens and the prosecution of war against foreign powers. The military may also have additional functions within a society, including construction, emergency services, social ceremonies, and guarding critical areas.
+Source: Wikipedia</description>
+            <picurl>212184.jpg</picurl>
+        </tag>
+        <tag id="1802" parentid="2606" infobox="true" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2016-01-24">
+            <name>seinen</name>
+            <description>Seinen, literally "young man", is one of the main demographic classifications applied to manga, and, by extension, to anime, especially manga-based ones. As the name implies, seinen works are marketed primarily to an audience of young men; the age range commonly understood to be the target of such works goes roughly from 17 to somewhere in the 40s.</description>
+            <picurl>181651.jpg</picurl>
+        </tag>
+        <tag id="1955" parentid="2925" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2012-05-18">
+            <name>child soldier</name>
+            <description>Untrained and as yet immature, children are expediently thrust into the role of warriors to protect god, king, and country. Not having even finished school, they are inexplicably designated to elite status or roles, typically requiring months of training and years of experience. All the more so with "experimental" equipment or weapons of mass destruction.</description>
+        </tag>
+        <tag id="2047" parentid="6149" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2010-12-31">
+            <name>human weapon</name>
+            <description>This tag applies to weapons that can take up a human-shaped form (Bleach and Soul Eater), artificially created human-like entities (Angeloids from Sora no Oto, Dragoons from ScrappedPrincess) and engineered humans (Chise from Saikano, Saiko Yuki from Silent Möbius).</description>
+        </tag>
+        <tag id="2274" parentid="2638" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2018-03-30">
+            <name>robot</name>
+            <description>A robot is an automatically guided machine, able to do tasks on its own. Another common characteristic is that by its appearance or movements, a robot often conveys a sense that it has intent or agency of its own.
+Not to be confused with android (human-like robot).</description>
+            <picurl>36563.jpg</picurl>
+        </tag>
+        <tag id="2604" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2018-11-08">
+            <name>content indicators</name>
+            <description>The content indicators branch is intended to be a less geographically specific tool than the `age rating` used by convention, for warning about things that might cause offence. Obviously there is still a degree of subjectivity involved, but hopefully it will prove useful for parents with delicate children, or children with delicate parents.
+Note: Refer to further guidance on http://wiki.anidb.net/w/Categories:Content_Indicators [the Wiki page] for how to apply tag weights for content indicators.</description>
+        </tag>
+        <tag id="2605" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-09-28">
+            <name>dynamic</name>
+            <description>Some of the central structural elements in anime are: 
+Plot Continuity 
+How does the plot or several plots unfold. Are they a strictly linear retelling of one big continuing story, a serial, possibly with several side stories, or is the content chopped into a set of unconnected episodes, only sharing the same setting and characters?
+Stereotype Characters
+Then there is the question of the character set presentation. Is it completely original, or is it your usual stereotypical character cast. Both choices have their merit, for example it would not really make much sense to reinvent the wheel for a harem anime. Fans of that genre come to expect their favourite stereotype protagonists.
+Plot Twists
+Finally there is the question of how complex the plot / the story unfolds. Are there side-plots that merge into the main plot leading to unexpected plot twists, or is the anime quite predictable? The latter would not be appropriate for detective stories. In harem anime on the other hand a foreseeable outcome is actually something the fans will come to expect.</description>
+        </tag>
+        <tag id="2606" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2018-11-05">
+            <name>target audience</name>
+            <description>Anime, like everything else in the modern world, is targeted towards specific audiences, both implicitly by the creators and overtly by the marketing. While categories are associated with specific sex and age groups, this is not a bar on the anime being enjoyed by people who don`t fit into that band; not only do crossover titles exist, but the categories also have a considerable following outside their main demographic, and a person might as well enjoy anime from all categories. Still, does not invalidate the usefulness of marking a title as one of the categories; the same themes will likely be treated differently in anime geared for different audiences. Only one should not jump the gun and assume that a title will be more or less serious or present content in this or that way due to its target audience, or conversely assume the target audience on the content and its presentation alone. As such, the audience categories help form a broad impression of how a title might work with the announced themes, but offer little to no in-depth information about specific content or its treatment.
+The audience categories originate from manga magazines, which group titles of a same intended audience into a magazine that is advertised as belonging to that category, and so manga-based anime will have the category from their parent work. As for anime based on other works, the audience is often debatable, but comparing information such as time slot to the manga-based anime generally helps figure out the most likely possibility.
+If the parent material was classified under multiple audiences over time (for example, it was originally shounen, but then as the plot changed and became more mature, it was reclassified as seinen), and the anime adapts parent material time periods covering multiple audiences, we tag all audiences covered by the anime adaptation.</description>
+        </tag>
+        <tag id="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2009-04-29">
+            <name>themes</name>
+            <description>Themes describe the very central elements important to the anime stories. They set the backdrop against which the protagonists must face their challenges. Be it School Life, present Daily Life, Military action, Cyberpunk, Law and Order detective work, Sports, or the Underworld. These are only but a few of the more typical backgrounds for anime plots. Add to that a Conspiracy setting with a possible tragic outcome, the Themes span most of the imaginable subject matter relevant to anime.</description>
+        </tag>
+        <tag id="2609" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2018-09-01">
+            <name>original work</name>
+            <description>What the anime is based on! This is given as the original work credit in the OP. Mostly of academic interest, but a useful bit of info, hinting at the possible depth of story.</description>
+        </tag>
+        <tag id="2610" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2009-04-22">
+            <name>setting</name>
+            <description>The setting describes in what time and place an anime takes place. To a certain extent it describes what you can expect from the world in the anime.</description>
+        </tag>
+        <tag id="2611" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-09-08">
+            <name>elements</name>
+            <description>Next to Themes setting the backdrop for the protagonists in anime, there are the more detailed plot Elements that centre on character interactions: "What do characters do to each other or what is done to them?". Is it violent Action, an awe-inspiring Adventure in a foreign place, the gripping life of a Detective, a slapstick Comedy, an Ecchi Harem anime, a SciFi epic, or some Fantasy travelling adventure?</description>
+        </tag>
+        <tag id="2612" parentid="2610" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2016-09-04">
+            <name>time</name>
+            <description>This placeholder lists different epochs in human history and more vague but important timelines such as the future, the present and the past.</description>
+        </tag>
+        <tag id="2613" parentid="2610" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2016-09-04">
+            <name>place</name>
+            <description>The places the anime can take place in. Includes more specific places such as a country on Earth, as well as more general places such as a dystopia or a mirror world.</description>
+        </tag>
+        <tag id="2626" parentid="2612" weight="400" localspoiler="false" globalspoiler="false" verified="true" update="2009-05-15">
+            <name>future</name>
+            <description>Anime that fall under the future category are the ones that have a society that could have originated from ours. In most cases it should go hand to hand with sci-fi since we expect the future to consist of advanced technology, however, in the case where it`s explicitly stated in the story that the anime takes place "x years into the future", the state of technology doesn`t matter as long as it`s long into the future. The anime can be set in an alternative universe not tied with our own, as long as it has a futuristic feel to it.
+This category sports quite a lot of anime, mostly stemming from SciFi, but not necessarily only from there.</description>
+        </tag>
+        <tag id="2628" parentid="2613" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2018-08-31">
+            <name>fictional location</name>
+            <description>A fictional location is a place or world which is run by different set of rules than our common and ordinary world. This may include completely fictional worlds with no semblance of Earth, computer-generated worlds, fantasy worlds, magical worlds, parallel worlds accessible through portals, and so on. Or it may be fictional places like floating islands, dungeons or planets, which can co-exist with ordinary Earth, but are otherwise separate from it.
+A world that generally shares the characteristics of, and/or is generally indistinguishable from the real world (bar research on a "more than cursory" level), would NOT be considered a fictional world. A good example is http://anidb.net/a4521 [Code Geass]. It contains several real world nationalities, such as http://anidb.net/a4521 [China], http://anidb.net/t2672 [Japan] (now Area 11), http://anidb.net/t5091 [India], etc, along with fictional nationalities such as http://anidb.net/t2361 [Britannia]. China, Japan, and India are easily identified with a cursory look. The location is unmistakably the planet Earth, even though national borders have been redrawn.
+The fictional world should only be tagged if it plays a materially important role in the plot and setting; generally, an episodic occurrence of a fictional world should not be tagged.
+A fantasy world is a type of fictional world, part of a fictional universe. Typical worlds involve, but are not limited to: magic or magical abilities, and/or a medieval theme. Some examples include: a parallel world tenuously connected to Earth via magical portals or items; a fictional Earth-like planet in the remote past or future; or an entirely independent world set in another universe. Many fantasy worlds draw heavily on real world history, geography, and sociology, and also on folklore.</description>
+        </tag>
+        <tag id="2638" parentid="2846" infobox="true" weight="600" localspoiler="false" globalspoiler="false" verified="true" update="2005-05-07">
+            <name>mecha</name>
+            <description>Mecha in Japanese basically means mechanical things; everything from an electric whisk or a car to a spaceship or a robot. Here however we limit it to the more exotic things usually referred to as mecha anime: robots, whether controlled by a human or not, and their ilk. See Androids, Piloted Robots, Power Suits, Robot Helpers, Transforming Robots for a more specific classification.</description>
+            <picurl>42077.jpg</picurl>
+        </tag>
+        <tag id="2645" parentid="2274" infobox="true" weight="400" localspoiler="false" globalspoiler="false" verified="true" update="2018-08-12">
+            <name>piloted robot</name>
+            <description>Piloted Robots are, as the name suggests, robots that cannot control themselves; they need to be steered from somewhere, this can be from a human sitting inside or a remote controlled option.</description>
+            <picurl>222199.jpg</picurl>
+        </tag>
+        <tag id="2750" parentid="2604" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2018-11-08">
+            <name>violence</name>
+            <description>Violence is the use of physical force against oneself or another entity, compelling action against one`s will on pain of being hurt.
+Note: Refer to further guidance on http://wiki.anidb.net/w/Categories:Content_Indicators [the Wiki page] for how to apply tag weights for content indicators.</description>
+        </tag>
+        <tag id="2799" parentid="2609" infobox="true" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2019-08-13">
+            <name>novel</name>
+            <description>A novel is a relatively long work of narrative fiction, normally written in prose form, and which is typically published as a book. Manga, comics, or visual novels do not fit this description and are not considered novels; including a small number of illustrations, however, is still permissible, which means that light novels are considered novels.</description>
+        </tag>
+        <tag id="2841" parentid="2611" infobox="true" weight="600" localspoiler="false" globalspoiler="false" verified="true" update="2017-12-26">
+            <name>action</name>
+            <description>Action anime usually involve a fairly straightforward story of good guys versus bad guys, where most disputes are resolved by using physical force. It often contains a lot of shooting, explosions and fighting.</description>
+            <picurl>211261.jpg</picurl>
+        </tag>
+        <tag id="2844" parentid="2611" weight="300" localspoiler="false" globalspoiler="false" verified="true" update="2018-01-21">
+            <name>angst</name>
+            <description>A feeling of general discomfort and uneasiness is present due to either trivial or more serious reasons, often accompanied by depression.
+Warning: may contain copious amounts of brooding and sighing.
+Etymology: "Angst" is a German word meaning fear or anxiety.</description>
+            <picurl>212183.jpg</picurl>
+        </tag>
+        <tag id="2846" parentid="7050" infobox="true" weight="600" localspoiler="false" globalspoiler="false" verified="true" update="2018-10-04">
+            <name>science fiction</name>
+            <description>Science fiction stories usually focus on how situations could be different in the future when we are more technologically advanced; due to either our own achievements or having met with other civilizations whom we have learned from.</description>
+            <picurl>212180.jpg</picurl>
+        </tag>
+        <tag id="2857" parentid="2611" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2020-10-04">
+            <name>anthropomorphism</name>
+            <description>Anthropomorphism is the attribution of uniquely human characteristics to non-human beings, inanimate objects, or natural or supernatural phenomena. If it`s an animal or an object (AI excluded) and it speaks and/or does other human-like things (dresses up) then we`re dealing with anthropomorphism.
+Anthropomorphism leans more on the animal-looking side when compared to http://anidb.net/t7 [juujin], which leans more on the human-looking side.
+Usage the tag image for reference, when tagging characters:
+
+* This is a juujin.
+* This is split between juujin and anthropomorphism, to be decided on a case-by-case basis, but most likely leans on the human-looking juujin side in most cases.
+* This is anthropomorphism; tag both anthropomorphism and the respective animal type.
+* This is anthropomorphism; tag both anthropomorphism and the respective animal type.
+* This is just a regular animal; do not tag juujin or anthropomorphism — only tag the actual animal type.
+</description>
+            <picurl>252666.jpg</picurl>
+        </tag>
+        <tag id="2861" parentid="2846" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2017-12-26">
+            <name>cyberpunk</name>
+            <description>Cyberpunk focuses on computers or information technology, usually coupled with some degree of breakdown in social order. The plot often centres on a conflict among hackers, artificial intelligences, and mega corporations, tending to be set within a near-future dystopian Earth.</description>
+            <picurl>211264.jpg</picurl>
+        </tag>
+        <tag id="2867" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2012-10-08">
+            <name>politics</name>
+            <description>From commies to fat capitalist pigs, all the stuff done by the "guys with the power", mainly evil tactics for gaining more power over the masses.
+Watching this title may remind you why CNN is boring.</description>
+        </tag>
+        <tag id="2868" parentid="2607" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2020-08-29">
+            <name>racism</name>
+            <description>Racism is prejudice, discrimination, or antagonism directed against someone of an ethnically different background based on the pseudo-scientific belief that biological differences between peoples form so-called "races" and that one`s own "race" is superior to another, possibly also holding that members of different "races" should be treated differently. Some definitions include only consciously malignant forms of discrimination, and some views include discriminatory behaviors and beliefs based on cultural, national, ethnic, caste, or religious stereotypes. In works of fiction, this may also include similar actions against other sentient species, including non-biological species such as robots.
+Source: Wikipedia</description>
+        </tag>
+        <tag id="2874" parentid="2607" weight="200" localspoiler="false" globalspoiler="false" verified="true" update="2018-05-07">
+            <name>disaster</name>
+            <description>A disaster is a large-scale situation that causes great loss of or damage or threat to life, health, property, society, or the environment, irrespective of its source or cause. Disasters have substantial, long-lasting negative repercussions, and great effort must be spent in order to undo or mitigate their effects.</description>
+        </tag>
+        <tag id="2885" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2019-09-21">
+            <name>law and order</name>
+            <description>Where there is "wealth", there are criminals. It is up to the civil law enforcement, i.e. detectives, Police or Special Squads, to keep the lawless activities in the real world or in cyberspace under control.
+Note: Do not confuse this with Military presence.</description>
+            <picurl>238616.jpg</picurl>
+        </tag>
+        <tag id="2887" parentid="2611" infobox="true" weight="400" localspoiler="false" globalspoiler="false" verified="true" update="2009-05-16">
+            <name>tragedy</name>
+            <description>Tragedy is a form of drama characterized by seriousness and dignity, usually involving a conflict between a character and some higher power, such as the law, the gods, fate, or society.</description>
+        </tag>
+        <tag id="2898" parentid="2885" weight="300" localspoiler="false" globalspoiler="false" verified="true" update="2019-09-21">
+            <name>special squads</name>
+            <description>The Special Squads are called in when the police is completely outclassed, e.g. fighting criminal syndicates. These special forces are trained to combat specific forms of crime, e.g. the anti-cyber-crime division.
+There are several such squads: Whereas Section 9 of Ghost in the Shell is an official government organisation, there are also "benevolent" vigilante groups like the Knight Sabers (Bubblegum Crisis).
+Criminal syndicates also have their special forces e.g. "death squads".</description>
+            <picurl>238613.jpg</picurl>
+        </tag>
+        <tag id="2925" parentid="2874" weight="400" localspoiler="false" globalspoiler="false" verified="true" update="2012-10-07">
+            <name>war</name>
+            <description>War is a phenomenon of organized violent conflict, typified by extreme aggression, societal disruption and adaptation, and high mortality. The objective of warfare differs in accord with a group`s role in a conflict: The goals of offensive warfare are typically the submission, assimilation or destruction of another group, while the goals of defensive warfare are simply the repulsion of the offensive force and, often, survival itself. Relative to each other, combatants in warfare are called enemies. The terms military, militant, and militarism each refer to fundamental aspects of war, i.e. the organized group, the combative individual, and the supportive ethos (respectively).
+Source: wiki</description>
+            <picurl>56441.jpg</picurl>
+        </tag>
+        <tag id="2931" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2016-12-04">
+            <name>unsorted</name>
+            <description>a bunch of tags that still need to be either deleted or moved into proper places.</description>
+        </tag>
+        <tag id="3150" parentid="4522" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2016-09-04">
+            <name>social class issues</name>
+            <description>A character`s standing in society is cause of many issues. More generally, the society`s class structure is the source of many problems in the anime.
+A common example is class division; a strong and rigid class division between rich/elite and poor/commoners, with the elites having disproportionately more privilege than the common class.
+This can be applied not only when royalty and nobility are present, but also dystopian societies display often these divisions.
+Another example is a division between employees and management, with employees akin to the common class, and management akin to the elite class.</description>
+        </tag>
+        <tag id="3269" parentid="4316" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2011-01-11">
+            <name>genocide</name>
+            <description>The systematic killing of substantial numbers of people on the basis of ethnicity, religion, political opinion, social status, or other particularity.
+Acts committed with intent to destroy, in whole or in part, a national, ethnic, racial or religious group.</description>
+        </tag>
+        <tag id="3369" parentid="2931" weight="0" localspoiler="false" globalspoiler="false" verified="false" update="2014-06-23">
+            <name>human psyche</name>
+            <description>How that grey mass inside the skulls of us earthlings works.</description>
+        </tag>
+        <tag id="3436" parentid="2846" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-03-23">
+            <name>human experimentation</name>
+            <description>Genetic, biological, chemical or psychological experimentation on human beings are portrayed or their aftermath is shown.</description>
+        </tag>
+        <tag id="3818" parentid="2925" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2022-04-20">
+            <name>kids in war</name>
+            <description>When minors experience an armed conflict.</description>
+        </tag>
+        <tag id="3915" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2010-04-10">
+            <name>child abuse</name>
+            <description>Story depicts child abuse, which is a very complex and dangerous set of problems that include child neglect and the physical, emotional, and sexual abuse of children.</description>
+        </tag>
+        <tag id="3934" parentid="2605" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-04-10">
+            <name>non-linear</name>
+            <description>The story is told achronologically.</description>
+        </tag>
+        <tag id="4021" parentid="36" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2009-06-08">
+            <name>evil military</name>
+            <description>The military is depicted as being of a nefarious nature in this anime. Be it through the heartlessness that their soldiers convey, or the ruthless killing of innocents, the military in this anime is not to be messed with.</description>
+        </tag>
+        <tag id="4064" parentid="6151" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2018-08-13">
+            <name>CGI</name>
+            <description>Computer-generated imagery (CGI) or computer animation is the art of creating moving images via the use of computers. It is a subfield of computer graphics and animation. Increasingly it is created by means of 3D computer graphics, though 2D computer graphics are still widely used for stylistic, low bandwidth, and faster real-time rendering needs. Sometimes the target of the animation is the computer itself, but sometimes the target is another medium, such as film.</description>
+            <picurl>222249.jpg</picurl>
+        </tag>
+        <tag id="4196" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-01-23">
+            <name>fate worse than death</name>
+            <description>If you think death is the worst that can ever happen to someone, you had better think again: at least one character in this show is sure to end up in such a terrible way that many people would likely have preferred death if they had the choice. The fate of such characters is normally not for the faint of heart, and the audience is expected to at least sympathise with the poor character`s fate, and at times even be horrified at the shocking turn of events that led to their demise.</description>
+        </tag>
+        <tag id="4228" parentid="6151" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2009-11-09">
+            <name>subtle OP ED sequence change</name>
+            <description>A (small) part of the opening or ending sequence changes after a certain episode, usually to reflect a plot milestone.</description>
+        </tag>
+        <tag id="4316" parentid="6242" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2018-11-11">
+            <name>murder</name>
+            <description>To murder means to bring about someone else`s death, by a voluntary act. Whether it comes from the killer`s own hand or by exposing the victim to life-threatening circumstances, the result is foreseeable and sought by the perpetrator. Someone who murders as their profession/job is an http://anidb.net/t2399 [assassin or hitman].</description>
+        </tag>
+        <tag id="4335" parentid="2867" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2011-12-09">
+            <name>governmental censorship</name>
+            <description>Censorship is the suppression of speech or deletion of communicative material which may be considered objectionable, harmful or sensitive, as determined by a censor. In fiction (particularly dystopian sci-fi works) often used by totalitarian regimes to control the people.</description>
+        </tag>
+        <tag id="4342" parentid="2925" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-05-06">
+            <name>large-scale war</name>
+            <description>When the whole world, or, at least, a big part of it, partakes in the hell that is war.</description>
+        </tag>
+        <tag id="4522" parentid="2611" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2021-04-12">
+            <name>social commentary</name>
+            <description>Social commentary is the act of using rhetorical means to provide commentary on issues in a society. This is often done with the idea of implementing or promoting change by informing the general populace about a given problem and appealing to people`s sense of justice. Social commentary can be practiced through all forms of communication, from printed form, to conversations to computerized communication.
+Since this is anime, usually, the mores of Japan and the Japanese society are scrutinised, but not restricted to that.
+This tag should only apply to anime where social commentary is major theme that is explored thoroughly as a main (sub-)plot element. As social commentary, the anime should send a message to the viewers, criticising our society through fiction; merely portraying complex social elements such as racism is not sufficient.
+Examples of anime that provide social commentary:
+http://anidb.net/a812 [Roujin Z]: criticism of our healthcare system for the elderly and our growing reliance on artificial intelligence in medicine.
+http://anidb.net/a191 [GTO (Great Teacher Onizuka)]: many episodes criticise our education system in schools, as well as the ethics and struggles of teaching, showing the negative effects of bullying in schools.
+http://anidb.net/a4121 [NHK ni Youkoso!]: criticises the Otaku culture.
+Non-examples:
+http://anidb.net/a10401 [Tokyo Ghoul]: depicts two different living species hating each other (a common trope in fiction, including anime) as an excuse for action and violence, as well as resolving conflicts between the two species that are irrelevant to our social issues.
+Source: Wikipedia</description>
+        </tag>
+        <tag id="4565" parentid="2925" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2011-08-17">
+            <name>war-zone realities</name>
+            <description>War is hell. This tag is for when characters experience the hell of war... not just the exciting stuff blowing up part.</description>
+        </tag>
+        <tag id="4663" parentid="2605" weight="100" localspoiler="false" globalspoiler="false" verified="true" update="2015-01-31">
+            <name>tone changes</name>
+            <description>The anime switches quickly, often rather drastically between different moods or tones, sometimes even on the same scene.</description>
+        </tag>
+        <tag id="4665" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2015-02-26">
+            <name>propaganda</name>
+            <description>Propaganda is communication aimed at influencing the attitude of a community toward some cause or position. As opposed to impartially providing information, propaganda in its most basic sense, presents information primarily to influence an audience. Propaganda often presents facts selectively (thus lying by omission) to encourage a particular synthesis, or uses loaded messages to produce an emotional rather than rational response to the information presented. The desired result is a change of the attitude toward the subject in the target audience to further a political agenda.</description>
+        </tag>
+        <tag id="4952" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true">
+            <name>nationalism</name>
+        </tag>
+        <tag id="5851" parentid="6230" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2018-11-01">
+            <name>female protagonist</name>
+            <description>The anime has a female protagonist.</description>
+        </tag>
+        <tag id="5854" parentid="4665" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2013-01-21">
+            <name>wartime propaganda</name>
+        </tag>
+        <tag id="6068" parentid="6242" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2017-04-20">
+            <name>human sacrifice</name>
+            <description>Human sacrifice is the act of killing one or more human beings as part of a ritual. Throughout the majority of human history, primitive societies have engaged in human sacrifice, generally as a religious act, such as an offering to please or appease deities, spirits, or the deceased. Other uses that have been seen include magic rituals, usually related to black magic or the summoning of demons.</description>
+        </tag>
+        <tag id="6149" parentid="30" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-09-10">
+            <name>TO BE MOVED TO CHARACTER</name>
+            <description>Tags under this parent tag are going to be moved to character tags and removed from the anime they`re currently assigned to. They will be blocked from the anime system once that move is complete. Please help with that job if you know what characters they should be assigned to.</description>
+        </tag>
+        <tag id="6151" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-09-10">
+            <name>technical aspects</name>
+            <description>It may sometimes be useful to know about technical aspects of a show, such as information about its broadcasting or censorship. Such information can be found here.</description>
+        </tag>
+        <tag id="6173" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-09-24">
+            <name>origin</name>
+        </tag>
+        <tag id="6230" parentid="2605" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2014-10-20">
+            <name>cast</name>
+        </tag>
+        <tag id="6242" parentid="2607" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2019-07-24">
+            <name>death</name>
+            <description>Death is the state of no longer being alive or the process of ceasing to be alive.</description>
+        </tag>
+        <tag id="7050" parentid="2611" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2019-04-18">
+            <name>speculative fiction</name>
+            <description>Speculative fiction is an umbrella genre encompassing fiction with certain elements that do not exist in the real world, often in the context of supernatural, futuristic or other imaginative themes. This includes, but is not limited to, science fiction, fantasy, superhero fiction, horror, utopian and dystopian fiction, fairytale fantasy, supernatural fiction, as well as combinations thereof.
+Source: Wikipedia</description>
+        </tag>
+        <tag id="7885" parentid="6173" weight="0" localspoiler="false" globalspoiler="false" verified="true" update="2021-11-07">
+            <name>Japanese production</name>
+        </tag>
+    </tags>
+    <characters>
+        <character id="108817" type="main character in" update="2021-03-06">
+            <rating votes="39">7.10</rating>
+            <name>Shin`ei Nouzen</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>255030.jpg</picture>
+            <seiyuu id="24335" picture="192864.jpg">Chiba Shouya</seiyuu>
+        </character>
+        <character id="108818" type="main character in" update="2021-03-06">
+            <rating votes="74">8.28</rating>
+            <name>Vladilena Milize</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>255029.jpg</picture>
+            <seiyuu id="53526" picture="295607.jpg">Hasegawa Ikumi</seiyuu>
+        </character>
+        <character id="115825" type="secondary cast in" update="2021-03-06">
+            <rating votes="35">7.12</rating>
+            <name>Anju Emma</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258132.jpg</picture>
+            <seiyuu id="2296" picture="189623.jpg">Hayami Saori</seiyuu>
+        </character>
+        <character id="115826" type="secondary cast in" update="2021-03-06">
+            <rating votes="25">3.49</rating>
+            <name>Henrietta Penrose</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258144.jpg</picture>
+            <seiyuu id="54091" picture="273283.jpg">Sugiyama Riho</seiyuu>
+        </character>
+        <character id="115827" type="secondary cast in" update="2021-03-06">
+            <rating votes="14">7.53</rating>
+            <name>Kaye Tanya</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258130.jpg</picture>
+            <seiyuu id="33578" picture="225440.jpg">Shiraishi Haruka</seiyuu>
+        </character>
+        <character id="115828" type="appears in" update="2021-03-06">
+            <rating votes="2">4.63</rating>
+            <name>Kujou Niko</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258135.jpg</picture>
+            <seiyuu id="23534" picture="267153.jpg">Murata Taishi</seiyuu>
+        </character>
+        <character id="115829" type="secondary cast in" update="2021-03-06">
+            <rating votes="19">6.90</rating>
+            <name>Kurena Kukumila</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258133.jpg</picture>
+            <seiyuu id="55692" picture="224737.jpg">Suzushiro Sayumi</seiyuu>
+        </character>
+        <character id="115830" type="secondary cast in" update="2021-03-06">
+            <rating votes="8">6.59</rating>
+            <name>Jerome Karlestar</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258145.jpg</picture>
+            <seiyuu id="17631" picture="172640.jpg">Mikami Satoshi</seiyuu>
+        </character>
+        <character id="115831" type="secondary cast in" update="2021-03-06">
+            <rating votes="13">5.49</rating>
+            <name>Theoto Rikka</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258129.jpg</picture>
+            <seiyuu id="45121" picture="303418.jpg">Fujiwara Natsumi</seiyuu>
+        </character>
+        <character id="115832" type="secondary cast in" update="2021-03-06">
+            <rating votes="7">7.63</rating>
+            <name>Daiya Iruma</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258131.jpg</picture>
+            <seiyuu id="39260" picture="150015.jpg">Ishiya Haruki</seiyuu>
+        </character>
+        <character id="115833" type="appears in" update="2021-03-06">
+            <rating votes="2">3.85</rating>
+            <name>Chise Ousen</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258138.jpg</picture>
+            <seiyuu id="57159" picture="228654.jpg">Ono Masamu</seiyuu>
+        </character>
+        <character id="115834" type="appears in" update="2021-03-06">
+            <rating votes="1">3.85</rating>
+            <name>Touzan Sasha</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258141.jpg</picture>
+            <seiyuu id="54194" picture="242881.jpg">Ban Taito</seiyuu>
+        </character>
+        <character id="115835" type="appears in" update="2021-03-06">
+            <rating votes="1">3.85</rating>
+            <name>Touma Soubi</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258137.jpg</picture>
+            <seiyuu id="50468" picture="226248.jpg">Fukuhara Katsumi</seiyuu>
+        </character>
+        <character id="115836" type="appears in" update="2021-03-06">
+            <rating votes="2">3.85</rating>
+            <name>Hart Keets</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258134.jpg</picture>
+            <seiyuu id="34784" picture="264365.jpg">Yamashita Daiki</seiyuu>
+        </character>
+        <character id="115837" type="appears in" update="2021-03-06">
+            <rating votes="4">5.00</rating>
+            <name>Maina Yatomika</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258139.jpg</picture>
+            <seiyuu id="59837" picture="244357.jpg">Kazama Mayuko</seiyuu>
+        </character>
+        <character id="115838" type="appears in" update="2021-03-06">
+            <rating votes="6">6.03</rating>
+            <name>Mikuri Kairou</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258140.jpg</picture>
+            <seiyuu id="47010" picture="306028.jpg">Nukui Yuka</seiyuu>
+        </character>
+        <character id="115839" type="secondary cast in" update="2021-03-06">
+            <rating votes="13">8.32</rating>
+            <name>Raiden Shuga</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258128.jpg</picture>
+            <seiyuu id="37882" picture="173035.jpg">Yamashita Seiichirou</seiyuu>
+        </character>
+        <character id="115840" type="appears in" update="2021-03-06">
+            <rating votes="2">3.85</rating>
+            <name>Rui Kino</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258136.jpg</picture>
+            <seiyuu id="55754" picture="228870.jpg">Ueki Shin`ei</seiyuu>
+        </character>
+        <character id="115841" type="appears in" update="2021-03-06">
+            <rating votes="6">5.08</rating>
+            <name>Rekka Rin</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258142.jpg</picture>
+            <seiyuu id="29972" picture="240161.jpg">Ishigami Shizuka</seiyuu>
+        </character>
+        <character id="115842" type="secondary cast in" update="2021-03-06">
+            <rating votes="8">6.77</rating>
+            <name>Lev Aldrecht</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>258143.jpg</picture>
+            <seiyuu id="2231" picture="235895.jpg">Kusunoki Taiten</seiyuu>
+        </character>
+        <character id="115843" type="appears in" update="2021-03-06">
+            <name>M1A4 Juggernaut</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>258146.jpg</picture>
+        </character>
+        <character id="115844" type="appears in" update="2021-03-06">
+            <rating votes="2">6.01</rating>
+            <name>Scavenger</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>258147.jpg</picture>
+        </character>
+        <character id="115845" type="appears in" update="2021-03-06">
+            <name>Ameise</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>258148.jpg</picture>
+        </character>
+        <character id="115846" type="appears in" update="2021-03-06">
+            <name>Grauwolf</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>258149.jpg</picture>
+        </character>
+        <character id="115847" type="appears in" update="2021-03-06">
+            <name>Lowe</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>258150.jpg</picture>
+        </character>
+        <character id="115848" type="appears in" update="2021-03-06">
+            <name>Eintagsfliege</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>258151.jpg</picture>
+        </character>
+        <character id="117854" type="appears in" update="2021-06-19">
+            <rating votes="1">3.85</rating>
+            <name>Io Dodansey</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261611.jpg</picture>
+        </character>
+        <character id="117855" type="appears in" update="2021-06-19">
+            <rating votes="1">3.85</rating>
+            <name>Ochi Anton</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261610.jpg</picture>
+        </character>
+        <character id="117856" type="appears in" update="2021-06-19">
+            <rating votes="1">3.85</rating>
+            <name>Kariya Rouga</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261608.jpg</picture>
+        </character>
+        <character id="117857" type="appears in" update="2021-06-19">
+            <rating votes="2">3.85</rating>
+            <name>Kuroto Hinie</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261605.jpg</picture>
+            <seiyuu id="34767" picture="129977.jpg">Shinohara Koutarou</seiyuu>
+        </character>
+        <character id="117858" type="appears in" update="2021-06-19">
+            <rating votes="1">3.85</rating>
+            <name>Shuri Gillis</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261609.jpg</picture>
+        </character>
+        <character id="117859" type="appears in" update="2021-06-19">
+            <rating votes="6">6.02</rating>
+            <name>Shourei Nouzen</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261612.jpg</picture>
+            <seiyuu id="34070" picture="11215.jpeg">Furukawa Makoto</seiyuu>
+        </character>
+        <character id="117860" type="appears in" update="2021-06-19">
+            <rating votes="1">3.85</rating>
+            <name>Hariz Senya</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261607.jpg</picture>
+        </character>
+        <character id="117861" type="appears in" update="2021-06-19">
+            <rating votes="1">3.85</rating>
+            <name>Mashu Nanaki</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261604.jpg</picture>
+        </character>
+        <character id="117862" type="appears in" update="2021-06-19">
+            <rating votes="1">4.61</rating>
+            <name>Mina Shiroka</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>261606.jpg</picture>
+        </character>
+        <character id="117863" type="appears in" update="2021-06-19">
+            <name>Dinozauria</name>
+            <gender>unknown</gender>
+            <charactertype id="4">Vessel</charactertype>
+            <picture>261603.jpg</picture>
+        </character>
+        <character id="118477" type="appears in" update="2021-07-14">
+            <rating votes="3">5.09</rating>
+            <name>Shinjin (Onna)</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262845.jpg</picture>
+            <seiyuu id="38296" picture="228671.jpg">Aoyama Yoshino</seiyuu>
+        </character>
+        <character id="118478" type="appears in" update="2021-07-14">
+            <rating votes="1">3.85</rating>
+            <name>Shinjin (Otoko)</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262844.jpg</picture>
+            <seiyuu id="61140" picture="249632.jpg">Oono Tomohiro</seiyuu>
+        </character>
+        <character id="118479" type="appears in" update="2021-07-14">
+            <rating votes="1">3.18</rating>
+            <name>Koushi</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262846.jpg</picture>
+            <seiyuu id="36693" picture="242898.jpg">Ishikari Yuuki</seiyuu>
+        </character>
+        <character id="118480" type="appears in" update="2021-07-14">
+            <rating votes="2">6.76</rating>
+            <name>Vaclav Milize</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262847.jpg</picture>
+            <seiyuu id="3185" picture="171529.jpg">Terasoma Masaki</seiyuu>
+        </character>
+        <character id="118481" type="appears in" update="2021-07-14">
+            <rating votes="1">7.08</rating>
+            <name>Lena (Youshou)</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262848.jpg</picture>
+            <seiyuu id="53526" picture="295607.jpg">Hasegawa Ikumi</seiyuu>
+        </character>
+        <character id="118482" type="appears in" update="2021-07-14">
+            <rating votes="2">4.75</rating>
+            <name>Josei Caster</name>
+            <gender>female</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262849.jpg</picture>
+            <seiyuu id="57044" picture="228256.jpg">Miwa Natsuki</seiyuu>
+        </character>
+        <character id="118483" type="appears in" update="2021-07-14">
+            <rating votes="1">3.85</rating>
+            <name>Pilot</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262850.jpg</picture>
+            <seiyuu id="42617" picture="170041.jpg">Nakamura Kazumasa</seiyuu>
+        </character>
+        <character id="118484" type="appears in" update="2021-07-14">
+            <rating votes="3">5.51</rating>
+            <name>Shin (Youshou)</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>262851.jpg</picture>
+            <seiyuu id="40338" picture="205179.jpg">Tomari Asuna</seiyuu>
+        </character>
+        <character id="132387" type="appears in" update="2023-05-14">
+            <rating votes="4">7.37</rating>
+            <name>Fido</name>
+            <gender>male</gender>
+            <charactertype id="1">Character</charactertype>
+            <picture>289367.jpg</picture>
+        </character>
+    </characters>
+    <episodes>
+        <episode id="238801" update="2021-04-13">
+            <epno type="1">1</epno>
+            <length>25</length>
+            <airdate>2021-04-11</airdate>
+            <rating votes="20">5.15</rating>
+            <title xml:lang="ja">アンダーテイカー</title>
+            <title xml:lang="en">Undertaker</title>
+            <title xml:lang="de">Undertaker</title>
+            <title xml:lang="fr">Undertaker</title>
+            <title xml:lang="ru">Андертейкер</title>
+            <title xml:lang="x-jat">Undertaker</title>
+            <summary>The Republic of San Magnolia fights a safe humane war using drones. In reality, however, the drones are piloted by humans called 86s, who are called "pigs" and considered less than human.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GEVUZ8ZEW</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="238802" update="2021-04-23">
+            <epno type="1">2</epno>
+            <length>25</length>
+            <airdate>2021-04-18</airdate>
+            <rating votes="18">6.76</rating>
+            <title xml:lang="ja">スピアヘッド</title>
+            <title xml:lang="en">Spearhead</title>
+            <title xml:lang="de">Spearhead</title>
+            <title xml:lang="fr">Spearhead</title>
+            <title xml:lang="ru">«Спирхед»</title>
+            <title xml:lang="x-jat">Spearhead</title>
+            <summary>As Lena lives a life of safety and comfort inside the walls of her city, the 86ers fight a terrible battle against an unstoppable and inhuman enemy.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>G7PU4W498</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="238803" update="2021-04-30">
+            <epno type="1">3</epno>
+            <length>25</length>
+            <airdate>2021-04-25</airdate>
+            <rating votes="16">6.37</rating>
+            <title xml:lang="ja">死にたくない</title>
+            <title xml:lang="en">I Don`t Want to Die</title>
+            <title xml:lang="de">Ich will nicht sterben</title>
+            <title xml:lang="fr">Je veux pas mourir</title>
+            <title xml:lang="ru">Я не хочу умирать</title>
+            <title xml:lang="x-jat">Shinitakunai</title>
+            <summary>Lena finds herself growing closer to the Spearhead squadron, or so she thinks. But a deadly battle drastically changes her perspective.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>G9DUEDE3V</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="238804" update="2021-05-08">
+            <epno type="1">4</epno>
+            <length>25</length>
+            <airdate>2021-05-02</airdate>
+            <rating votes="17">5.29</rating>
+            <title xml:lang="ja">本当の名前を</title>
+            <title xml:lang="en">Real Name</title>
+            <title xml:lang="de">Wahrer Name</title>
+            <title xml:lang="fr">Leur véritable nom</title>
+            <title xml:lang="ru">Настоящие имена</title>
+            <title xml:lang="x-jat">Hontou no Namae o</title>
+            <summary>After a brutal death, Lena comes to terms with her real status as an Alba, and what it means to force another to fight for your sake.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GX9UQKQ0V</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="238805" update="2022-12-13">
+            <epno type="2">S4</epno>
+            <length>25</length>
+            <airdate>2021-03-28</airdate>
+            <title xml:lang="ja">放送直前特番</title>
+            <title xml:lang="en">Pre-Broadcast Special</title>
+            <title xml:lang="x-jat">Housou Chokuzen Tokuban</title>
+        </episode>
+        <episode id="239778" update="2021-05-16">
+            <epno type="1">5</epno>
+            <length>25</length>
+            <airdate>2021-05-09</airdate>
+            <rating votes="17">7.06</rating>
+            <title xml:lang="ja">私も一緒に</title>
+            <title xml:lang="en">I`m with You</title>
+            <title xml:lang="de">Ich bin bei dir</title>
+            <title xml:lang="fr">À vos côtés</title>
+            <title xml:lang="ru">Я буду рядом</title>
+            <title xml:lang="x-jat">Watashi mo Issho ni</title>
+            <summary>Lena learns the truth about the upcoming end of the war, and how the Legion is a much more deadly threat than she though.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>G4VUQMQ2P</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="239779" update="2021-05-22">
+            <epno type="1">6</epno>
+            <length>25</length>
+            <airdate>2021-05-16</airdate>
+            <rating votes="16">6.12</rating>
+            <title xml:lang="ja">最後まで</title>
+            <title xml:lang="en">Through to the End</title>
+            <title xml:lang="de">Bis zum Ende</title>
+            <title xml:lang="fr">Jusqu’à la fin</title>
+            <title xml:lang="ru">До самого конца</title>
+            <title xml:lang="x-jat">Saigo made</title>
+            <summary>Spearhead enjoys a brief respite near the cherry blossoms outside the wall, but a deadly attack brings the dangers of war even closer to home.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>G14U4X4M3</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="239780" update="2021-05-29">
+            <epno type="1">7</epno>
+            <length>25</length>
+            <airdate>2021-05-23</airdate>
+            <rating votes="17">6.71</rating>
+            <title xml:lang="ja">忘れないでいてくれますか?</title>
+            <title xml:lang="en">Will You Remember Me?</title>
+            <title xml:lang="de">Wirst du dich an mich erinnern?</title>
+            <title xml:lang="fr">Vous vous souviendrez de nous ?</title>
+            <title xml:lang="ru">Вы можете не забывать нас?</title>
+            <title xml:lang="x-jat">Wasurenaide Ite Kuremasuka?</title>
+            <summary>As the day of the festival arrives, Lena and Shin watch the fireworks and enjoy a brief respite from their battles.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GJWU2J2VJ</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="239781" update="2021-06-02">
+            <epno type="1">8</epno>
+            <length>25</length>
+            <airdate>2021-05-30</airdate>
+            <rating votes="17">6.67</rating>
+            <title xml:lang="ja">行こう</title>
+            <title xml:lang="en">Let`s Go</title>
+            <title xml:lang="de">Gehen wir.</title>
+            <title xml:lang="fr">Partons</title>
+            <title xml:lang="ru">Идём</title>
+            <title xml:lang="x-jat">Ikou</title>
+            <summary>Sayu`s brother has tracked her down, and she realizes it`s only a matter of time before she has to go home. She`s forced to reflect; what did she learn since she ran away, and what will she take home with her?
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GN7UDWD47</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="240352" update="2021-06-08">
+            <epno type="1">9</epno>
+            <length>25</length>
+            <airdate>2021-06-06</airdate>
+            <rating votes="17">8.13</rating>
+            <title xml:lang="ja">さよなら</title>
+            <title xml:lang="en">Goodbye</title>
+            <title xml:lang="de">Lebwohl</title>
+            <title xml:lang="fr">Adieu</title>
+            <title xml:lang="ru">Прощай</title>
+            <title xml:lang="x-jat">Sayonara</title>
+            <summary>Shin confronts his brother deep within Legion held territory. But even if he wins, there`s no going back.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GK9U383XQ</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="240353" update="2021-06-18">
+            <epno type="1">10</epno>
+            <length>25</length>
+            <airdate>2021-06-13</airdate>
+            <rating votes="15">7.73</rating>
+            <title xml:lang="ja">ありがとう</title>
+            <title xml:lang="en">Thank You</title>
+            <title xml:lang="de">Danke</title>
+            <title xml:lang="fr">Merci</title>
+            <title xml:lang="ru">Спасибо</title>
+            <title xml:lang="x-jat">Arigatou</title>
+            <summary>The crew of Spearhead has left on their final mission, never to return home. What awaits them outside the borders of their home?
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GMKUX5XV8</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="240354" update="2021-06-27">
+            <epno type="1">11</epno>
+            <length>25</length>
+            <airdate>2021-06-20</airdate>
+            <rating votes="17">8.61</rating>
+            <title xml:lang="ja">行くよ</title>
+            <title xml:lang="en">Here We Go</title>
+            <title xml:lang="de">Gehen wir</title>
+            <title xml:lang="fr">On arrive</title>
+            <title xml:lang="ru">Я иду</title>
+            <title xml:lang="x-jat">Iku yo</title>
+            <summary>Spearhead Squadron comes to the end of their long road, and a new journey begins for Lena...
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>GVWU0P095</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="241278" recap="true" update="2022-12-13">
+            <epno type="2">S1</epno>
+            <length>25</length>
+            <airdate>2021-06-27</airdate>
+            <rating votes="1">4.41</rating>
+            <title xml:lang="ja">Special Edition 戦野に紅く雛罌粟の咲く</title>
+            <title xml:lang="en">Special Edition: The Poppies Bloom Red on the Battlefield</title>
+            <title xml:lang="de">Der Klatschmohn blüht rot auf dem Schlachtfeld</title>
+            <title xml:lang="x-jat">Special Edition: Sen`ya ni Akaku Hinageshi no Saku</title>
+            <summary>In this recap episode, Lena reflects on the events of the past months, and how she came to meet the men and women of Spearhead.
+Source: crunchyroll</summary>
+            <resources>
+                <resource type="28">
+                    <externalentity>
+                        <identifier>G31UX7X91</identifier>
+                    </externalentity>
+                </resource>
+            </resources>
+        </episode>
+        <episode id="241552" update="2022-12-13">
+            <epno type="3">C8</epno>
+            <length>2</length>
+            <airdate>2021-04-18</airdate>
+            <title xml:lang="en">Ending 1a</title>
+        </episode>
+        <episode id="241553" update="2022-12-13">
+            <epno type="3">C9</epno>
+            <length>2</length>
+            <airdate>2021-04-25</airdate>
+            <title xml:lang="en">Ending 1b</title>
+        </episode>
+        <episode id="241554" update="2022-12-13">
+            <epno type="3">C10</epno>
+            <length>2</length>
+            <airdate>2021-05-02</airdate>
+            <title xml:lang="en">Ending 2a</title>
+        </episode>
+        <episode id="241555" update="2022-12-13">
+            <epno type="3">C11</epno>
+            <length>2</length>
+            <airdate>2021-05-09</airdate>
+            <title xml:lang="en">Ending 1c</title>
+        </episode>
+        <episode id="241556" update="2022-12-13">
+            <epno type="3">C12</epno>
+            <length>2</length>
+            <airdate>2021-05-16</airdate>
+            <title xml:lang="en">Ending 2b</title>
+        </episode>
+        <episode id="241557" update="2022-12-13">
+            <epno type="3">C13</epno>
+            <length>2</length>
+            <airdate>2021-05-23</airdate>
+            <title xml:lang="en">Ending 1d</title>
+        </episode>
+        <episode id="241558" update="2022-12-13">
+            <epno type="3">C14</epno>
+            <length>2</length>
+            <airdate>2021-05-30</airdate>
+            <title xml:lang="en">Ending 2c</title>
+        </episode>
+        <episode id="241559" update="2022-12-13">
+            <epno type="3">C15</epno>
+            <length>2</length>
+            <airdate>2021-06-20</airdate>
+            <title xml:lang="en">Ending 1e</title>
+        </episode>
+        <episode id="241560" update="2023-03-18">
+            <epno type="3">C16</epno>
+            <length>3</length>
+            <airdate>2021-06-27</airdate>
+            <title xml:lang="en">Ending 3</title>
+        </episode>
+        <episode id="241562" update="2021-06-27">
+            <epno type="3">C1</epno>
+            <length>2</length>
+            <airdate>2021-04-11</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1a</title>
+        </episode>
+        <episode id="241563" update="2021-06-27">
+            <epno type="3">C2</epno>
+            <length>2</length>
+            <airdate>2021-05-02</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1b</title>
+        </episode>
+        <episode id="241564" update="2021-06-27">
+            <epno type="3">C3</epno>
+            <length>2</length>
+            <airdate>2021-05-16</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1c</title>
+        </episode>
+        <episode id="241565" update="2021-06-27">
+            <epno type="3">C4</epno>
+            <length>2</length>
+            <airdate>2021-05-23</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1d</title>
+        </episode>
+        <episode id="241566" update="2021-06-27">
+            <epno type="3">C5</epno>
+            <length>2</length>
+            <airdate>2021-05-30</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1e</title>
+        </episode>
+        <episode id="241567" update="2022-12-13">
+            <epno type="3">C6</epno>
+            <length>2</length>
+            <airdate>2021-06-06</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1f</title>
+        </episode>
+        <episode id="259101" update="2022-12-13">
+            <epno type="2">S2</epno>
+            <length>4</length>
+            <airdate>2021-06-06</airdate>
+            <title xml:lang="en">Episode 9 Ending</title>
+        </episode>
+        <episode id="259102" update="2022-12-13">
+            <epno type="2">S3</epno>
+            <length>2</length>
+            <airdate>2021-06-13</airdate>
+            <title xml:lang="en">Episode 10 Ending</title>
+        </episode>
+        <episode id="261708" update="2022-12-13">
+            <epno type="3">C7</epno>
+            <length>2</length>
+            <airdate>2021-06-20</airdate>
+            <rating votes="1">2.44</rating>
+            <title xml:lang="en">Opening 1g</title>
+        </episode>
+        <episode id="264565" update="2023-04-13">
+            <epno type="4">T9</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 1 Preview</title>
+        </episode>
+        <episode id="264566" update="2023-04-13">
+            <epno type="4">T10</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 2 Preview</title>
+        </episode>
+        <episode id="264567" update="2023-04-13">
+            <epno type="4">T11</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 3 Preview</title>
+        </episode>
+        <episode id="264568" update="2023-04-13">
+            <epno type="4">T12</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 4 Preview</title>
+        </episode>
+        <episode id="264569" update="2023-04-13">
+            <epno type="4">T13</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 5 Preview</title>
+        </episode>
+        <episode id="264570" update="2023-04-13">
+            <epno type="4">T14</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 6 Preview</title>
+        </episode>
+        <episode id="264571" update="2023-04-13">
+            <epno type="4">T15</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 7 Preview</title>
+        </episode>
+        <episode id="264572" update="2023-04-13">
+            <epno type="4">T16</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 8 Preview</title>
+        </episode>
+        <episode id="264573" update="2023-04-13">
+            <epno type="4">T17</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 9 Preview</title>
+        </episode>
+        <episode id="264574" update="2023-04-13">
+            <epno type="4">T18</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 10 Preview</title>
+        </episode>
+        <episode id="264575" update="2023-04-13">
+            <epno type="4">T19</epno>
+            <length>1</length>
+            <title xml:lang="en">Episode 11 Preview</title>
+        </episode>
+        <episode id="265385" update="2023-04-13">
+            <epno type="4">T1</epno>
+            <length>2</length>
+            <airdate>2020-12-22</airdate>
+            <title xml:lang="ja">第1弾PV</title>
+            <title xml:lang="en">PV 1 (1:42)</title>
+            <title xml:lang="x-jat">Dai 1 Dan PV</title>
+        </episode>
+        <episode id="265386" update="2023-04-13">
+            <epno type="4">T2</epno>
+            <length>3</length>
+            <airdate>2021-03-06</airdate>
+            <title xml:lang="ja">第2弾PV</title>
+            <title xml:lang="en">PV 2 (2:25)</title>
+            <title xml:lang="x-jat">Dai 2 Dan PV</title>
+        </episode>
+        <episode id="265387" update="2023-04-13">
+            <epno type="4">T3</epno>
+            <length>3</length>
+            <airdate>2021-03-27</airdate>
+            <title xml:lang="ja">第3弾PV</title>
+            <title xml:lang="en">PV 3 (2:24)</title>
+            <title xml:lang="x-jat">Dai 3 Dan PV</title>
+        </episode>
+        <episode id="265388" update="2023-04-13">
+            <epno type="4">T4</epno>
+            <length>1</length>
+            <airdate>2021-03-27</airdate>
+            <title xml:lang="ja">第1弾CM</title>
+            <title xml:lang="en">CM 1 (0:15)</title>
+            <title xml:lang="x-jat">Dai 1 Dan CM</title>
+        </episode>
+        <episode id="265389" update="2023-04-13">
+            <epno type="4">T5</epno>
+            <length>1</length>
+            <airdate>2021-04-10</airdate>
+            <title xml:lang="ja">オリジナル・サウンドトラックCM</title>
+            <title xml:lang="en">Original Soundtrack CM (0:15)</title>
+        </episode>
+        <episode id="265390" update="2023-04-13">
+            <epno type="4">T6</epno>
+            <length>1</length>
+            <title xml:lang="ja">オリジナル・サウンドトラックCM</title>
+            <title xml:lang="en">Original Soundtrack CM (0:15)</title>
+        </episode>
+        <episode id="265391" update="2023-04-13">
+            <epno type="4">T8</epno>
+            <length>1</length>
+            <airdate>2021-04-17</airdate>
+            <title xml:lang="ja">Blu-ray&amp;DVD発売決定CM</title>
+            <title xml:lang="en">Blu-ray &amp; DVD CM Vol. 1 (0:15)</title>
+        </episode>
+        <episode id="265392" update="2023-04-13">
+            <epno type="4">T7</epno>
+            <length>1</length>
+            <title xml:lang="en">Blu-ray &amp; DVD CM (0:15)</title>
+        </episode>
+    </episodes>
+</anime>

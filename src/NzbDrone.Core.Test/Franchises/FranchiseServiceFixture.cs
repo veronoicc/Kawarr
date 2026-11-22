@@ -304,7 +304,7 @@ namespace NzbDrone.Core.Test.Franchises
                   .Returns(AniDbCache.Create(7525, ReadAllText("Files/AniDb/7525.xml"), DateTime.UtcNow.AddDays(-9)));
             Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.Native);
 
-            Subject.Handle(new ConfigSavedEvent());
+            Subject.HandleAsync(new ConfigSavedEvent());
 
             _franchises.Single().Title.Should().Be("俺の妹がこんなに可愛いわけがない");
             Mocker.GetMock<IFranchiseRepository>().Verify(r => r.Update(It.IsAny<Franchise>()), Times.Once());
@@ -318,7 +318,7 @@ namespace NzbDrone.Core.Test.Franchises
                   .Setup(c => c.FindByAniDbId(7525))
                   .Returns(AniDbCache.Create(7525, ReadAllText("Files/AniDb/7525.xml"), DateTime.UtcNow));
 
-            Subject.Handle(new ConfigSavedEvent());
+            Subject.HandleAsync(new ConfigSavedEvent());
 
             Mocker.GetMock<IFranchiseRepository>().Verify(r => r.Update(It.IsAny<Franchise>()), Times.Never());
         }

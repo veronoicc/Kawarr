@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Franchises
         Franchise Update(Franchise franchise);
     }
 
-    public class FranchiseService : IFranchiseService, IHandle<ConfigSavedEvent>
+    public class FranchiseService : IFranchiseService, IHandleAsync<ConfigSavedEvent>
     {
         // ponytail: 60-entry BFS cap; raise or page if a real franchise exceeds it
         private const int MaxEntries = 60;
@@ -172,33 +172,31 @@ namespace NzbDrone.Core.Franchises
         }
 
         // Recomputes the stored title of every franchise from its root entry's cached XML (TitleLanguage changed).
-        public void Handle(ConfigSavedEvent message)
+        // Async and lock-free: it only needs the DB and cached XML, so a config save never waits for a BFS.
+        public void HandleAsync(ConfigSavedEvent message)
         {
-            lock (ResolveLock)
+            foreach (var franchise in _franchiseRepository.All())
             {
-                foreach (var franchise in _franchiseRepository.All())
+                try
                 {
-                    try
+                    var cached = _aniDbCache.FindByAniDbId(franchise.RootAniDbId);
+
+                    if (cached == null)
                     {
-                        var cached = _aniDbCache.FindByAniDbId(franchise.RootAniDbId);
-
-                        if (cached == null)
-                        {
-                            continue;
-                        }
-
-                        var title = DisplayTitle(ToNode(franchise.RootAniDbId, AniDbAnimeParser.Parse(cached.GetXml())));
-
-                        if (title != franchise.Title)
-                        {
-                            franchise.Title = title;
-                            _franchiseRepository.Update(franchise);
-                        }
+                        continue;
                     }
-                    catch (Exception ex)
+
+                    var title = DisplayTitle(ToNode(franchise.RootAniDbId, AniDbAnimeParser.Parse(cached.GetXml())));
+
+                    if (title != franchise.Title)
                     {
-                        _logger.Warn(ex, "Unable to refresh the title of franchise {0}", franchise.Id);
+                        franchise.Title = title;
+                        _franchiseRepository.Update(franchise);
                     }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warn(ex, "Unable to refresh the title of franchise {0}", franchise.Id);
                 }
             }
         }

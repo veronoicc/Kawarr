@@ -22,6 +22,7 @@ import SeriesDetailsPath from 'Series/Details/SeriesDetailsPath';
 import SeriesPoster from 'Series/SeriesPoster';
 import { useSingleSeries } from 'Series/useSeries';
 import QualityProfileName from 'Settings/Profiles/Quality/QualityProfileName';
+import settingsStyles from 'Settings/Settings.module.css';
 import { getFormatLabel } from 'Utilities/Series/animeLabels';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import monitorNewEntriesOptions from 'Utilities/Series/monitorNewEntriesOptions';
@@ -202,7 +203,7 @@ function FranchisePage() {
         <FranchiseHeader franchise={franchise} />
 
         <div className={detailsStyles.contentContainer}>
-          <div>
+          <div className={settingsStyles.pageSection}>
             <SectionHeading title={translate('FranchiseEntries')} />
 
             {entries.length ? (
@@ -220,7 +221,7 @@ function FranchisePage() {
             )}
           </div>
 
-          <div>
+          <div className={settingsStyles.pageSection}>
             <SectionHeading title={translate('FranchiseRelations')} />
 
             <FranchiseRelationGraph entries={entries} relations={relations} />

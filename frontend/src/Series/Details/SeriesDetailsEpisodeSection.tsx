@@ -1,8 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useAppDimension } from 'App/appStore';
 import CommandNames from 'Commands/CommandNames';
 import { useCommands, useExecuteCommand } from 'Commands/useCommands';
 import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
@@ -23,6 +30,7 @@ import {
 } from 'Episode/episodeOptionsStore';
 import { getQueryKey, useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import { useEpisodeTypeEpisodes } from 'Episode/useEpisodes';
+import { EpisodeFileContext } from 'EpisodeFile/EpisodeFileProvider';
 import { align, icons, tooltipPositions } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
@@ -33,6 +41,8 @@ import SeasonInteractiveSearchModal from 'Series/Search/SeasonInteractiveSearchM
 import { useSingleSeries } from 'Series/useSeries';
 import { TableOptionsChangePayload } from 'typings/Table';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
+import isBefore from 'Utilities/Date/isBefore';
+import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import getToggledRange from 'Utilities/Table/getToggledRange';
 import EpisodeRow from './EpisodeRow';
@@ -110,6 +120,24 @@ function SeriesDetailsEpisodeSection({
   const monitoredEpisodeCount = items.filter((item) => item.monitored).length;
   const hasMonitoredEpisodes = monitoredEpisodeCount > 0;
   const totalEpisodeCount = items.length;
+  // Upstream season semantics: has a file, or monitored and already aired.
+  const episodeCount = items.filter(
+    (item) =>
+      item.episodeFileId || (item.monitored && isBefore(item.airDateUtc))
+  ).length;
+  const series = useSingleSeries(seriesId)!;
+  const episodeFiles = useContext(EpisodeFileContext);
+  const seasonStatisticsSize =
+    series.seasons.find((s) => s.seasonNumber === seasonNumber)?.statistics
+      ?.sizeOnDisk ?? 0;
+  const sizeOnDisk =
+    type === 'regular' || !episodeFiles
+      ? seasonStatisticsSize
+      : episodeFiles
+          .filter((file) =>
+            items.some((item) => item.episodeFileId === file.id)
+          )
+          .reduce((total, file) => total + file.size, 0);
 
   const showEpisodesLabel = translate('ShowEpisodesForSection', { title });
   const hideEpisodesLabel = translate('HideEpisodesForSection', { title });
@@ -269,8 +297,12 @@ function SeriesDetailsEpisodeSection({
                   seriesId={seriesId}
                   seasonNumber={seasonNumber}
                   monitored={monitored}
-                  episodeCount={totalEpisodeCount}
+                  episodeCount={episodeCount}
                   episodeFileCount={episodeFileCount}
+                  episodeIds={items.map((item) => item.id)}
+                  episodeIdsWithFiles={items
+                    .filter((item) => item.episodeFileId)
+                    .map((item) => item.id)}
                 />
               }
               title={translate('SeasonInformation')}
@@ -280,12 +312,22 @@ function SeriesDetailsEpisodeSection({
                     totalEpisodeCount={totalEpisodeCount}
                     monitoredEpisodeCount={monitoredEpisodeCount}
                     episodeFileCount={episodeFileCount}
-                    sizeOnDisk={0}
+                    sizeOnDisk={sizeOnDisk}
                   />
                 </div>
               }
               position={tooltipPositions.BOTTOM}
             />
+
+            {sizeOnDisk ? (
+              <Label
+                className={styles.seasonStatsLabel}
+                kind="default"
+                size="large"
+              >
+                {formatBytes(sizeOnDisk)}
+              </Label>
+            ) : null}
           </div>
         </div>
 

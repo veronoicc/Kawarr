@@ -1,5 +1,8 @@
-import React from 'react';
-import { useQueueDetailsForSeries } from 'Activity/Queue/Details/QueueDetailsProvider';
+import React, { useMemo } from 'react';
+import {
+  useQueueDetails,
+  useQueueDetailsForSeries,
+} from 'Activity/Queue/Details/QueueDetailsProvider';
 import Label from 'Components/Label';
 import { icons, kinds, sizes } from 'Helpers/Props';
 import { Kind } from 'Helpers/Props/kinds';
@@ -51,6 +54,8 @@ interface SeasonProgressLabelProps {
   monitored: boolean;
   episodeCount: number;
   episodeFileCount: number;
+  episodeIds?: number[];
+  episodeIdsWithFiles?: number[];
 }
 
 function SeasonProgressLabel({
@@ -60,8 +65,39 @@ function SeasonProgressLabel({
   monitored,
   episodeCount,
   episodeFileCount,
+  episodeIds,
+  episodeIdsWithFiles,
 }: SeasonProgressLabelProps) {
-  const queueDetails = useQueueDetailsForSeries(seriesId, seasonNumber);
+  const seasonQueueDetails = useQueueDetailsForSeries(seriesId, seasonNumber);
+  const queue = useQueueDetails();
+
+  // Sections are AniDB episode types, so count only queued episodes of this section when given.
+  const queueDetails = useMemo(() => {
+    if (!episodeIds) {
+      return seasonQueueDetails;
+    }
+
+    return queue.reduce(
+      (acc, item) => {
+        if (item.trackedDownloadState === 'imported') {
+          return acc;
+        }
+
+        item.episodeIds?.forEach((id) => {
+          if (episodeIds.includes(id)) {
+            acc.count++;
+
+            if (episodeIdsWithFiles?.includes(id)) {
+              acc.episodesWithFiles++;
+            }
+          }
+        });
+
+        return acc;
+      },
+      { count: 0, episodesWithFiles: 0 }
+    );
+  }, [episodeIds, episodeIdsWithFiles, queue, seasonQueueDetails]);
 
   const newDownloads = queueDetails.count - queueDetails.episodesWithFiles;
   const text = newDownloads

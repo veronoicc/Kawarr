@@ -10,6 +10,7 @@ using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.MetadataSource.AniDb
@@ -35,13 +36,15 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly IHttpClient _httpClient;
         private readonly IAniDbTitlesRepository _repository;
         private readonly IConfigService _configService;
+        private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public AniDbTitlesService(IHttpClient httpClient, IAniDbTitlesRepository repository, IConfigService configService, Logger logger)
+        public AniDbTitlesService(IHttpClient httpClient, IAniDbTitlesRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
         {
             _httpClient = httpClient;
             _repository = repository;
             _configService = configService;
+            _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
@@ -54,6 +57,18 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                 return;
             }
 
+            try
+            {
+                Update();
+            }
+            finally
+            {
+                _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
+            }
+        }
+
+        private void Update()
+        {
             List<AniDbTitle> titles;
 
             try
@@ -162,7 +177,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         private List<AniDbTitle> DownloadAniDbDump()
         {
-            var request = new HttpRequest(TitlesUrl) { LogResponseContent = false };
+            var request = new HttpRequest(TitlesUrl) { LogResponseContent = false, RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "anidb-titles" };
             request.Headers["User-Agent"] = $"Kawarr/{BuildInfo.Version}";
 
             var data = _httpClient.Execute(request).ResponseData;
@@ -177,7 +192,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         private List<AniDbTitle> DownloadOfflineDatabase()
         {
-            var request = new HttpRequest(OfflineDatabaseUrl) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(5) };
+            var request = new HttpRequest(OfflineDatabaseUrl) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(5), RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "anidb-titles" };
             request.Headers["User-Agent"] = $"Kawarr/{BuildInfo.Version}";
 
             var data = _httpClient.Execute(request).ResponseData;

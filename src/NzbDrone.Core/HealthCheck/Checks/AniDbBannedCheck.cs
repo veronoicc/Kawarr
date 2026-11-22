@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MetadataSource;
 
 namespace NzbDrone.Core.HealthCheck.Checks
 {
+    [CheckOn(typeof(ReferenceDataUpdatedEvent))]
     public class AniDbBannedCheck : HealthCheckBase
     {
         private readonly IConfigService _configService;

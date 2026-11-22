@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
 
 namespace NzbDrone.Core.HealthCheck.Checks
 {
+    [CheckOn(typeof(ReferenceDataUpdatedEvent))]
     public class AniDbTitlesOutdatedCheck : HealthCheckBase
     {
         private readonly IAniDbTitlesService _titlesService;

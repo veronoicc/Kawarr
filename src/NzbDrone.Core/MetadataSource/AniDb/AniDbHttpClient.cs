@@ -6,6 +6,7 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Messaging.Events;
 
 namespace NzbDrone.Core.MetadataSource.AniDb
 {
@@ -32,13 +33,15 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly IHttpClient _httpClient;
         private readonly IAniDbCacheRepository _cache;
         private readonly IConfigService _configService;
+        private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public AniDbHttpClient(IHttpClient httpClient, IAniDbCacheRepository cache, IConfigService configService, Logger logger)
+        public AniDbHttpClient(IHttpClient httpClient, IAniDbCacheRepository cache, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
         {
             _httpClient = httpClient;
             _cache = cache;
             _configService = configService;
+            _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
@@ -116,6 +119,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                 var until = DateTime.UtcNow + BanDuration;
                 _configService.AniDbBannedUntil = until;
                 _logger.Warn("AniDB banned this client, backing off until {0:u}", until);
+                _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
 
                 return new AniDbBannedException(until);
             }
@@ -128,6 +132,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             if (message.Equals("Client Values Missing or Invalid", StringComparison.OrdinalIgnoreCase))
             {
                 ClientRejected = true;
+                _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
 
                 return new AniDbClientException();
             }

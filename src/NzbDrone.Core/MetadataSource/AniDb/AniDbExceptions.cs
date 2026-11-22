@@ -34,12 +34,4 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         {
         }
     }
-
-    public class AniDbNotConfiguredException : AniDbException
-    {
-        public AniDbNotConfiguredException(string message)
-            : base(message)
-        {
-        }
-    }
 }

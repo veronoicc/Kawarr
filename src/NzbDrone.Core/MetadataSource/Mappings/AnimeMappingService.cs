@@ -10,6 +10,7 @@ using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Messaging.Events;
 
 namespace NzbDrone.Core.MetadataSource.Mappings
 {
@@ -41,13 +42,15 @@ namespace NzbDrone.Core.MetadataSource.Mappings
         private readonly IHttpClient _httpClient;
         private readonly IAnimeIdMappingRepository _repository;
         private readonly IConfigService _configService;
+        private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public AnimeMappingService(IHttpClient httpClient, IAnimeIdMappingRepository repository, IConfigService configService, Logger logger)
+        public AnimeMappingService(IHttpClient httpClient, IAnimeIdMappingRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
         {
             _httpClient = httpClient;
             _repository = repository;
             _configService = configService;
+            _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
@@ -60,6 +63,18 @@ namespace NzbDrone.Core.MetadataSource.Mappings
                 return;
             }
 
+            try
+            {
+                Update();
+            }
+            finally
+            {
+                _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
+            }
+        }
+
+        private void Update()
+        {
             List<AnimeIdMapping> merged;
 
             try
@@ -106,7 +121,7 @@ namespace NzbDrone.Core.MetadataSource.Mappings
 
         private string Download(string url)
         {
-            var request = new HttpRequest(url) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(2) };
+            var request = new HttpRequest(url) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(2), RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "github-raw" };
             request.Headers["User-Agent"] = $"Kawarr/{BuildInfo.Version}";
 
             return Encoding.UTF8.GetString(_httpClient.Execute(request).ResponseData);

@@ -1,8 +1,10 @@
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
 
 namespace NzbDrone.Core.HealthCheck.Checks
 {
+    [CheckOn(typeof(ReferenceDataUpdatedEvent))]
     public class AniDbClientCheck : HealthCheckBase
     {
         private readonly IAniDbHttpClient _aniDbClient;

@@ -112,6 +112,15 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
             AniDbAnimeParser.Parse(xml).StartDate.Should().Be(new DateTime(year, month, day, 0, 0, 0, DateTimeKind.Utc));
         }
 
+        [TestCase("<startdate>0000</startdate>")]
+        [TestCase("<startdate>0000-00-00</startdate>")]
+        public void should_return_null_for_year_zero(string element)
+        {
+            var xml = $"<anime id=\"1\" restricted=\"false\"><type>OVA</type>{element}</anime>";
+
+            AniDbAnimeParser.Parse(xml).StartDate.Should().BeNull();
+        }
+
         [Test]
         public void should_leave_missing_dates_null()
         {

@@ -165,7 +165,12 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             var month = match.Groups["m"].Success ? int.Parse(match.Groups["m"].Value, CultureInfo.InvariantCulture) : 1;
             var day = match.Groups["d"].Success ? int.Parse(match.Groups["d"].Value, CultureInfo.InvariantCulture) : 1;
 
-            if (year < 1 || month < 1 || month > 12)
+            if (year < 1)
+            {
+                return null;
+            }
+
+            if (month < 1 || month > 12)
             {
                 month = 1;
                 day = 1;

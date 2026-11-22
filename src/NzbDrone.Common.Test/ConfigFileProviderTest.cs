@@ -115,7 +115,7 @@ namespace NzbDrone.Common.Test
         [Test]
         public void GetPort_Success()
         {
-            const int value = 8989;
+            const int value = 9797;
 
             var result = Subject.Port;
 

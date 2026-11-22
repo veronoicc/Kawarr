@@ -19,20 +19,13 @@ namespace NzbDrone.Common.EnvironmentInfo
     public class AppFolderFactory : IAppFolderFactory
     {
         private readonly IAppFolderInfo _appFolderInfo;
-        private readonly IStartupContext _startupContext;
         private readonly IDiskProvider _diskProvider;
-        private readonly IDiskTransferService _diskTransferService;
         private readonly Logger _logger;
 
-        public AppFolderFactory(IAppFolderInfo appFolderInfo,
-                                IStartupContext startupContext,
-                                IDiskProvider diskProvider,
-                                IDiskTransferService diskTransferService)
+        public AppFolderFactory(IAppFolderInfo appFolderInfo, IDiskProvider diskProvider)
         {
             _appFolderInfo = appFolderInfo;
-            _startupContext = startupContext;
             _diskProvider = diskProvider;
-            _diskTransferService = diskTransferService;
             _logger = NzbDroneLogger.GetLogger(this);
         }
 
@@ -40,7 +33,6 @@ namespace NzbDrone.Common.EnvironmentInfo
         {
             try
             {
-                MigrateAppDataFolder();
                 _diskProvider.EnsureFolder(_appFolderInfo.AppDataFolder);
             }
             catch (UnauthorizedAccessException)
@@ -100,84 +92,6 @@ namespace NzbDrone.Common.EnvironmentInfo
             }
         }
 
-        private void MigrateAppDataFolder()
-        {
-            try
-            {
-                if (OsInfo.IsOsx)
-                {
-                    var userAppDataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify), ".config", "Sonarr");
-
-                    if (_diskProvider.FolderExists(userAppDataFolder) && !_diskProvider.FileExists(_appFolderInfo.GetConfigPath()))
-                    {
-                        _diskTransferService.MirrorFolder(userAppDataFolder, _appFolderInfo.AppDataFolder);
-                        _diskProvider.DeleteFolder(userAppDataFolder, true);
-                    }
-                }
-
-                var oldDbFile = Path.Combine(_appFolderInfo.AppDataFolder, "nzbdrone.db");
-
-                if (_startupContext.Args.ContainsKey(StartupContext.APPDATA))
-                {
-                    if (_diskProvider.FileExists(_appFolderInfo.GetDatabase()))
-                    {
-                        return;
-                    }
-
-                    if (!_diskProvider.FileExists(oldDbFile))
-                    {
-                        return;
-                    }
-
-                    MoveSqliteDatabase(oldDbFile, _appFolderInfo.GetDatabase());
-                    RemovePidFile();
-                }
-
-                if (_appFolderInfo.LegacyAppDataFolder.IsNullOrWhiteSpace())
-                {
-                    return;
-                }
-
-                if (_diskProvider.FileExists(_appFolderInfo.GetDatabase()) || _diskProvider.FileExists(_appFolderInfo.GetConfigPath()))
-                {
-                    return;
-                }
-
-                if (!_diskProvider.FolderExists(_appFolderInfo.LegacyAppDataFolder))
-                {
-                    return;
-                }
-
-                // Delete the bin folder on Windows
-                var binFolder = Path.Combine(_appFolderInfo.LegacyAppDataFolder, "bin");
-
-                if (OsInfo.IsWindows && _diskProvider.FolderExists(binFolder))
-                {
-                    _diskProvider.DeleteFolder(binFolder, true);
-                }
-
-                // Transfer other files and folders (with copy so a backup is maintained)
-                _diskTransferService.TransferFolder(_appFolderInfo.LegacyAppDataFolder, _appFolderInfo.AppDataFolder, TransferMode.Copy);
-
-                // Rename the DB file
-                if (_diskProvider.FileExists(oldDbFile))
-                {
-                    MoveSqliteDatabase(oldDbFile, _appFolderInfo.GetDatabase());
-                }
-
-                // Remove Old PID file
-                RemovePidFile();
-
-                // Delete the old files after everything has been copied
-                _diskProvider.DeleteFolder(_appFolderInfo.LegacyAppDataFolder, true);
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, ex.Message);
-                throw new SonarrStartupException(ex, "Unable to migrate AppData folder from {0} to {1}. Migrate manually", _appFolderInfo.LegacyAppDataFolder, _appFolderInfo.AppDataFolder);
-            }
-        }
-
         private void InitializeMonoApplicationData()
         {
             if (OsInfo.IsWindows)
@@ -213,47 +127,6 @@ namespace NzbDrone.Common.EnvironmentInfo
             catch (Exception ex)
             {
                 _logger.Warn(ex, "Failed to initialize the mono config directory.");
-            }
-        }
-
-        private void MoveSqliteDatabase(string source, string destination)
-        {
-            _logger.Info("Moving {0}* to {1}*", source, destination);
-
-            var dbSuffixes = new[] { "", "-shm", "-wal", "-journal" };
-
-            foreach (var suffix in dbSuffixes)
-            {
-                var sourceFile = source + suffix;
-                var destFile = destination + suffix;
-
-                if (_diskProvider.FileExists(destFile))
-                {
-                    _diskProvider.DeleteFile(destFile);
-                }
-
-                if (_diskProvider.FileExists(sourceFile))
-                {
-                    _diskProvider.CopyFile(sourceFile, destFile);
-                }
-            }
-
-            foreach (var suffix in dbSuffixes)
-            {
-                var sourceFile = source + suffix;
-
-                if (_diskProvider.FileExists(sourceFile))
-                {
-                    _diskProvider.DeleteFile(sourceFile);
-                }
-            }
-        }
-
-        private void RemovePidFile()
-        {
-            if (OsInfo.IsNotWindows && _diskProvider.FolderExists(_appFolderInfo.AppDataFolder))
-            {
-                _diskProvider.DeleteFile(Path.Combine(_appFolderInfo.AppDataFolder, "sonarr.pid"));
             }
         }
     }

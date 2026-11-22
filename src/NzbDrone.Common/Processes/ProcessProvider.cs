@@ -35,8 +35,8 @@ namespace NzbDrone.Common.Processes
     {
         private readonly Logger _logger;
 
-        public const string SONARR_PROCESS_NAME = "Sonarr";
-        public const string SONARR_CONSOLE_PROCESS_NAME = "Sonarr.Console";
+        public const string KAWARR_PROCESS_NAME = "Kawarr";
+        public const string KAWARR_CONSOLE_PROCESS_NAME = "Kawarr.Console";
 
         public ProcessProvider(Logger logger)
         {

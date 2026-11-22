@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.4",
   "info": {
-    "title": "Sonarr",
-    "description": "Sonarr API docs - The v5 API docs apply to Sonarr v5 only.",
+    "title": "Kawarr",
+    "description": "Kawarr API docs (v5)",
     "license": {
       "name": "GPL-3.0",
       "url": "https://github.com/Sonarr/Sonarr/blob/develop/LICENSE"
@@ -21,7 +21,7 @@
           ]
         },
         "hostpath": {
-          "default": "localhost:8989"
+          "default": "localhost:9797"
         }
       }
     }

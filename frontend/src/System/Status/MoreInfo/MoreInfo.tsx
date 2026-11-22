@@ -68,8 +68,8 @@ function MoreInfo() {
           {translate('Source')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
-          <Link to="https://github.com/Sonarr/Sonarr/">
-            github.com/Sonarr/Sonarr
+          <Link to="https://github.com/veronoicc/kawarr/">
+            github.com/veronoicc/kawarr
           </Link>
         </DescriptionListItemDescription>
 
@@ -80,8 +80,8 @@ function MoreInfo() {
           <Link to="https://forums.sonarr.tv/">forums.sonarr.tv</Link>
         </DescriptionListItemDescription>
         <DescriptionListItemDescription>
-          <Link to="https://github.com/Sonarr/Sonarr/issues">
-            github.com/Sonarr/Sonarr/issues
+          <Link to="https://github.com/veronoicc/kawarr/issues">
+            github.com/veronoicc/kawarr/issues
           </Link>
         </DescriptionListItemDescription>
       </DescriptionList>

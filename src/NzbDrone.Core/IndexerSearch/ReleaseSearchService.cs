@@ -53,12 +53,6 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var series = _seriesService.GetSeries(episode.SeriesId);
 
-            if (episode.SeasonNumber == 0 && episode.AbsoluteEpisodeNumber == null)
-            {
-                // Search for special episodes in season 0 that don't have absolute episode numbers
-                return await SearchSpecial(series, new List<Episode> { episode }, false, userInvokedSearch, interactiveSearch);
-            }
-
             return await SearchAnime(series, episode, false, userInvokedSearch, interactiveSearch);
         }
 
@@ -87,17 +81,6 @@ namespace NzbDrone.Core.IndexerSearch
             return await SearchAnimeSeason(series, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
         }
 
-        private async Task<List<DownloadDecision>> SearchSingle(Series series, Episode episode, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-        {
-            var searchSpec = Get<SingleEpisodeSearchCriteria>(series, new List<Episode> { episode }, monitoredOnly, userInvokedSearch, interactiveSearch);
-            searchSpec.SeasonNumber = episode.SeasonNumber;
-            searchSpec.EpisodeNumber = episode.EpisodeNumber;
-
-            var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
         private async Task<List<DownloadDecision>> SearchAnime(Series series, Episode episode, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch, bool isSeasonSearch = false)
         {
             var searchSpec = Get<AnimeEpisodeSearchCriteria>(series, new List<Episode> { episode }, monitoredOnly, userInvokedSearch, interactiveSearch);
@@ -107,40 +90,11 @@ namespace NzbDrone.Core.IndexerSearch
             searchSpec.SeasonNumber = episode.SeasonNumber;
             searchSpec.EpisodeNumber = episode.EpisodeNumber;
             searchSpec.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber ?? 0;
+            searchSpec.FractionalNumber = episode.FractionalNumber;
             searchSpec.AniDbId = series.AniDbId;
             searchSpec.AniDbEpisodeId = episode.AniDbEpisodeId;
 
             var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
-        private async Task<List<DownloadDecision>> SearchSpecial(Series series, List<Episode> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-        {
-            var downloadDecisions = new List<DownloadDecision>();
-
-            var searchSpec = Get<SpecialEpisodeSearchCriteria>(series, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
-
-            // build list of queries for each episode in the form: "<series> <episode-title>"
-            searchSpec.EpisodeQueryTitles = episodes.Where(e => !string.IsNullOrWhiteSpace(e.Title))
-                                                    .Where(e => interactiveSearch || !monitoredOnly || e.Monitored)
-                                                    .SelectMany(e => searchSpec.CleanSceneTitles.Select(title => title + " " + SearchCriteriaBase.GetCleanSceneTitle(e.Title)))
-                                                    .Distinct(StringComparer.InvariantCultureIgnoreCase)
-                                                    .ToArray();
-
-            downloadDecisions.AddRange(await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec));
-
-            // Search for each episode by season/episode number as well
-            foreach (var episode in episodes)
-            {
-                // Episode needs to be monitored if it's not an interactive search
-                if (!interactiveSearch && monitoredOnly && !episode.Monitored)
-                {
-                    continue;
-                }
-
-                downloadDecisions.AddRange(await SearchSingle(series, episode, monitoredOnly, userInvokedSearch, interactiveSearch));
-            }
 
             return DeDupeDecisions(downloadDecisions);
         }
@@ -162,7 +116,8 @@ namespace NzbDrone.Core.IndexerSearch
 
             var allEpisodesAiredOrAiringSoon = allSeasonEpisodes.All(ep => ep.AirDateUtc.HasValue && !ep.AirDateUtc.Value.After(DateTime.UtcNow.AddHours(24)));
 
-            foreach (var seasonEpisodes in episodesToSearch.GroupBy(ep => ep.SeasonNumber))
+            // One batch search per entry (season 1). Season 0 (specials) has no batch: those episodes are always searched individually.
+            foreach (var seasonEpisodes in episodesToSearch.Where(ep => ep.SeasonNumber > 0).GroupBy(ep => ep.SeasonNumber))
             {
                 var searchSpec = Get<AnimeSeasonSearchCriteria>(series, seasonEpisodes.ToList(), monitoredOnly, userInvokedSearch, interactiveSearch);
                 searchSpec.SeasonNumber = seasonEpisodes.Key;
@@ -172,7 +127,7 @@ namespace NzbDrone.Core.IndexerSearch
                 downloadDecisions.AddRange(decisions);
             }
 
-            foreach (var episode in episodesToSearch.Where(ep => !allEpisodesAiredOrAiringSoon))
+            foreach (var episode in episodesToSearch.Where(ep => ep.SeasonNumber == 0 || !allEpisodesAiredOrAiringSoon))
             {
                 downloadDecisions.AddRange(await SearchAnime(series, episode, monitoredOnly, userInvokedSearch, interactiveSearch, true));
             }

@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.IndexerTests.HDBitsTests
         [Test]
         public void should_search_each_season_of_a_multi_season_search()
         {
-            var criteria = new SeasonSearchCriteria
+            var criteria = new AnimeSeasonSearchCriteria
             {
                 Series = _series,
                 SceneTitles = ["Series Title"],

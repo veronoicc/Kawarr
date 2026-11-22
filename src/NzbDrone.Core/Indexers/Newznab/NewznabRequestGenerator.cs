@@ -116,17 +116,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
         }
 
-        private bool SupportsSeasonSearch
-        {
-            get
-            {
-                var capabilities = _capabilitiesProvider.GetCapabilities(Settings);
-
-                return capabilities.SupportedTvSearchParameters != null &&
-                       capabilities.SupportedTvSearchParameters.Contains("season");
-            }
-        }
-
         private bool SupportsEpisodeSearch
         {
             get
@@ -226,39 +215,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             return pageableRequests;
         }
 
-        public virtual IndexerPageableRequestChain GetSearchRequests(SeasonSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-
-            if (!SupportsSeasonSearch)
-            {
-                _logger.Debug("Indexer capabilities lacking season query parameter, no Standard series search possible: {0}", Definition.Name);
-
-                return pageableRequests;
-            }
-
-            if (!SupportsTvTextSearches && !SupportsTvIdSearches)
-            {
-                _logger.Debug("Indexer capabilities lacking q, title, tvdbid, imdbid, tmdbid parameters, no Standard series search possible: {0}", Definition.Name);
-
-                return pageableRequests;
-            }
-
-            AddTvIdPageableRequests(pageableRequests,
-                Settings.Categories,
-                searchCriteria,
-                $"&season={NewznabifySeasonNumber(searchCriteria.SeasonNumber)}");
-
-            pageableRequests.AddTier();
-
-            AddTitlePageableRequests(pageableRequests,
-                Settings.Categories,
-                searchCriteria,
-                $"&season={NewznabifySeasonNumber(searchCriteria.SeasonNumber)}");
-
-            return pageableRequests;
-        }
-
         public virtual IndexerPageableRequestChain GetSearchRequests(AnimeEpisodeSearchCriteria searchCriteria)
         {
             var pageableRequests = new IndexerPageableRequestChain();
@@ -272,10 +228,15 @@ namespace NzbDrone.Core.Indexers.Newznab
 
             if (SupportsSearch)
             {
-                AddTvIdPageableRequests(pageableRequests,
-                    Settings.AnimeCategories,
-                    searchCriteria,
-                    $"&q={searchCriteria.AbsoluteEpisodeNumber:00}");
+                var episodeText = searchCriteria.EpisodeText;
+
+                if (episodeText != null)
+                {
+                    AddTvIdPageableRequests(pageableRequests,
+                        Settings.AnimeCategories,
+                        searchCriteria,
+                        $"&q={episodeText}");
+                }
 
                 var includeAnimeStandardFormatSearch = Settings.AnimeStandardFormatSearch &&
                                                        searchCriteria.SeasonNumber > 0 &&
@@ -293,10 +254,13 @@ namespace NzbDrone.Core.Indexers.Newznab
 
                 foreach (var queryTitle in queryTitles)
                 {
-                    pageableRequests.Add(GetPagedRequests(MaxPages,
-                        Settings.AnimeCategories,
-                        "search",
-                        $"&q={NewsnabifyTitle(queryTitle)}+{searchCriteria.AbsoluteEpisodeNumber:00}"));
+                    if (episodeText != null)
+                    {
+                        pageableRequests.Add(GetPagedRequests(MaxPages,
+                            Settings.AnimeCategories,
+                            "search",
+                            $"&q={NewsnabifyTitle(queryTitle)}+{episodeText}"));
+                    }
 
                     if (includeAnimeStandardFormatSearch && SupportsEpisodeSearch)
                     {
@@ -315,7 +279,8 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
-            if (SupportsAniDbAnimeSearch && searchCriteria.AniDbId > 0)
+            // Season 0 (specials) is covered by the per-episode search; the entry batch search is season 1.
+            if (searchCriteria.SeasonNumber > 0 && SupportsAniDbAnimeSearch && searchCriteria.AniDbId > 0)
             {
                 pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", $"&aid={searchCriteria.AniDbId}"));
 
@@ -328,33 +293,18 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
 
             var queryTitles = TextSearchEngine == "raw" ? searchCriteria.AllSceneTitles : searchCriteria.CleanSceneTitles;
-            var seasonQueryTitles = TextSearchEngine == "raw" ? searchCriteria.AllSeasonSceneTitles : searchCriteria.CleanSeasonSceneTitles;
-
-            if (Settings.AnimeStandardFormatSearch)
-            {
-                AddTvIdPageableRequests(pageableRequests,
-                    Settings.AnimeCategories,
-                    searchCriteria,
-                    $"&season={NewznabifySeasonNumber(searchCriteria.SeasonNumber)}");
-            }
 
             foreach (var queryTitle in queryTitles)
             {
-                if (seasonQueryTitles.Contains(queryTitle, StringComparer.InvariantCultureIgnoreCase))
-                {
-                    // A season title alias already identifies the season, no need to add a season number.
-                    pageableRequests.Add(GetPagedRequests(MaxPages,
-                        Settings.AnimeCategories,
-                        "search",
-                        $"&q={NewsnabifyTitle(queryTitle)}"));
-                }
-                else if (Settings.AnimeStandardFormatSearch)
-                {
-                    pageableRequests.Add(GetPagedRequests(MaxPages,
-                        Settings.AnimeCategories,
-                        "tvsearch",
-                        $"&q={NewsnabifyTitle(queryTitle)}&season={NewznabifySeasonNumber(searchCriteria.SeasonNumber)}"));
-                }
+                pageableRequests.Add(GetPagedRequests(MaxPages,
+                    Settings.AnimeCategories,
+                    "search",
+                    $"&q={NewsnabifyTitle(queryTitle)}"));
+
+                pageableRequests.Add(GetPagedRequests(MaxPages,
+                    Settings.AnimeCategories,
+                    "search",
+                    $"&q={NewsnabifyTitle(queryTitle)}+batch"));
             }
 
             return pageableRequests;

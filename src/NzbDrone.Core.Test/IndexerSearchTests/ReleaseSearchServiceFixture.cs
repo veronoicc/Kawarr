@@ -96,10 +96,6 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 .Callback<SingleEpisodeSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
 
-            _mockIndexer.Setup(v => v.Fetch(It.IsAny<SeasonSearchCriteria>()))
-                .Callback<SeasonSearchCriteria>(s => result.Add(s))
-                .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
-
             _mockIndexer.Setup(v => v.Fetch(It.IsAny<AnimeEpisodeSearchCriteria>()))
                 .Callback<AnimeEpisodeSearchCriteria>(s => result.Add(s))
                 .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
@@ -496,17 +492,89 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
-        public async Task episode_search_for_special_without_absolute_number_should_use_special_search()
+        public async Task episode_search_for_special_should_use_anime_episode_criteria_with_anidb_ids()
         {
+            _xemSeries.AniDbId = 7525;
             WithEpisode(0, 1);
             _xemEpisodes.First().AbsoluteEpisodeNumber = null;
+            _xemEpisodes.First().AniDbEpisodeId = 126577;
 
             var allCriteria = WatchForSearchCriteria();
 
             await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
 
-            allCriteria.OfType<SpecialEpisodeSearchCriteria>().Should().HaveCount(1);
-            allCriteria.OfType<AnimeEpisodeSearchCriteria>().Should().BeEmpty();
+            allCriteria.Should().ContainSingle().Which.Should().BeOfType<AnimeEpisodeSearchCriteria>();
+
+            var criteria = (AnimeEpisodeSearchCriteria)allCriteria.Single();
+
+            criteria.AniDbId.Should().Be(7525);
+            criteria.AniDbEpisodeId.Should().Be(126577);
+            criteria.SeasonNumber.Should().Be(0);
+        }
+
+        [Test]
+        public async Task should_search_special_by_fractional_number()
+        {
+            WithEpisode(0, 1);
+            _xemEpisodes.First().AbsoluteEpisodeNumber = null;
+            _xemEpisodes.First().FractionalNumber = 12.5m;
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
+
+            var criteria = allCriteria.OfType<AnimeEpisodeSearchCriteria>().Single();
+
+            criteria.FractionalNumber.Should().Be(12.5m);
+            criteria.EpisodeText.Should().Be("12.5");
+        }
+
+        [Test]
+        public async Task should_use_at_most_two_titles()
+        {
+            _xemSeries.TitleRomaji = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai";
+            _xemSeries.TitleEnglish = "Oreimo";
+            _xemSeries.Titles = Enumerable.Range(1, 9)
+                .Select(i => new AnimeTitle { Title = $"Alias {i}", Language = "x-unk", Type = AnimeTitleType.Synonym })
+                .ToList();
+            WithEpisodes();
+            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.SeasonSearch(_xemSeries.Id, 1, false, false, true, false);
+
+            allCriteria.Should().NotBeEmpty();
+            allCriteria.Should().OnlyContain(c => c.SceneTitles.Count == 2);
+        }
+
+        [Test]
+        public async Task season_search_should_search_season_zero_episodes_individually_without_batch()
+        {
+            WithEpisode(0, 1);
+            WithEpisode(0, 2);
+            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.SeasonSearch(_xemSeries.Id, 0, false, false, true, false);
+
+            allCriteria.OfType<AnimeSeasonSearchCriteria>().Should().BeEmpty();
+            allCriteria.OfType<AnimeEpisodeSearchCriteria>().Should().HaveCount(2);
+        }
+
+        [Test]
+        public async Task season_search_should_pass_anidb_id_to_batch_criteria()
+        {
+            _xemSeries.AniDbId = 7525;
+            WithEpisodes();
+            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.SeasonSearch(_xemSeries.Id, 1, false, false, true, false);
+
+            allCriteria.OfType<AnimeSeasonSearchCriteria>().Should().ContainSingle().Which.AniDbId.Should().Be(7525);
         }
     }
 }

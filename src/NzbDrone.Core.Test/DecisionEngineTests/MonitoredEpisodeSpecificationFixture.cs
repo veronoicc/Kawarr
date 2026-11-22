@@ -114,14 +114,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_return_true_if_episode_is_monitored_for_season_search()
         {
-            _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultSingle, new ReleaseDecisionInformation(false, new SeasonSearchCriteria())).Accepted.Should().BeTrue();
+            _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultSingle, new ReleaseDecisionInformation(false, new AnimeSeasonSearchCriteria())).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_false_if_episode_is_not_monitored_for_season_search()
         {
             WithFirstEpisodeUnmonitored();
-            _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultSingle, new ReleaseDecisionInformation(false, new SeasonSearchCriteria { MonitoredEpisodesOnly = true })).Accepted.Should().BeFalse();
+            _monitoredEpisodeSpecification.IsSatisfiedBy(_parseResultSingle, new ReleaseDecisionInformation(false, new AnimeSeasonSearchCriteria { MonitoredEpisodesOnly = true })).Accepted.Should().BeFalse();
         }
 
         [Test]

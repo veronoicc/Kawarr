@@ -307,7 +307,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .With(v => v.SeasonNumber, 1)
                 .BuildList();
 
-            var criteria = new SeasonSearchCriteria { Episodes = episodes.Take(1).ToList(), SeasonNumber = 1 };
+            var criteria = new AnimeSeasonSearchCriteria { Episodes = episodes.Take(1).ToList(), SeasonNumber = 1 };
 
             var reports = episodes.Select(v =>
                 new ReleaseInfo()

@@ -10,7 +10,6 @@ namespace NzbDrone.Core.Test.IndexerTests.FanzubTests
 {
     public class FanzubRequestGeneratorFixture : CoreTest<FanzubRequestGenerator>
     {
-        private SeasonSearchCriteria _seasonSearchCriteria;
         private AnimeEpisodeSearchCriteria _animeSearchCriteria;
         private AnimeSeasonSearchCriteria _animeSeasonSearchCriteria;
 
@@ -20,12 +19,6 @@ namespace NzbDrone.Core.Test.IndexerTests.FanzubTests
             Subject.Settings = new FanzubSettings()
             {
                 BaseUrl = "http://127.0.0.1:1234/",
-            };
-
-            _seasonSearchCriteria = new SeasonSearchCriteria()
-            {
-                SceneTitles = new List<string>() { "Naruto Shippuuden" },
-                SeasonNumber = 1,
             };
 
             _animeSearchCriteria = new AnimeEpisodeSearchCriteria()
@@ -41,27 +34,6 @@ namespace NzbDrone.Core.Test.IndexerTests.FanzubTests
                 SceneTitles = new List<string>() { "Naruto Shippuuden" },
                 SeasonNumber = 3,
             };
-        }
-
-        [Test]
-        public void should_not_search_season()
-        {
-            var results = Subject.GetSearchRequests(_seasonSearchCriteria);
-
-            results.GetAllTiers().Should().HaveCount(0);
-        }
-
-        [Test]
-        public void should_search_season()
-        {
-            Subject.Settings.AnimeStandardFormatSearch = true;
-            var results = Subject.GetSearchRequests(_seasonSearchCriteria);
-
-            results.GetAllTiers().Should().HaveCount(1);
-
-            var page = results.GetAllTiers().First().First();
-
-            page.Url.FullUri.Should().Contain("q=\"Naruto+Shippuuden%20S01\"|\"Naruto+Shippuuden%20-%20S01\"");
         }
 
         [Test]

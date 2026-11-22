@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Common.Http;
@@ -34,28 +33,17 @@ namespace NzbDrone.Core.Indexers.Nyaa
             return pageableRequests;
         }
 
-        public virtual IndexerPageableRequestChain GetSearchRequests(SeasonSearchCriteria searchCriteria)
-        {
-            var pageableRequests = new IndexerPageableRequestChain();
-
-            if (Settings.AnimeStandardFormatSearch && searchCriteria.SeasonNumber > 0)
-            {
-                foreach (var searchTitle in searchCriteria.SceneTitles.Select(PrepareQuery))
-                {
-                    pageableRequests.Add(GetPagedRequests($"{searchTitle}+s{searchCriteria.SeasonNumber:00}"));
-                }
-            }
-
-            return pageableRequests;
-        }
-
         public virtual IndexerPageableRequestChain GetSearchRequests(AnimeEpisodeSearchCriteria searchCriteria)
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
             foreach (var searchTitle in searchCriteria.SceneTitles.Select(PrepareQuery))
             {
-                if (searchCriteria.AbsoluteEpisodeNumber > 0)
+                if (searchCriteria.FractionalNumber.HasValue)
+                {
+                    pageableRequests.Add(GetPagedRequests($"{searchTitle}+{searchCriteria.EpisodeText}"));
+                }
+                else if (searchCriteria.AbsoluteEpisodeNumber > 0)
                 {
                     pageableRequests.Add(GetPagedRequests($"{searchTitle}+{searchCriteria.AbsoluteEpisodeNumber:0}"));
 
@@ -78,19 +66,15 @@ namespace NzbDrone.Core.Indexers.Nyaa
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
-            foreach (var sceneTitle in searchCriteria.SceneTitles)
+            if (searchCriteria.SeasonNumber <= 0)
             {
-                var searchTitle = PrepareQuery(sceneTitle);
+                return pageableRequests;
+            }
 
-                if (searchCriteria.SeasonSceneTitles.Contains(sceneTitle, StringComparer.InvariantCultureIgnoreCase))
-                {
-                    // A season title alias already identifies the season, no need to add a season number.
-                    pageableRequests.Add(GetPagedRequests(searchTitle));
-                }
-                else if (Settings.AnimeStandardFormatSearch && searchCriteria.SeasonNumber > 0)
-                {
-                    pageableRequests.Add(GetPagedRequests($"{searchTitle}+s{searchCriteria.SeasonNumber:00}"));
-                }
+            foreach (var searchTitle in searchCriteria.SceneTitles.Select(PrepareQuery))
+            {
+                pageableRequests.Add(GetPagedRequests(searchTitle));
+                pageableRequests.Add(GetPagedRequests($"{searchTitle}+batch"));
             }
 
             return pageableRequests;

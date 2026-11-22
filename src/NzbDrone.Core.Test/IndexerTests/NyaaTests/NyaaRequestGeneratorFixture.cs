@@ -10,7 +10,6 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
 {
     public class NyaaRequestGeneratorFixture : CoreTest<NyaaRequestGenerator>
     {
-        private SeasonSearchCriteria _seasonSearchCriteria;
         private AnimeEpisodeSearchCriteria _animeSearchCriteria;
         private AnimeSeasonSearchCriteria _animeSeasonSearchCriteria;
 
@@ -20,12 +19,6 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
             Subject.Settings = new NyaaSettings()
             {
                 BaseUrl = "http://127.0.0.1:1234/",
-            };
-
-            _seasonSearchCriteria = new SeasonSearchCriteria()
-            {
-                SceneTitles = new List<string>() { "Naruto Shippuuden" },
-                SeasonNumber = 1,
             };
 
             _animeSearchCriteria = new AnimeEpisodeSearchCriteria()
@@ -41,27 +34,6 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
                 SceneTitles = new List<string>() { "Naruto Shippuuden" },
                 SeasonNumber = 3
             };
-        }
-
-        [Test]
-        public void should_not_search_season()
-        {
-            var results = Subject.GetSearchRequests(_seasonSearchCriteria);
-
-            results.GetAllTiers().Should().HaveCount(0);
-        }
-
-        [Test]
-        public void should_search_season()
-        {
-            Subject.Settings.AnimeStandardFormatSearch = true;
-            var results = Subject.GetSearchRequests(_seasonSearchCriteria);
-
-            results.GetAllTiers().Should().HaveCount(1);
-
-            var page = results.GetAllTiers().First().First();
-
-            page.Url.FullUri.Should().Contain("term=Naruto+Shippuuden+s01");
         }
 
         [Test]
@@ -91,58 +63,55 @@ namespace NzbDrone.Core.Test.IndexerTests.NyaaTests
         }
 
         [Test]
-        public void should_search_by_standard_season_number()
+        public void should_build_episode_query()
         {
-            Subject.Settings.AnimeStandardFormatSearch = true;
-            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
+            var results = Subject.GetSearchRequests(_animeSearchCriteria);
 
-            results.GetAllTiers().Should().HaveCount(1);
-
-            var page = results.GetAllTiers().First().First();
-
-            page.Url.FullUri.Should().Contain("term=Naruto+Shippuuden+s03");
+            results.GetAllTiers().Should().HaveCount(2);
+            results.GetTier(0).First().First().Url.FullUri.Should().Contain("term=Naruto+Shippuuden+9");
         }
 
         [Test]
-        public void should_search_season_title_alias_without_the_season_number()
+        public void should_search_fractional_number_for_special()
         {
-            Subject.Settings.AnimeStandardFormatSearch = true;
-            _animeSeasonSearchCriteria.SeasonSceneTitles = new List<string> { "Naruto Shippuuden" };
+            _animeSearchCriteria.FractionalNumber = 12.5m;
+            _animeSearchCriteria.AbsoluteEpisodeNumber = 0;
 
-            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
-
-            results.GetTier(0).Should().HaveCount(1);
-            results.GetTier(0).First().First().Url.FullUri.Should().Contain("term=Naruto+Shippuuden");
-            results.GetTier(0).First().First().Url.FullUri.Should().NotContain("s03");
-        }
-
-        [Test]
-        public void should_search_season_title_alias_when_standard_format_search_is_disabled()
-        {
-            Subject.Settings.AnimeStandardFormatSearch = false;
-            _animeSeasonSearchCriteria.SeasonSceneTitles = new List<string> { "Naruto Shippuuden" };
-
-            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
-
-            results.GetTier(0).Should().HaveCount(1);
-            results.GetTier(0).First().First().Url.FullUri.Should().Contain("term=Naruto+Shippuuden");
-            results.GetTier(0).First().First().Url.FullUri.Should().NotContain("s03");
-        }
-
-        [Test]
-        public void should_only_search_the_season_title_without_the_season_number()
-        {
-            Subject.Settings.AnimeStandardFormatSearch = true;
-            _animeSeasonSearchCriteria.SceneTitles = new List<string> { "Naruto", "Naruto Shippuuden" };
-            _animeSeasonSearchCriteria.SeasonSceneTitles = new List<string> { "Naruto Shippuuden" };
-
-            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
+            var results = Subject.GetSearchRequests(_animeSearchCriteria);
 
             var pages = results.GetTier(0).Select(t => t.First().Url.FullUri).ToList();
 
+            pages.Should().ContainSingle().Which.Should().Contain("term=Naruto+Shippuuden+12.5");
+        }
+
+        [Test]
+        public void should_build_batch_queries()
+        {
+            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
+
+            var pages = results.GetAllTiers().Select(t => t.First().Url.FullUri).ToList();
+
             pages.Should().HaveCount(2);
-            pages.Should().Contain(p => p.Contains("term=Naruto+s03"));
-            pages.Should().Contain(p => p.Contains("term=Naruto+Shippuuden") && !p.Contains("s03"));
+            pages.Should().Contain(p => p.EndsWith("term=Naruto+Shippuuden"));
+            pages.Should().Contain(p => p.EndsWith("term=Naruto+Shippuuden+batch"));
+        }
+
+        [Test]
+        public void should_build_batch_queries_per_title()
+        {
+            _animeSeasonSearchCriteria.SceneTitles = new List<string> { "Naruto", "Naruto Shippuuden" };
+
+            var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
+
+            results.GetAllTiers().Should().HaveCount(4);
+        }
+
+        [Test]
+        public void should_not_search_batch_for_season_zero()
+        {
+            _animeSeasonSearchCriteria.SeasonNumber = 0;
+
+            Subject.GetSearchRequests(_animeSeasonSearchCriteria).GetAllTiers().Should().BeEmpty();
         }
     }
 }

@@ -30,6 +30,8 @@ namespace NzbDrone.Core.Tv
         private readonly ICheckIfSeriesShouldBeRefreshed _checkIfSeriesShouldBeRefreshed;
         private readonly IConfigService _configService;
         private readonly ICommandResultReporter _commandResultReporter;
+        private readonly IAbsoluteNumberingService _absoluteNumberingService;
+        private readonly IArcService _arcService;
         private readonly Logger _logger;
 
         public RefreshSeriesService(IProvideSeriesInfo seriesInfo,
@@ -41,6 +43,8 @@ namespace NzbDrone.Core.Tv
                                     ICheckIfSeriesShouldBeRefreshed checkIfSeriesShouldBeRefreshed,
                                     IConfigService configService,
                                     ICommandResultReporter commandResultReporter,
+                                    IAbsoluteNumberingService absoluteNumberingService,
+                                    IArcService arcService,
                                     Logger logger)
         {
             _seriesInfo = seriesInfo;
@@ -52,6 +56,8 @@ namespace NzbDrone.Core.Tv
             _checkIfSeriesShouldBeRefreshed = checkIfSeriesShouldBeRefreshed;
             _configService = configService;
             _commandResultReporter = commandResultReporter;
+            _absoluteNumberingService = absoluteNumberingService;
+            _arcService = arcService;
             _logger = logger;
         }
 
@@ -71,10 +77,29 @@ namespace NzbDrone.Core.Tv
 
                 // Recompute may have merged franchises; keep this instance in sync so later saves don't restore a deleted id.
                 series.FranchiseId = _seriesService.GetSeries(series.Id)?.FranchiseId ?? series.FranchiseId;
+
+                if (series.FranchiseId > 0)
+                {
+                    _absoluteNumberingService.Recompute(series.FranchiseId);
+                    series.AbsoluteOffset = _seriesService.GetSeries(series.Id)?.AbsoluteOffset ?? series.AbsoluteOffset;
+                }
             }
             catch (Exception ex)
             {
                 _logger.Warn(ex, "Couldn't recompute the franchise of {0}", series);
+            }
+        }
+
+        // Arcs may need TMDB; a failure must not fail the refresh.
+        private void RecomputeArcs(Series series)
+        {
+            try
+            {
+                _arcService.Recompute(series.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "Couldn't recompute the arcs of {0}", series);
             }
         }
 
@@ -165,6 +190,7 @@ namespace NzbDrone.Core.Tv
             _refreshEpisodeService.RefreshEpisodeInfo(series, episodes);
 
             RecomputeFranchise(series);
+            RecomputeArcs(series);
 
             _logger.Debug("Finished series refresh for {0}", series.Title);
             _eventAggregator.PublishEvent(new SeriesUpdatedEvent(series));

@@ -10,8 +10,7 @@
 .enableRss,
 .enableAutomaticSearch,
 .enableInteractiveSearch,
-.priority,
-.seasonSearchMaximumSingleEpisodeAge {
+.priority {
   composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
 
   width: 1%;

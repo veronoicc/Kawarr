@@ -4,9 +4,6 @@ namespace Sonarr.Api.V5.Settings;
 
 public class NamingExampleResource
 {
-    public string? SingleEpisodeExample { get; set; }
-    public string? MultiEpisodeExample { get; set; }
-    public string? DailyEpisodeExample { get; set; }
     public string? AnimeEpisodeExample { get; set; }
     public string? AnimeMultiEpisodeExample { get; set; }
     public string? SeriesFolderExample { get; set; }

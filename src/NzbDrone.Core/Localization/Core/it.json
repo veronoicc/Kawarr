@@ -1130,8 +1130,6 @@
     "SeriesIsUnmonitored": "Serie non monitorata",
     "SeriesProgressBarText": "{episodeFileCount} / {episodeCount} (Totale: {totalEpisodeCount}, Scaricando: {downloadingCount})",
     "SeriesTitle": "Titolo Serie",
-    "SeriesType": "Tipo Serie",
-    "SeriesTypes": "Tipi Serie",
     "SetIndexerFlags": "Configura Etichette dell'Indice",
     "SetPermissions": "Imposta Permessi",
     "SetTags": "Imposta Etichette",

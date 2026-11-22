@@ -61,14 +61,19 @@ namespace NzbDrone.Core.Parser
 
             if (parsedEpisodeInfo == null)
             {
-                return CreateResult(SelectTitleMatch(_seriesService.FindAllByTitle(title), ambiguousSeries), SeriesMatchType.Title);
+                return CreateResult(SelectTitleMatch(FindByCleanTitle(title), ambiguousSeries), SeriesMatchType.Title);
             }
 
-            var series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+            var series = SelectTitleMatch(FindByCleanTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
 
             if (series == null && parsedEpisodeInfo.SeriesTitleInfo.AllTitles != null)
             {
                 series = GetSeriesByAllTitles(parsedEpisodeInfo, ambiguousSeries);
+            }
+
+            if (series == null)
+            {
+                series = SelectTitleMatch(FindByFranchiseTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
             }
 
             if (series == null)
@@ -107,7 +112,7 @@ namespace NzbDrone.Core.Parser
                 }
                 else
                 {
-                    series = SelectTitleMatch(_seriesService.FindAllByTitle(title), ambiguousSeries);
+                    series = SelectTitleMatch(FindByCleanTitle(title), ambiguousSeries);
                 }
 
                 if (series == null)
@@ -363,7 +368,7 @@ namespace NzbDrone.Core.Parser
 
             var ambiguousSeries = new List<Series>();
             var matchType = SeriesMatchType.Unknown;
-            series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+            series = SelectTitleMatch(FindByCleanTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
 
             if (series != null)
             {
@@ -374,6 +379,16 @@ namespace NzbDrone.Core.Parser
             {
                 series = GetSeriesByAllTitles(parsedEpisodeInfo, ambiguousSeries);
                 matchType = SeriesMatchType.Title;
+            }
+
+            if (series == null)
+            {
+                series = SelectTitleMatch(FindByFranchiseTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+
+                if (series != null)
+                {
+                    matchType = SeriesMatchType.Title;
+                }
             }
 
             if (series == null && parsedEpisodeInfo.SeriesTitleInfo.Year > 0)
@@ -458,6 +473,23 @@ namespace NzbDrone.Core.Parser
             AddAmbiguousSeries(matches, ambiguousSeries);
 
             return null;
+        }
+
+        private List<Series> FindByFranchiseTitle(string title)
+        {
+            return _seriesService.FindByFranchiseTitle(title) ?? new List<Series>();
+        }
+
+        private List<Series> FindByCleanTitle(string title)
+        {
+            var matches = _seriesService.FindAllByTitle(title);
+
+            if (matches is { Count: > 0 })
+            {
+                return matches;
+            }
+
+            return _seriesService.FindByTitleInAllTitles(title) ?? new List<Series>();
         }
 
         private static Series SelectTitleMatch(List<Series> titleMatches, List<Series> ambiguousSeries)

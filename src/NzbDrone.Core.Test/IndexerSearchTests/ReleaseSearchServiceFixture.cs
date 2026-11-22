@@ -466,6 +466,22 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
+        public async Task episode_search_should_deduplicate_titles_by_cleaned_title()
+        {
+            _xemSeries.TitleRomaji = "Steins;Gate";
+            _xemSeries.TitleEnglish = "Steins Gate";
+            WithEpisodes();
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
+
+            var criteria = allCriteria.OfType<AnimeEpisodeSearchCriteria>().Single();
+
+            criteria.SceneTitles.Should().Equal("Steins;Gate");
+        }
+
+        [Test]
         public async Task episode_search_should_fall_back_to_title_without_anime_titles()
         {
             _xemSeries.TitleRomaji = null;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -84,6 +85,32 @@ namespace NzbDrone.Core.Test.TvTests.SeriesRepositoryTests
             var found = Subject.FindByTitleInexact(cleanTitle);
             found.Should().HaveCount(2);
             found.Select(x => x.CleanTitle).Should().BeEquivalentTo(new[] { "crown", "crownextralong" });
+        }
+
+        [Test]
+        public void should_find_series_by_any_cleaned_alternate_title()
+        {
+            var series = Builder<Series>.CreateListOfSize(2)
+                .All()
+                .With(a => a.Id = 0)
+                .BuildList();
+
+            series[0].AniDbId = 1;
+            series[0].Titles = new List<AnimeTitle>
+            {
+                new AnimeTitle { Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai", Language = "x-jat", Type = AnimeTitleType.Main },
+                new AnimeTitle { Title = "Oreimo", Language = "en", Type = AnimeTitleType.Official }
+            };
+            series[1].AniDbId = 2;
+            series[1].Titles = new List<AnimeTitle>();
+
+            Subject.InsertMany(series);
+
+            var found = Subject.FindByTitleInAllTitles("oreimo");
+
+            found.Should().HaveCount(1);
+            found.First().AniDbId.Should().Be(1);
+            Subject.FindByTitleInAllTitles("nothingmatches").Should().BeEmpty();
         }
 
         [Test]

@@ -60,29 +60,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
     [updateSetting]
   );
 
-  const handleStandardNamingModalOpenClick = useCallback(() => {
-    setNamingModalOpen();
-
-    setNamingModalOptions({
-      name: 'standardEpisodeFormat',
-      season: true,
-      episode: true,
-      additional: true,
-    });
-  }, [setNamingModalOpen, setNamingModalOptions]);
-
-  const handleDailyNamingModalOpenClick = useCallback(() => {
-    setNamingModalOpen();
-
-    setNamingModalOptions({
-      name: 'dailyEpisodeFormat',
-      season: true,
-      episode: true,
-      daily: true,
-      additional: true,
-    });
-  }, [setNamingModalOpen, setNamingModalOptions]);
-
   const handleAnimeNamingModalOpenClick = useCallback(() => {
     setNamingModalOpen();
 
@@ -153,10 +130,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
     },
   ];
 
-  const standardEpisodeFormatHelpTexts = [];
-  const standardEpisodeFormatErrors = [];
-  const dailyEpisodeFormatHelpTexts = [];
-  const dailyEpisodeFormatErrors = [];
   const animeEpisodeFormatHelpTexts = [];
   const animeEpisodeFormatErrors = [];
   const seriesFolderFormatHelpTexts = [];
@@ -167,34 +140,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
   const specialsFolderFormatErrors = [];
 
   if (examplesPopulated) {
-    if (examples.singleEpisodeExample) {
-      standardEpisodeFormatHelpTexts.push(
-        `${translate('SingleEpisode')}: ${examples.singleEpisodeExample}`
-      );
-    } else {
-      standardEpisodeFormatErrors.push({
-        message: translate('SingleEpisodeInvalidFormat'),
-      });
-    }
-
-    if (examples.multiEpisodeExample) {
-      standardEpisodeFormatHelpTexts.push(
-        `${translate('MultiEpisode')}: ${examples.multiEpisodeExample}`
-      );
-    } else {
-      standardEpisodeFormatErrors.push({
-        message: translate('MultiEpisodeInvalidFormat'),
-      });
-    }
-
-    if (examples.dailyEpisodeExample) {
-      dailyEpisodeFormatHelpTexts.push(
-        `${translate('Example')}: ${examples.dailyEpisodeExample}`
-      );
-    } else {
-      dailyEpisodeFormatErrors.push({ message: translate('InvalidFormat') });
-    }
-
     if (examples.animeEpisodeExample) {
       animeEpisodeFormatHelpTexts.push(
         `${translate('SingleEpisode')}: ${examples.animeEpisodeExample}`
@@ -321,84 +266,30 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
           ) : null}
 
           {renameEpisodes ? (
-            <>
-              <FormRow size={sizes.LARGE}>
-                <FormLabel>{translate('StandardEpisodeFormat')}</FormLabel>
+            <FormRow size={sizes.LARGE}>
+              <FormLabel>{translate('AnimeEpisodeFormat')}</FormLabel>
 
-                {standardEpisodeFormatHelpTexts.map((text, index) => (
-                  <FormInputHelpText key={index} text={text} />
-                ))}
+              {animeEpisodeFormatHelpTexts.map((text, index) => (
+                <FormInputHelpText key={index} text={text} />
+              ))}
 
-                <FormInput
-                  inputClassName={styles.namingInput}
-                  type={inputTypes.TEXT}
-                  name="standardEpisodeFormat"
-                  buttons={
-                    <FormInputButton
-                      onPress={handleStandardNamingModalOpenClick}
-                    >
-                      ?
-                    </FormInputButton>
-                  }
-                  onChange={handleInputChange}
-                  {...settings.standardEpisodeFormat}
-                  errors={[
-                    ...standardEpisodeFormatErrors,
-                    ...settings.standardEpisodeFormat.errors,
-                  ]}
-                />
-              </FormRow>
-
-              <FormRow size={sizes.LARGE}>
-                <FormLabel>{translate('DailyEpisodeFormat')}</FormLabel>
-
-                {dailyEpisodeFormatHelpTexts.map((text, index) => (
-                  <FormInputHelpText key={index} text={text} />
-                ))}
-
-                <FormInput
-                  inputClassName={styles.namingInput}
-                  type={inputTypes.TEXT}
-                  name="dailyEpisodeFormat"
-                  buttons={
-                    <FormInputButton onPress={handleDailyNamingModalOpenClick}>
-                      ?
-                    </FormInputButton>
-                  }
-                  onChange={handleInputChange}
-                  {...settings.dailyEpisodeFormat}
-                  errors={[
-                    ...dailyEpisodeFormatErrors,
-                    ...settings.dailyEpisodeFormat.errors,
-                  ]}
-                />
-              </FormRow>
-
-              <FormRow size={sizes.LARGE}>
-                <FormLabel>{translate('AnimeEpisodeFormat')}</FormLabel>
-
-                {animeEpisodeFormatHelpTexts.map((text, index) => (
-                  <FormInputHelpText key={index} text={text} />
-                ))}
-
-                <FormInput
-                  inputClassName={styles.namingInput}
-                  type={inputTypes.TEXT}
-                  name="animeEpisodeFormat"
-                  buttons={
-                    <FormInputButton onPress={handleAnimeNamingModalOpenClick}>
-                      ?
-                    </FormInputButton>
-                  }
-                  onChange={handleInputChange}
-                  {...settings.animeEpisodeFormat}
-                  errors={[
-                    ...animeEpisodeFormatErrors,
-                    ...settings.animeEpisodeFormat.errors,
-                  ]}
-                />
-              </FormRow>
-            </>
+              <FormInput
+                inputClassName={styles.namingInput}
+                type={inputTypes.TEXT}
+                name="animeEpisodeFormat"
+                buttons={
+                  <FormInputButton onPress={handleAnimeNamingModalOpenClick}>
+                    ?
+                  </FormInputButton>
+                }
+                onChange={handleInputChange}
+                {...settings.animeEpisodeFormat}
+                errors={[
+                  ...animeEpisodeFormatErrors,
+                  ...settings.animeEpisodeFormat.errors,
+                ]}
+              />
+            </FormRow>
           ) : null}
 
           <FormRow size={sizes.MEDIUM}>

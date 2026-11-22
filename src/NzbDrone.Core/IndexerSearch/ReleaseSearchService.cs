@@ -185,7 +185,8 @@ namespace NzbDrone.Core.IndexerSearch
             spec.Series = series;
             spec.SceneTitles = new[] { series.TitleRomaji, series.TitleEnglish }
                 .Where(t => t.IsNotNullOrWhiteSpace())
-                .Distinct(StringComparer.InvariantCultureIgnoreCase)
+                .GroupBy(t => SearchCriteriaBase.GetCleanSceneTitle(t), StringComparer.InvariantCultureIgnoreCase)
+                .Select(g => g.First())
                 .ToList();
 
             if (spec.SceneTitles.Empty())

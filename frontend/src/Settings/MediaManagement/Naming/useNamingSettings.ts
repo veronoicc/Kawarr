@@ -23,9 +23,6 @@ export interface NamingSettingsModel {
 }
 
 export interface NamingExamples {
-  singleEpisodeExample: string;
-  multiEpisodeExample: string;
-  dailyEpisodeExample: string;
   animeEpisodeExample: string;
   animeMultiEpisodeExample: string;
   seriesFolderExample: string;

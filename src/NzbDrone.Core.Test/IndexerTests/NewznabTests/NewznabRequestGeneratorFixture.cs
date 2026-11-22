@@ -65,11 +65,17 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
                 SeasonNumber = 3,
             };
 
-            _capabilities = new NewznabCapabilities();
+            _capabilities = new NewznabCapabilities { SupportedTvSearchParameters = new[] { "q", "tvdbid", "season", "ep" } };
 
             Mocker.GetMock<INewznabCapabilitiesProvider>()
                 .Setup(v => v.GetCapabilities(It.IsAny<NewznabSettings>()))
                 .Returns(_capabilities);
+        }
+
+        [Test]
+        public void should_not_assume_tvdbid_support_by_default()
+        {
+            new NewznabCapabilities().SupportedTvSearchParameters.Should().Equal("q", "season", "ep");
         }
 
         [Test]

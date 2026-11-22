@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Dapper;
+using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.Tv
 {
@@ -12,6 +14,8 @@ namespace NzbDrone.Core.Tv
         List<Series> FindAllByTitle(string cleanTitle);
         List<Series> FindAllByTitle(string cleanTitle, int year);
         List<Series> FindByTitleInexact(string cleanTitle);
+        List<Series> FindByTitleInAllTitles(string cleanTitle);
+        Series FindByAniDbId(int aniDbId);
         Series FindByTvdbId(int tvdbId);
         List<Series> FindByImdbId(string imdbId);
         Series FindByPath(string path);
@@ -52,6 +56,21 @@ namespace NzbDrone.Core.Tv
             var series = Query(s => (s.CleanOriginalTitle == cleanTitle || s.CleanTitle == cleanTitle) && s.Year == year).ToList();
 
             return PreferCleanTitleMatches(series, cleanTitle);
+        }
+
+        public List<Series> FindByTitleInAllTitles(string cleanTitle)
+        {
+            cleanTitle = cleanTitle.ToLowerInvariant();
+
+            // ponytail: Titles is a JSON column and CleanSeriesTitle has no SQL equivalent, so match in memory; callers only use this after the indexed lookup misses
+            return All()
+                .Where(s => s.Titles != null && s.Titles.Any(t => t.Title.IsNotNullOrWhiteSpace() && t.Title.CleanSeriesTitle() == cleanTitle))
+                .ToList();
+        }
+
+        public Series FindByAniDbId(int aniDbId)
+        {
+            return Query(s => s.AniDbId == aniDbId).SingleOrDefault();
         }
 
         public List<Series> FindByTitleInexact(string cleanTitle)

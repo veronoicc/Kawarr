@@ -1,0 +1,44 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  margin-inline: auto;
+
+  max-width: 1200px;
+  width: 100%;
+  gap: 24px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.entries {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--hairline);
+    text-align: left;
+  }
+
+  th {
+    color: var(--inkMuted);
+    text-transform: uppercase;
+    font-weight: 600;
+    font-size: 12px;
+  }
+}

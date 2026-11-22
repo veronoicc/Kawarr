@@ -9,6 +9,7 @@ import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import PageHeaderActionsMenu from './PageHeaderActionsMenu';
 import PageHeaderToolsMenu from './PageHeaderToolsMenu';
 import SeriesSearchInput from './SeriesSearchInput';
+import TitleLanguageToggle from './TitleLanguageToggle';
 import styles from './PageHeader.module.css';
 
 function PageHeader() {
@@ -70,6 +71,8 @@ function PageHeader() {
       <SeriesSearchInput />
 
       <div className={styles.right}>
+        <TitleLanguageToggle />
+
         <PageHeaderToolsMenu />
 
         <PageHeaderActionsMenu

@@ -68,6 +68,9 @@
 }
 
 .originalLanguage,
+.format,
+.animeSeason,
+.studio,
 .qualityProfileId {
   composes: cell;
 
@@ -94,6 +97,12 @@
   composes: cell;
 
   flex: 0 0 160px;
+}
+
+.aniDbId {
+  composes: cell;
+
+  flex: 0 0 90px;
 }
 
 .seasonCount {

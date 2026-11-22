@@ -43,7 +43,7 @@ export const useImportSeries = () => {
         // Make sure we have a selected series and the same series hasn't been added yet.
         if (
           selectedSeries &&
-          !acc.some((a) => a.tvdbId === selectedSeries.tvdbId)
+          !acc.some((a) => a.aniDbId === selectedSeries.aniDbId)
         ) {
           const newSeries: Series = {
             ...selectedSeries,
@@ -51,8 +51,7 @@ export const useImportSeries = () => {
             monitorNewItems: 'all',
             qualityProfileId: item.qualityProfileId,
             path: item.path,
-            language: item.language,
-            seasonFolder: item.seasonFolder,
+            seasonFolder: true,
             addOptions: {
               monitor: item.monitor,
               searchForMissingEpisodes: false,

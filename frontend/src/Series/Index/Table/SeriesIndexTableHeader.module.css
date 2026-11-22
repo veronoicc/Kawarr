@@ -19,6 +19,9 @@
 }
 
 .originalLanguage,
+.format,
+.animeSeason,
+.studio,
 .qualityProfileId {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
@@ -45,6 +48,12 @@
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 160px;
+}
+
+.aniDbId {
+  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
+
+  flex: 0 0 90px;
 }
 
 .seasonCount {

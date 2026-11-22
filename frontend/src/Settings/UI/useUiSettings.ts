@@ -5,6 +5,8 @@ import {
   useSettings,
 } from 'Settings/useSettings';
 
+export type TitleLanguage = 'romaji' | 'english' | 'native';
+
 export interface UiSettingsModel {
   theme: 'auto' | 'dark' | 'light';
   showRelativeDates: boolean;
@@ -17,6 +19,7 @@ export interface UiSettingsModel {
   headerColor: 'fullColor' | 'gradient';
   calendarWeekColumnHeader: string;
   uiLanguage: number;
+  titleLanguage: TitleLanguage;
 }
 
 const PATH = '/settings/ui';

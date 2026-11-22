@@ -32,6 +32,21 @@ export const useSaveSettings = <T extends object>(
     mutationOptions: {
       onSuccess: (updatedSettings: T) => {
         queryClient.setQueryData<T>([path], updatedSettings);
+
+        // The server retitles every entry when the title language changes, and the setting lives in two resources.
+        if ('titleLanguage' in updatedSettings) {
+          queryClient.invalidateQueries({
+            predicate: ({ queryKey }) =>
+              queryKey[0] !== path &&
+              [
+                '/series',
+                '/franchise',
+                '/settings/ui',
+                '/config/metadatasource',
+              ].some((prefix) => String(queryKey[0]).startsWith(prefix)),
+          });
+        }
+
         onSuccess?.();
       },
     },

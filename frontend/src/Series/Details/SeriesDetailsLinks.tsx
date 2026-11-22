@@ -3,10 +3,14 @@ import ClipboardButton from 'Components/Link/ClipboardButton';
 import Link from 'Components/Link/Link';
 import { kinds, sizes } from 'Helpers/Props';
 import Series from 'Series/Series';
+import { getAniDbUrl } from 'Utilities/Series/animeLabels';
 import translate from 'Utilities/String/translate';
 import styles from './SeriesDetailsLinks.module.css';
 
-type SeriesDetailsLinksProps = Pick<Series, 'tvdbId' | 'imdbId' | 'tmdbId'>;
+type SeriesDetailsLinksProps = Pick<
+  Series,
+  'aniDbId' | 'aniListIds' | 'malIds' | 'tvdbId' | 'imdbId' | 'tmdbId'
+>;
 
 interface SeriesDetailsLink {
   externalId?: string | number;
@@ -15,10 +19,36 @@ interface SeriesDetailsLink {
 }
 
 function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
-  const { tvdbId, imdbId, tmdbId } = props;
+  const { aniDbId, aniListIds, malIds, tvdbId, imdbId, tmdbId } = props;
+  const aniListId = aniListIds?.[0];
+  const malId = malIds?.[0];
 
   const links = useMemo(() => {
     const validLinks: SeriesDetailsLink[] = [];
+
+    if (aniDbId) {
+      validLinks.push({
+        externalId: aniDbId,
+        name: 'AniDB',
+        url: getAniDbUrl(aniDbId),
+      });
+    }
+
+    if (aniListId) {
+      validLinks.push({
+        externalId: aniListId,
+        name: 'AniList',
+        url: `https://anilist.co/anime/${aniListId}`,
+      });
+    }
+
+    if (malId) {
+      validLinks.push({
+        externalId: malId,
+        name: 'MyAnimeList',
+        url: `https://myanimelist.net/anime/${malId}`,
+      });
+    }
 
     if (tvdbId) {
       validLinks.push({
@@ -29,21 +59,11 @@ function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
     }
 
     if (imdbId) {
-      validLinks.push(
-        {
-          externalId: imdbId,
-          name: 'IMDb',
-          url: `https://imdb.com/title/${imdbId}/`,
-        },
-        {
-          name: 'Trakt',
-          url: `https://trakt.tv/shows/${imdbId}`,
-        },
-        {
-          name: 'MDBList',
-          url: `https://mdblist.com/show/${imdbId}`,
-        }
-      );
+      validLinks.push({
+        externalId: imdbId,
+        name: 'IMDb',
+        url: `https://imdb.com/title/${imdbId}/`,
+      });
     }
 
     if (tmdbId) {
@@ -57,7 +77,7 @@ function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
     return validLinks.sort(
       (a, b) => Number(!a.externalId) - Number(!b.externalId)
     );
-  }, [tvdbId, imdbId, tmdbId]);
+  }, [aniDbId, aniListId, malId, tvdbId, imdbId, tmdbId]);
 
   return (
     <div className={styles.links}>

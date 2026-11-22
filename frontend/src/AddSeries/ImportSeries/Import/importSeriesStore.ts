@@ -1,12 +1,8 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  useAddSeriesLanguage,
-  useAddSeriesOptions,
-} from 'AddSeries/addSeriesOptionsStore';
+import { useAddSeriesOptions } from 'AddSeries/addSeriesOptionsStore';
 import { createOptionsStore } from 'Helpers/Hooks/useOptionsStore';
-import Language from 'Language/Language';
 import { UnmappedFolder } from 'RootFolder/useRootFolders';
 import Series, { SeriesMonitor } from 'Series/Series';
 
@@ -32,12 +28,10 @@ export interface UnamppedFolderItem extends UnmappedFolder {
 
 export interface ImportSeriesItem {
   id: string;
-  language: Language;
   monitor: SeriesMonitor;
   path: string;
   qualityProfileId: number;
   relativePath: string;
-  seasonFolder: boolean;
   selectedSeries?: Series;
   name: string;
   hasSearched: boolean;
@@ -60,8 +54,7 @@ const importSeriesStore = create<ImportSeriesState>()(() => defaultState);
 export const useEnsureImportSeriesItems = (
   unmappedFolders: UnamppedFolderItem[]
 ) => {
-  const { monitor, qualityProfileId, seasonFolder } = useAddSeriesOptions();
-  const language = useAddSeriesLanguage();
+  const { monitor, qualityProfileId } = useAddSeriesOptions();
 
   useEffect(() => {
     unmappedFolders.forEach((unmappedFolder) => {
@@ -74,10 +67,8 @@ export const useEnsureImportSeriesItems = (
 
       const newItem: ImportSeriesItem = {
         ...unmappedFolder,
-        language,
         monitor,
         qualityProfileId,
-        seasonFolder,
         hasSearched: false,
       };
 
@@ -88,7 +79,7 @@ export const useEnsureImportSeriesItems = (
         },
       }));
     });
-  }, [unmappedFolders, language, monitor, qualityProfileId, seasonFolder]);
+  }, [unmappedFolders, monitor, qualityProfileId]);
 };
 
 export const updateImportSeriesItem = (

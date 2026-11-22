@@ -1,0 +1,14 @@
+.toggle {
+  margin-right: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--hairlineStrong);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: currentcolor;
+  }
+}

@@ -1,19 +1,13 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback } from 'react';
 import {
   AddSeriesOptions,
   setAddSeriesOption,
-  useAddSeriesLanguage,
   useAddSeriesOptions,
 } from 'AddSeries/addSeriesOptionsStore';
-import EnhancedSelectInput, {
-  EnhancedSelectInputValue,
-} from 'Components/Form/Select/EnhancedSelectInput';
-import LanguageSelectInput from 'Components/Form/Select/LanguageSelectInput';
 import MonitorEpisodesSelectInput from 'Components/Form/Select/MonitorEpisodesSelectInput';
 import QualityProfileSelectInput from 'Components/Form/Select/QualityProfileSelectInput';
 import Button from 'Components/Link/Button';
 import { kinds } from 'Helpers/Props';
-import Language from 'Language/Language';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 import styles from './ImportSeriesDefaults.module.css';
@@ -27,22 +21,10 @@ function ImportSeriesDefaults({
   isApplyDisabled,
   onApplyDefaults,
 }: ImportSeriesDefaultsProps) {
-  const { monitor, qualityProfileId, seasonFolder } = useAddSeriesOptions();
-  const language = useAddSeriesLanguage();
-
-  const seasonFolderOptions: EnhancedSelectInputValue<boolean>[] = useMemo(
-    () => [
-      { key: true, value: translate('Yes') },
-      { key: false, value: translate('No') },
-    ],
-    []
-  );
+  const { monitor, qualityProfileId } = useAddSeriesOptions();
 
   const handleInputChange = useCallback(
-    ({
-      name,
-      value,
-    }: InputChanged<string | number | boolean | number[] | Language>) => {
+    ({ name, value }: InputChanged<string | number | boolean | number[]>) => {
       setAddSeriesOption(name as keyof AddSeriesOptions, value);
     },
     []
@@ -73,30 +55,6 @@ function ImportSeriesDefaults({
             name="qualityProfileId"
             value={qualityProfileId}
             modalTitle={translate('QualityProfile')}
-            onChange={handleInputChange}
-          />
-        </div>
-
-        <div className={styles.setting}>
-          <div className={styles.settingLabel}>
-            {translate('MetadataLanguage')}
-          </div>
-          <LanguageSelectInput
-            name="language"
-            value={language}
-            modalTitle={translate('MetadataLanguage')}
-            includeAny={false}
-            onChange={handleInputChange}
-          />
-        </div>
-
-        <div className={styles.setting}>
-          <div className={styles.settingLabel}>{translate('SeasonFolder')}</div>
-          <EnhancedSelectInput
-            name="seasonFolder"
-            value={seasonFolder}
-            modalTitle={translate('SeasonFolder')}
-            values={seasonFolderOptions}
             onChange={handleInputChange}
           />
         </div>

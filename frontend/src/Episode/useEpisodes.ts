@@ -2,7 +2,7 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import clientSideFilterAndSort from 'Utilities/Filter/clientSideFilterAndSort';
-import Episode from './Episode';
+import Episode, { AniDbEpisodeType } from './Episode';
 import { useEpisodeOptions } from './episodeOptionsStore';
 import { setEpisodeQueryKey } from './useEpisode';
 
@@ -76,24 +76,27 @@ const useEpisodes = (
 
 export default useEpisodes;
 
-export const useSeasonEpisodes = (seriesId: number, seasonNumber: number) => {
+export const useEpisodeTypeEpisodes = (
+  seriesId: number,
+  episodeType: AniDbEpisodeType
+) => {
   const { data, ...result } = useEpisodes({ seriesId });
   const { sortKey, sortDirection } = useEpisodeOptions();
 
-  const seasonEpisodes = useMemo(() => {
-    const { data: seasonEpisodes } = clientSideFilterAndSort(
-      data.filter((episode) => episode.seasonNumber === seasonNumber),
+  const typeEpisodes = useMemo(() => {
+    const { data: typeEpisodes } = clientSideFilterAndSort(
+      data.filter((episode) => episode.episodeType === episodeType),
       {
         sortKey,
         sortDirection,
       }
     );
 
-    return seasonEpisodes;
-  }, [data, seasonNumber, sortKey, sortDirection]);
+    return typeEpisodes;
+  }, [data, episodeType, sortKey, sortDirection]);
 
   return {
     ...result,
-    data: seasonEpisodes,
+    data: typeEpisodes,
   };
 };

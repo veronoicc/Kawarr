@@ -7,12 +7,14 @@ import Icon from 'Components/Icon';
 import Link from 'Components/Link/Link';
 import MetadataAttribution from 'Components/MetadataAttribution';
 import { icons } from 'Helpers/Props';
-import { useLanguageById } from 'Language/useLanguages';
-import { Statistics } from 'Series/Series';
 import SeriesGenres from 'Series/SeriesGenres';
 import SeriesPoster from 'Series/SeriesPoster';
 import useExistingSeries from 'Series/useExistingSeries';
-import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
+import {
+  getAniDbUrl,
+  getFormatLabel,
+  getSeasonLabel,
+} from 'Utilities/Series/animeLabels';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import AddNewSeriesModal from './AddNewSeriesModal';
@@ -39,31 +41,32 @@ interface AddNewSeriesSearchResultProps {
 
 function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
   const {
-    tvdbId,
-    title: lookupTitle,
-    originalTitle,
+    aniDbId,
+    title,
+    titleRomaji,
+    titleEnglish,
+    titleNative,
     year,
-    originalLanguage,
+    format,
+    animeSeason,
+    seasonYear,
+    episodeCount,
     genres = [],
     status,
-    statistics = {} as Statistics,
     ratings,
-    overview: lookupOverview,
-    translations,
+    overview,
     images,
     isExcluded,
   } = series;
 
-  const { preferredMetadataLanguage } = useMetadataSourceSettingsValues();
-  const language = useLanguageById(preferredMetadataLanguage);
-  const existingSeries = useExistingSeries(tvdbId);
+  const existingSeries = useExistingSeries(aniDbId);
   const isSmallScreen = useAppDimension('isSmallScreen');
   const [isNewAddSeriesModalOpen, setIsNewAddSeriesModalOpen] = useState(false);
 
-  const seasonCount = statistics.seasonCount;
-  const translation = translations.find((t) => t.language.id === language?.id);
-  const title = translation?.title ?? originalTitle ?? lookupTitle;
-  const overview = translation?.overview ?? lookupOverview;
+  const otherTitles = [titleRomaji, titleEnglish, titleNative].filter(
+    (t, index, all): t is string =>
+      !!t && t !== title && all.indexOf(t) === index
+  );
 
   const handlePress = useCallback(() => {
     setIsNewAddSeriesModalOpen(true);
@@ -73,19 +76,13 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
     setIsNewAddSeriesModalOpen(false);
   }, []);
 
-  const handleTvdbLinkPress = useCallback((event: React.SyntheticEvent) => {
+  const handleAniDbLinkPress = useCallback((event: React.SyntheticEvent) => {
     event.stopPropagation();
   }, []);
 
   const linkProps = existingSeries
     ? { to: getSeriesPath(existingSeries) }
     : { onPress: handlePress };
-  let seasons = translate('OneSeason');
-
-  if (seasonCount > 1) {
-    seasons = translate('CountSeasons', { count: seasonCount });
-  }
-
   const statusChip = getStatusChip(status);
 
   return (
@@ -125,6 +122,12 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
                   <span className={styles.year}>({year})</span>
                 ) : null}
               </div>
+
+              {otherTitles.length ? (
+                <div className={styles.otherTitles}>
+                  {otherTitles.join(' · ')}
+                </div>
+              ) : null}
             </div>
 
             <div className={styles.icons}>
@@ -148,9 +151,9 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
 
               <Link
                 className={styles.tvdbLink}
-                to={`https://www.thetvdb.com/?tab=series&id=${tvdbId}`}
-                aria-label={translate('ViewSeriesOnTvdb', { title })}
-                onPress={handleTvdbLinkPress}
+                to={getAniDbUrl(aniDbId)}
+                aria-label={translate('ViewSeriesOnAniDb', { title })}
+                onPress={handleAniDbLinkPress}
               >
                 <Icon name={icons.EXTERNAL_LINK} size={16} aria-hidden={true} />
               </Link>
@@ -158,6 +161,22 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
           </div>
 
           <div className={styles.chips}>
+            {format === 'unknown' ? null : (
+              <span className={styles.chip}>{getFormatLabel(format)}</span>
+            )}
+
+            {animeSeason !== 'unknown' || seasonYear ? (
+              <span className={styles.chip}>
+                {getSeasonLabel(animeSeason, seasonYear)}
+              </span>
+            ) : null}
+
+            {episodeCount ? (
+              <span className={styles.chip}>
+                {translate('CountEpisodes', { count: episodeCount })}
+              </span>
+            ) : null}
+
             {ratings.votes > 0 ? (
               <span className={styles.chip}>
                 <HeartRating
@@ -175,18 +194,10 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
               </span>
             ) : null}
 
-            {originalLanguage?.name ? (
-              <span className={styles.chip}>{originalLanguage.name}</span>
-            ) : null}
-
             {genres.length > 0 ? (
               <span className={styles.chip}>
                 <SeriesGenres className={styles.genres} genres={genres} />
               </span>
-            ) : null}
-
-            {seasonCount ? (
-              <span className={styles.chip}>{seasons}</span>
             ) : null}
           </div>
 

@@ -69,9 +69,18 @@
 
 .titleContainer {
   display: flex;
-  align-items: baseline;
   flex: 0 1 auto;
+  flex-direction: column;
   min-width: 0;
+  gap: 2px;
+}
+
+.otherTitles {
+  overflow: hidden;
+  color: var(--inkMuted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
 }
 
 .title {

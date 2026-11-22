@@ -9,6 +9,7 @@ export interface SeriesOptions {
   sortKey: string;
   sortDirection: 'ascending' | 'descending';
   view: string;
+  groupByFranchise: boolean;
   columns: Column[];
   posterOptions: {
     detailedProgressBar: boolean;
@@ -51,6 +52,7 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
       secondarySortKey: 'sortTitle',
       secondarySortDirection: 'ascending',
       view: 'posters',
+      groupByFranchise: false,
       posterOptions: {
         detailedProgressBar: true,
         size: 'large',
@@ -98,6 +100,30 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isModifiable: 'disabled',
         },
         {
+          name: 'format',
+          label: () => translate('Format'),
+          isSortable: true,
+          isVisible: true,
+        },
+        {
+          name: 'animeSeason',
+          label: () => translate('Season'),
+          isSortable: true,
+          isVisible: true,
+        },
+        {
+          name: 'studio',
+          label: () => translate('Studio'),
+          isSortable: true,
+          isVisible: true,
+        },
+        {
+          name: 'aniDbId',
+          label: () => translate('AniDbId'),
+          isSortable: true,
+          isVisible: false,
+        },
+        {
           name: 'qualityProfileId',
           label: () => translate('QualityProfile'),
           isSortable: true,
@@ -131,7 +157,7 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           name: 'seasonCount',
           label: () => translate('Seasons'),
           isSortable: true,
-          isVisible: true,
+          isVisible: false,
         },
         {
           name: 'seasonFolder',

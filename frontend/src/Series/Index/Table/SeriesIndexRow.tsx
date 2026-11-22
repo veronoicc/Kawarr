@@ -20,6 +20,7 @@ import { useSeriesTableOptions } from 'Series/seriesOptionsStore';
 import SeriesTitleLink from 'Series/SeriesTitleLink';
 import { SelectStateInputProps } from 'typings/props';
 import formatBytes from 'Utilities/Number/formatBytes';
+import { getFormatLabel, getSeasonLabel } from 'Utilities/Series/animeLabels';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import SeriesIndexProgressBar from '../ProgressBar/SeriesIndexProgressBar';
@@ -133,6 +134,11 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
     originalLanguage,
     year,
     language,
+    aniDbId,
+    format,
+    animeSeason,
+    seasonYear,
+    studios = [],
     genres = [],
     ratings,
     seasons = [],
@@ -226,6 +232,38 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
               {originalLanguage.name}
+            </VirtualTableRowCell>
+          );
+        }
+
+        if (name === 'format') {
+          return (
+            <VirtualTableRowCell key={name} className={styles[name]}>
+              {format === 'unknown' ? '' : getFormatLabel(format)}
+            </VirtualTableRowCell>
+          );
+        }
+
+        if (name === 'animeSeason') {
+          return (
+            <VirtualTableRowCell key={name} className={styles[name]}>
+              {getSeasonLabel(animeSeason, seasonYear)}
+            </VirtualTableRowCell>
+          );
+        }
+
+        if (name === 'studio') {
+          return (
+            <VirtualTableRowCell key={name} className={styles[name]}>
+              {studios[0] ?? ''}
+            </VirtualTableRowCell>
+          );
+        }
+
+        if (name === 'aniDbId') {
+          return (
+            <VirtualTableRowCell key={name} className={styles[name]}>
+              {aniDbId}
             </VirtualTableRowCell>
           );
         }

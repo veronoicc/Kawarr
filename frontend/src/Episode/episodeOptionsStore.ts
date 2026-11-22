@@ -16,7 +16,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
   createOptionsStore<EpisodeSelectOptions>('episode_options', () => {
     return {
       sortKey: 'episodeNumber',
-      sortDirection: 'descending',
+      sortDirection: 'ascending',
       columns: [
         {
           name: 'monitored',
@@ -26,10 +26,36 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           isModifiable: 'disabled',
         },
         {
-          name: 'episodeNumber',
-          label: '#',
+          name: 'absoluteEpisodeNumber',
+          label: () => translate('AbsoluteNumberAbbreviation'),
+          columnLabel: () => translate('AbsoluteNumber'),
           isVisible: true,
           isSortable: true,
+        },
+        {
+          name: 'episodeNumber',
+          label: '#',
+          columnLabel: () => translate('EpisodeNumber'),
+          isVisible: true,
+          isSortable: true,
+        },
+        {
+          name: 'aniDbEpisodeNumber',
+          label: () => translate('AniDbNumberAbbreviation'),
+          columnLabel: () => translate('AniDbEpisodeNumber'),
+          isVisible: true,
+        },
+        {
+          name: 'tmdbNumber',
+          label: () => translate('TmdbNumberAbbreviation'),
+          columnLabel: () => translate('TmdbEpisodeNumber'),
+          isVisible: false,
+        },
+        {
+          name: 'tvdbNumber',
+          label: () => translate('TvdbNumberAbbreviation'),
+          columnLabel: () => translate('TvdbEpisodeNumber'),
+          isVisible: false,
         },
         {
           name: 'title',
@@ -51,7 +77,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
         },
         {
           name: 'airDateUtc',
-          label: () => translate('AirDate'),
+          label: () => translate('AirDateJst'),
           isVisible: true,
           isSortable: true,
         },

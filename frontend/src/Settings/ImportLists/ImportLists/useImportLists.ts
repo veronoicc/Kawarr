@@ -3,9 +3,7 @@ import { useMemo } from 'react';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import Language, { DEFAULT_LANGUAGE } from 'Language/Language';
-import { useLanguageById } from 'Language/useLanguages';
 import { MonitorNewItems, SeriesMonitor } from 'Series/Series';
-import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
 import {
   getProviderTestAllResults,
   ProviderTestAllResult,
@@ -130,10 +128,6 @@ export const useManageImportList = (
     throw new Error('A selected schema is required to manage import list');
   }
 
-  const { preferredMetadataLanguage } = useMetadataSourceSettingsValues();
-  const preferredLanguage =
-    useLanguageById(preferredMetadataLanguage) ?? DEFAULT_LANGUAGE;
-
   const defaultProvider = useMemo(() => {
     if (cloneId && cloneImportList) {
       const clonedImportList = {
@@ -174,21 +168,14 @@ export const useManageImportList = (
         name: selectedSchema.presetName ?? schema.implementationName,
         enableAutomaticAdd: true,
         shouldMonitor: 'all' as SeriesMonitor,
-        language: preferredLanguage,
+        language: DEFAULT_LANGUAGE,
         seasonFolder: true,
         rootFolderPath: '',
       };
     }
 
     return {} as ImportListModel;
-  }, [
-    cloneId,
-    cloneImportList,
-    schema,
-    selectedSchema,
-    allSchemas,
-    preferredLanguage,
-  ]);
+  }, [cloneId, cloneImportList, schema, selectedSchema, allSchemas]);
 
   const manage = useManageProviderSettings<ImportListModel>(
     id,

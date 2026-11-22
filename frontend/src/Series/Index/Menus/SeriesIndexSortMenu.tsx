@@ -38,12 +38,39 @@ function SeriesIndexSortMenu(props: SeriesIndexSortMenuProps) {
         </SortMenuItem>
 
         <SortMenuItem
-          name="originalLanguage"
+          name="format"
           sortKey={sortKey}
           sortDirection={sortDirection}
           onPress={onSortSelect}
         >
-          {translate('OriginalLanguage')}
+          {translate('Format')}
+        </SortMenuItem>
+
+        <SortMenuItem
+          name="animeSeason"
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          onPress={onSortSelect}
+        >
+          {translate('Season')}
+        </SortMenuItem>
+
+        <SortMenuItem
+          name="studio"
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          onPress={onSortSelect}
+        >
+          {translate('Studio')}
+        </SortMenuItem>
+
+        <SortMenuItem
+          name="aniDbId"
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          onPress={onSortSelect}
+        >
+          {translate('AniDbId')}
         </SortMenuItem>
 
         <SortMenuItem

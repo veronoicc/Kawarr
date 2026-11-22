@@ -32,6 +32,7 @@ import SeriesMovePending from 'Series/SeriesMovePending';
 import { useSaveSeries, useSingleSeries } from 'Series/useSeries';
 import { InputChanged } from 'typings/inputs';
 import selectSettings from 'Utilities/selectSettings';
+import audioPreferenceOptions from 'Utilities/Series/audioPreferenceOptions';
 import translate from 'Utilities/String/translate';
 import RootFolderModal from './RootFolder/RootFolderModal';
 import { RootFolderUpdated } from './RootFolder/RootFolderModalContent';
@@ -54,9 +55,14 @@ function EditSeriesModalContent({
     title,
     monitored,
     monitorNewItems,
-    seasonFolder,
     qualityProfileId,
     language,
+    mainTitleOverride,
+    alternateTitles,
+    absoluteOffsetOverride,
+    audioPreference,
+    skipFiller,
+    skipRecap,
     path,
     pendingPath,
     tags,
@@ -87,9 +93,13 @@ function EditSeriesModalContent({
       {
         monitored,
         monitorNewItems,
-        seasonFolder,
         qualityProfileId,
         language,
+        mainTitleOverride: mainTitleOverride ?? '',
+        absoluteOffsetOverride: absoluteOffsetOverride ?? null,
+        audioPreference,
+        skipFiller,
+        skipRecap,
         path,
         tags,
       },
@@ -99,14 +109,27 @@ function EditSeriesModalContent({
   }, [
     monitored,
     monitorNewItems,
-    seasonFolder,
     qualityProfileId,
     language,
+    mainTitleOverride,
+    absoluteOffsetOverride,
+    audioPreference,
+    skipFiller,
+    skipRecap,
     path,
     tags,
     pendingChanges,
     saveError,
   ]);
+
+  const titleOptions = useMemo(() => {
+    const titles = Array.from(new Set(alternateTitles.map((t) => t.title)));
+
+    return [
+      { key: '', value: translate('UseTitleLanguageSetting') },
+      ...titles.map((t) => ({ key: t, value: t })),
+    ];
+  }, [alternateTitles]);
 
   const handleInputChange = useCallback(
     ({ name, value }: InputChanged) => {
@@ -216,13 +239,65 @@ function EditSeriesModalContent({
           </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
-            <FormLabel>{translate('UseSeasonFolder')}</FormLabel>
+            <FormLabel>{translate('MainTitleOverride')}</FormLabel>
 
-            <FormInputHelpText text={translate('UseSeasonFolderHelpText')} />
+            <FormInputHelpText text={translate('MainTitleOverrideHelpText')} />
+            <FormInput
+              type={inputTypes.SELECT}
+              name="mainTitleOverride"
+              values={titleOptions}
+              {...settings.mainTitleOverride}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('AbsoluteOffsetOverride')}</FormLabel>
+
+            <FormInputHelpText
+              text={translate('AbsoluteOffsetOverrideHelpText')}
+            />
+            <FormInput
+              type={inputTypes.NUMBER}
+              name="absoluteOffsetOverride"
+              {...settings.absoluteOffsetOverride}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('AudioPreference')}</FormLabel>
+
+            <FormInputHelpText text={translate('AudioPreferenceHelpText')} />
+            <FormInput
+              type={inputTypes.SELECT}
+              name="audioPreference"
+              values={audioPreferenceOptions}
+              {...settings.audioPreference}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('SkipFiller')}</FormLabel>
+
+            <FormInputHelpText text={translate('SkipFillerHelpText')} />
             <FormInput
               type={inputTypes.CHECK}
-              name="seasonFolder"
-              {...settings.seasonFolder}
+              name="skipFiller"
+              {...settings.skipFiller}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('SkipRecap')}</FormLabel>
+
+            <FormInputHelpText text={translate('SkipRecapHelpText')} />
+            <FormInput
+              type={inputTypes.CHECK}
+              name="skipRecap"
+              {...settings.skipRecap}
               onChange={handleInputChange}
             />
           </FormRow>

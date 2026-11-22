@@ -1,11 +1,7 @@
 import classNames from 'classnames';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useSelect } from 'App/Select/SelectContext';
 import CheckInput from 'Components/Form/CheckInput';
-import EnhancedSelectInput, {
-  EnhancedSelectInputValue,
-} from 'Components/Form/Select/EnhancedSelectInput';
-import LanguageSelectInput from 'Components/Form/Select/LanguageSelectInput';
 import MonitorEpisodesSelectInput from 'Components/Form/Select/MonitorEpisodesSelectInput';
 import QualityProfileSelectInput from 'Components/Form/Select/QualityProfileSelectInput';
 import Label from 'Components/Label';
@@ -56,14 +52,8 @@ function ImportSeriesCard({
 
   const item = useImportSeriesItem(unmappedFolder.id);
 
-  const {
-    relativePath,
-    language,
-    monitor,
-    qualityProfileId,
-    seasonFolder,
-    selectedSeries,
-  } = item ?? {};
+  const { relativePath, monitor, qualityProfileId, selectedSeries } =
+    item ?? {};
 
   const { setItemStates, toggleSelected, useIsSelected } =
     useSelect<ImportSeriesItem>();
@@ -105,14 +95,6 @@ function ImportSeriesCard({
   );
 
   const [isSearching, setIsSearching] = useState(false);
-
-  const seasonFolderOptions: EnhancedSelectInputValue<boolean>[] = useMemo(
-    () => [
-      { key: true, value: translate('Yes') },
-      { key: false, value: translate('No') },
-    ],
-    []
-  );
 
   return (
     <div
@@ -223,36 +205,6 @@ function ImportSeriesCard({
                 name="qualityProfileId"
                 value={qualityProfileId}
                 modalTitle={translate('QualityProfile')}
-                isDisabled={!selectedSeries}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className={styles.setting}>
-              <div className={styles.settingLabel}>
-                {translate('MetadataLanguage')}
-              </div>
-
-              <LanguageSelectInput
-                name="language"
-                value={language}
-                modalTitle={translate('MetadataLanguage')}
-                isDisabled={!selectedSeries}
-                includeAny={false}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className={styles.setting}>
-              <div className={styles.settingLabel}>
-                {translate('SeasonFolder')}
-              </div>
-
-              <EnhancedSelectInput
-                name="seasonFolder"
-                value={seasonFolder}
-                modalTitle={translate('SeasonFolder')}
-                values={seasonFolderOptions}
                 isDisabled={!selectedSeries}
                 onChange={handleInputChange}
               />

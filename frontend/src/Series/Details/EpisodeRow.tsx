@@ -1,14 +1,14 @@
+import moment from 'moment-timezone';
 import React, { useCallback } from 'react';
 import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import MonitorToggleButton from 'Components/MonitorToggleButton';
-import RelativeDateCell from 'Components/Table/Cells/RelativeDateCell';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import Popover from 'Components/Tooltip/Popover';
 import Tooltip from 'Components/Tooltip/Tooltip';
 import EpisodeFormats from 'Episode/EpisodeFormats';
-import EpisodeNumber from 'Episode/EpisodeNumber';
 import EpisodeSearchCell from 'Episode/EpisodeSearchCell';
 import EpisodeStatus from 'Episode/EpisodeStatus';
 import EpisodeTitleLink from 'Episode/EpisodeTitleLink';
@@ -16,14 +16,18 @@ import IndexerFlags from 'Episode/IndexerFlags';
 import EpisodeFileLanguages from 'EpisodeFile/EpisodeFileLanguages';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import MediaInfo from 'EpisodeFile/MediaInfo';
-import { icons } from 'Helpers/Props';
+import { icons, kinds } from 'Helpers/Props';
 import { useSingleSeries } from 'Series/useSeries';
+import { pickTitle, useTitleLanguage } from 'Settings/UI/useTitleLanguage';
 import MediaInfoModel from 'typings/MediaInfo';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import formatRuntime from 'Utilities/Number/formatRuntime';
 import translate from 'Utilities/String/translate';
 import styles from './EpisodeRow.module.css';
+
+const formatSeasonEpisode = (season?: number, episode?: number) =>
+  season == null || episode == null ? '' : `S${season}E${episode}`;
 
 interface EpisodeRowProps {
   id: number;
@@ -37,6 +41,16 @@ interface EpisodeRowProps {
   runtime?: number;
   finaleType?: string;
   title: string;
+  titleRomaji?: string;
+  titleEnglish?: string;
+  titleNative?: string;
+  aniDbEpisodeNumber?: string;
+  tmdbSeasonNumber?: number;
+  tmdbEpisodeNumber?: number;
+  tvdbSeasonNumber?: number;
+  tvdbEpisodeNumber?: number;
+  isFiller?: boolean;
+  isRecap?: boolean;
   isSaving?: boolean;
   // episodeFilePath?: string;
   // episodeFileRelativePath?: string;
@@ -66,6 +80,16 @@ function EpisodeRow({
   runtime,
   finaleType,
   title,
+  titleRomaji,
+  titleEnglish,
+  titleNative,
+  aniDbEpisodeNumber,
+  tmdbSeasonNumber,
+  tmdbEpisodeNumber,
+  tvdbSeasonNumber,
+  tvdbEpisodeNumber,
+  isFiller,
+  isRecap,
   isSaving,
   // episodeFilePath,
   // episodeFileRelativePath,
@@ -80,6 +104,11 @@ function EpisodeRow({
   const { title: seriesTitle, monitored: seriesMonitored } =
     useSingleSeries(seriesId)!;
   const episodeFile = useEpisodeFile(episodeFileId);
+  const titleLanguage = useTitleLanguage();
+  const displayTitle = pickTitle(
+    { title, titleRomaji, titleEnglish, titleNative },
+    titleLanguage
+  );
 
   const customFormats = episodeFile?.customFormats ?? [];
   const customFormatScore = episodeFile?.customFormatScore ?? 0;
@@ -113,14 +142,42 @@ function EpisodeRow({
           );
         }
 
+        if (name === 'absoluteEpisodeNumber') {
+          return (
+            <TableRowCell key={name} className={styles.episodeNumberAnime}>
+              {absoluteEpisodeNumber ?? ''}
+            </TableRowCell>
+          );
+        }
+
         if (name === 'episodeNumber') {
           return (
             <TableRowCell key={name} className={styles.episodeNumberAnime}>
-              <EpisodeNumber
-                seasonNumber={seasonNumber}
-                episodeNumber={episodeNumber}
-                absoluteEpisodeNumber={absoluteEpisodeNumber}
-              />
+              {episodeNumber}
+            </TableRowCell>
+          );
+        }
+
+        if (name === 'aniDbEpisodeNumber') {
+          return (
+            <TableRowCell key={name} className={styles.episodeNumberAnime}>
+              {aniDbEpisodeNumber}
+            </TableRowCell>
+          );
+        }
+
+        if (name === 'tmdbNumber') {
+          return (
+            <TableRowCell key={name} className={styles.episodeNumberAnime}>
+              {formatSeasonEpisode(tmdbSeasonNumber, tmdbEpisodeNumber)}
+            </TableRowCell>
+          );
+        }
+
+        if (name === 'tvdbNumber') {
+          return (
+            <TableRowCell key={name} className={styles.episodeNumberAnime}>
+              {formatSeasonEpisode(tvdbSeasonNumber, tvdbEpisodeNumber)}
             </TableRowCell>
           );
         }
@@ -131,10 +188,22 @@ function EpisodeRow({
               <EpisodeTitleLink
                 episodeId={id}
                 seriesId={seriesId}
-                episodeTitle={title}
+                episodeTitle={displayTitle}
                 episodeEntity="episodes"
                 finaleType={finaleType}
               />
+
+              {isFiller ? (
+                <Label className={styles.badge} kind={kinds.WARNING}>
+                  {translate('Filler')}
+                </Label>
+              ) : null}
+
+              {isRecap ? (
+                <Label className={styles.badge} kind={kinds.INFO}>
+                  {translate('Recap')}
+                </Label>
+              ) : null}
             </TableRowCell>
           );
         }
@@ -150,7 +219,16 @@ function EpisodeRow({
         }
 
         if (name === 'airDateUtc') {
-          return <RelativeDateCell key={name} date={airDateUtc} />;
+          return (
+            <TableRowCell key={name} className={styles.airDate}>
+              {airDateUtc
+                ? moment
+                    .utc(airDateUtc)
+                    .tz('Asia/Tokyo')
+                    .format('YYYY-MM-DD HH:mm')
+                : ''}
+            </TableRowCell>
+          );
         }
 
         if (name === 'runtime') {
@@ -286,7 +364,7 @@ function EpisodeRow({
               seriesTitle={seriesTitle}
               seasonNumber={seasonNumber}
               episodeNumber={episodeNumber}
-              episodeTitle={title}
+              episodeTitle={displayTitle}
             />
           );
         }

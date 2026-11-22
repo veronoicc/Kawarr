@@ -17,6 +17,7 @@ import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
 import { InputChanged } from 'typings/inputs';
 import timeZoneOptions from 'Utilities/Date/timeZoneOptions';
+import titleLanguageOptions from 'Utilities/Series/titleLanguageOptions';
 import titleCase from 'Utilities/String/titleCase';
 import translate from 'Utilities/String/translate';
 import { useManageUiSettings } from './useUiSettings';
@@ -334,6 +335,20 @@ function UISettings() {
                             { message: translate('InvalidUILanguage') },
                           ]
                     }
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('TitleLanguage')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('TitleLanguageHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="titleLanguage"
+                    values={titleLanguageOptions}
+                    onChange={handleInputChange}
+                    {...settings.titleLanguage}
                   />
                 </FormRow>
               </FieldSet>

@@ -20,6 +20,27 @@ export type SeriesStatus = 'continuing' | 'ended' | 'upcoming' | 'deleted';
 
 export type MonitorNewItems = 'all' | 'none';
 
+export type AnimeFormat =
+  | 'unknown'
+  | 'tvSeries'
+  | 'tvShort'
+  | 'ova'
+  | 'ona'
+  | 'movie'
+  | 'tvSpecial'
+  | 'musicVideo'
+  | 'other';
+
+export type AnimeSeason = 'unknown' | 'winter' | 'spring' | 'summer' | 'fall';
+
+export type AudioPreference = 'default' | 'original' | 'dub' | 'dualAudio';
+
+export type MonitorNewEntries =
+  | 'none'
+  | 'newCoursOnly'
+  | 'mainStory'
+  | 'everything';
+
 export type CoverType = 'poster' | 'banner' | 'fanart' | 'season';
 
 export interface Image {
@@ -57,12 +78,14 @@ export interface Ratings {
 export interface AlternateTitle {
   title: string;
   language?: string;
+  type?: string;
 }
 
 export interface SeriesAddOptions {
   monitor: SeriesMonitor;
   searchForMissingEpisodes: boolean;
   searchForCutoffUnmetEpisodes: boolean;
+  addFranchise?: boolean;
 }
 
 export interface Translation {
@@ -105,9 +128,33 @@ interface Series extends ModelBase {
   titleSlug: string;
   tvdbId: number;
   tmdbId: number;
+  malIds?: number[];
+  aniListIds?: number[];
   translations: Translation[];
   year: number;
   addOptions: SeriesAddOptions;
+  aniDbId: number;
+  franchiseId: number;
+  format: AnimeFormat;
+  titleRomaji?: string;
+  titleEnglish?: string;
+  titleNative?: string;
+  mainTitleOverride?: string;
+  animeSeason: AnimeSeason;
+  seasonYear?: number;
+  broadcastDay?: string;
+  broadcastTimeJst?: string;
+  studios?: string[];
+  sourceMaterial?: string;
+  isAdult: boolean;
+  absoluteOffset: number;
+  absoluteOffsetOverride?: number;
+  episodeCount: number;
+  audioPreference: AudioPreference;
+  skipFiller: boolean;
+  skipRecap: boolean;
+  animeScheduleRoute?: string;
+  groupStalled: boolean;
 }
 
 export default Series;

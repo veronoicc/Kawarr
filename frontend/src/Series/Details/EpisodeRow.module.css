@@ -68,3 +68,13 @@
 
   width: 50px;
 }
+
+.badge {
+  margin-left: 8px;
+}
+
+.airDate {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  white-space: nowrap;
+}

@@ -160,6 +160,18 @@ const SORT_PREDICATES = {
     return originalLanguage?.name ?? '';
   },
 
+  animeSeason: (item: Series, _: SortDirection) => {
+    const index = ['winter', 'spring', 'summer', 'fall'].indexOf(
+      item.animeSeason
+    );
+
+    return (item.seasonYear ?? 0) * 10 + (index + 1);
+  },
+
+  studio: (item: Series, _: SortDirection) => {
+    return item.studios?.[0] ?? '';
+  },
+
   language: (item: Series, _: SortDirection) => {
     const { language } = item;
 
@@ -589,8 +601,10 @@ export const useSeriesIndex = () => {
   const { data: seriesData = [], ...queryResult } = useSeries();
   const customFilters = useCustomFiltersList('series');
 
+  const { groupByFranchise } = useSeriesOptions();
+
   const data = useMemo(() => {
-    return clientSideFilterAndSort<
+    const result = clientSideFilterAndSort<
       Series,
       typeof FILTER_PREDICATES,
       typeof SORT_PREDICATES
@@ -605,7 +619,40 @@ export const useSeriesIndex = () => {
       secondarySortDirection: 'ascending',
       sortPredicates: SORT_PREDICATES,
     });
-  }, [customFilters, seriesData, selectedFilterKey, sortKey, sortDirection]);
+
+    if (!groupByFranchise) {
+      return result;
+    }
+
+    // Keep the chosen sort between franchises (first member decides), but keep each franchise's entries together in start order.
+    const groups = new Map<number, Series[]>();
+
+    result.data.forEach((series) => {
+      const group = groups.get(series.franchiseId);
+
+      if (group) {
+        group.push(series);
+      } else {
+        groups.set(series.franchiseId, [series]);
+      }
+    });
+
+    return {
+      ...result,
+      data: Array.from(groups.values()).flatMap((group) =>
+        group.sort((a, b) =>
+          (a.firstAired ?? '').localeCompare(b.firstAired ?? '')
+        )
+      ),
+    };
+  }, [
+    customFilters,
+    seriesData,
+    selectedFilterKey,
+    sortKey,
+    sortDirection,
+    groupByFranchise,
+  ]);
 
   return {
     ...queryResult,

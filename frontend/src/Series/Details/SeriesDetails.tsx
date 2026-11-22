@@ -54,14 +54,17 @@ import {
   registerPagePopulator,
   unregisterPagePopulator,
 } from 'Utilities/pagePopulator';
+import { getFormatLabel, getSeasonLabel } from 'Utilities/Series/animeLabels';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import toggleSelected from 'Utilities/Table/toggleSelected';
 import SeriesAlternateTitles from './SeriesAlternateTitles';
+import SeriesDetailsEpisodeSection, {
+  EPISODE_TYPE_ORDER,
+} from './SeriesDetailsEpisodeSection';
 import SeriesDetailsLinks from './SeriesDetailsLinks';
 import SeriesDetailsPath from './SeriesDetailsPath';
 import SeriesDetailsProvider from './SeriesDetailsProvider';
-import SeriesDetailsSeason from './SeriesDetailsSeason';
 import SeriesProgressLabel from './SeriesProgressLabel';
 import SeriesTags from './SeriesTags';
 import styles from './SeriesDetails.module.css';
@@ -116,10 +119,13 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
     refetch: refetchEpisodes,
   } = useEpisodes({ seriesId });
 
-  const { hasEpisodes, hasMonitoredEpisodes } = useMemo(() => {
+  const { hasEpisodes, hasMonitoredEpisodes, episodeTypes } = useMemo(() => {
     return {
       hasEpisodes: data.length > 0,
       hasMonitoredEpisodes: data.some((e) => e.monitored),
+      episodeTypes: EPISODE_TYPE_ORDER.filter((type) =>
+        data.some((e) => e.episodeType === type)
+      ),
     };
   }, [data]);
 
@@ -417,22 +423,33 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
   }
 
   const {
+    aniDbId,
+    aniListIds,
+    malIds,
     tvdbId,
     imdbId,
     tmdbId,
     title,
+    titleRomaji,
+    titleEnglish,
+    titleNative,
+    format,
+    animeSeason,
+    seasonYear,
+    studios = [],
+    sourceMaterial,
+    broadcastDay,
+    broadcastTimeJst,
+    franchiseId,
     runtime,
     ratings,
     path,
     pendingPath,
     statistics = {} as Statistics,
     qualityProfileId,
-    language,
     status,
-    originalLanguage,
     overview,
     images,
-    seasons,
     genres,
     tags,
     year,
@@ -453,6 +470,18 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
       episodeFileCount,
     });
   }
+
+  const otherTitles = [titleRomaji, titleEnglish, titleNative].filter(
+    (t, index, all): t is string =>
+      !!t && t !== title && all.indexOf(t) === index
+  );
+  const season = getSeasonLabel(animeSeason, seasonYear);
+  const broadcast =
+    broadcastDay && broadcastTimeJst
+      ? `${broadcastDay.charAt(0).toUpperCase()}${broadcastDay.slice(
+          1
+        )} ${broadcastTimeJst} JST`
+      : null;
 
   const fanartUrl = getFanartUrl(images);
   const isFetching = isEpisodesFetching || isEpisodeFilesFetching;
@@ -646,7 +675,29 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                   </div>
                 </div>
 
+                {otherTitles.length ? (
+                  <div className={styles.otherTitles}>
+                    {otherTitles.join(' · ')}
+                  </div>
+                ) : null}
+
                 <div className={styles.details}>
+                  {format === 'unknown' ? null : (
+                    <span>{getFormatLabel(format)}</span>
+                  )}
+
+                  {season ? <span>{season}</span> : null}
+
+                  {broadcast ? <span>{broadcast}</span> : null}
+
+                  {studios.length ? <span>{studios.join(', ')}</span> : null}
+
+                  {sourceMaterial ? (
+                    <span>
+                      {sourceMaterial.replace(/_/g, ' ').toLowerCase()}
+                    </span>
+                  ) : null}
+
                   {runtime ? (
                     <span className={styles.runtime}>
                       {translate('SeriesDetailsRuntime', { runtime })}
@@ -703,6 +754,9 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                       contentRole="dialog"
                       tooltip={
                         <SeriesDetailsLinks
+                          aniDbId={aniDbId}
+                          aniListIds={aniListIds}
+                          malIds={malIds}
                           tvdbId={tvdbId}
                           imdbId={imdbId}
                           tmdbId={tmdbId}
@@ -711,6 +765,24 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                       kind={kinds.DEFAULT}
                       position={tooltipPositions.BOTTOM}
                     />
+
+                    {franchiseId ? (
+                      <Link
+                        className={styles.monitoredToggle}
+                        to={`/franchise/${franchiseId}`}
+                      >
+                        <Label
+                          className={styles.detailsLabel}
+                          size={sizes.LARGE}
+                          icon={icons.SERIES_CONTINUING}
+                          interactive={true}
+                        >
+                          <span className={styles.links}>
+                            {translate('Franchise')}
+                          </span>
+                        </Label>
+                      </Link>
+                    ) : null}
 
                     {tags.length ? (
                       <Tooltip
@@ -775,17 +847,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
 
                     <Label
                       className={styles.detailsLabel}
-                      title={translate('Language')}
-                      size={sizes.LARGE}
-                      icon={icons.LANGUAGE}
-                    >
-                      <span className={styles.languageName}>
-                        {language.name}
-                      </span>
-                    </Label>
-
-                    <Label
-                      className={styles.detailsLabel}
                       title={statusDetails.message}
                       size={sizes.LARGE}
                       kind={status === 'deleted' ? kinds.INVERSE : undefined}
@@ -795,19 +856,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                         {statusDetails.title}
                       </span>
                     </Label>
-
-                    {originalLanguage?.name ? (
-                      <Label
-                        className={styles.detailsLabel}
-                        title={translate('OriginalLanguage')}
-                        size={sizes.LARGE}
-                        icon={icons.LANGUAGE}
-                      >
-                        <span className={styles.originalLanguageName}>
-                          {originalLanguage.name}
-                        </span>
-                      </Label>
-                    ) : null}
                   </div>
                 </div>
 
@@ -866,26 +914,25 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
               </Alert>
             ) : null}
 
-            {isPopulated && !!seasons.length ? (
+            {isPopulated && hasEpisodes ? (
               <div>
-                {seasons
-                  .slice(0)
-                  .reverse()
-                  .map((season) => {
-                    return (
-                      <SeriesDetailsSeason
-                        key={season.seasonNumber}
-                        seriesId={seriesId}
-                        {...season}
-                        isExpanded={expandedState.seasons[season.seasonNumber]}
-                        onExpandPress={handleExpandPress}
-                      />
-                    );
-                  })}
+                {episodeTypes.map((type) => (
+                  <SeriesDetailsEpisodeSection
+                    key={type}
+                    seriesId={seriesId}
+                    type={type}
+                    isExpanded={
+                      expandedState.seasons[
+                        EPISODE_TYPE_ORDER.indexOf(type) + 1
+                      ]
+                    }
+                    onExpandPress={handleExpandPress}
+                  />
+                ))}
               </div>
             ) : null}
 
-            {isPopulated && !seasons.length ? (
+            {isPopulated && !hasEpisodes ? (
               <Alert kind={kinds.WARNING}>
                 {translate('NoEpisodeInformation')}
               </Alert>

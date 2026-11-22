@@ -10,22 +10,22 @@ import styles from './ImportSeriesSearchResult.module.css';
 
 interface ImportSeriesSearchResultProps {
   id: string;
-  tvdbId: number;
+  aniDbId: number;
   title: string;
   year: number;
   isHighlighted: boolean;
-  onPress: (tvdbId: number) => void;
+  onPress: (aniDbId: number) => void;
 }
 
 function ImportSeriesSearchResult({
   id,
-  tvdbId,
+  aniDbId,
   title,
   year,
   isHighlighted,
   onPress,
 }: ImportSeriesSearchResultProps) {
-  const existingSeries = useExistingSeries(tvdbId);
+  const existingSeries = useExistingSeries(aniDbId);
 
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -36,8 +36,8 @@ function ImportSeriesSearchResult({
   }, [isHighlighted]);
 
   const handlePress = useCallback(() => {
-    onPress(tvdbId);
-  }, [tvdbId, onPress]);
+    onPress(aniDbId);
+  }, [aniDbId, onPress]);
 
   return (
     <div
@@ -66,7 +66,7 @@ function ImportSeriesSearchResult({
           iconClassName={styles.tvdbLinkIcon}
           name={icons.EXTERNAL_LINK}
           size={16}
-          to={`https://www.thetvdb.com/?tab=series&id=${tvdbId}`}
+          to={`https://anidb.net/anime/${aniDbId}`}
           title={translate('ViewSeriesOnTvdb', { title })}
           aria-label={translate('ViewSeriesOnTvdb', { title })}
         />

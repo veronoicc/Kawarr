@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import AddSeries from 'AddSeries/AddSeries';
 import {
   AddSeriesOptions,
@@ -13,7 +13,6 @@ import FormInput from 'Components/Form/FormInput';
 import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
-import { LanguageSelectInputOnChangeProps } from 'Components/Form/Select/LanguageSelectInput';
 import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
 import SpinnerErrorButton from 'Components/Link/SpinnerErrorButton';
@@ -23,13 +22,11 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import Popover from 'Components/Tooltip/Popover';
 import { icons, inputTypes, kinds, tooltipPositions } from 'Helpers/Props';
-import Language, { DEFAULT_LANGUAGE } from 'Language/Language';
-import { useLanguageById } from 'Language/useLanguages';
 import SeriesPoster from 'Series/SeriesPoster';
-import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
 import { useIsWindows } from 'System/Status/useSystemStatus';
 import { InputChanged } from 'typings/inputs';
 import selectSettings from 'Utilities/selectSettings';
+import monitorNewEntriesOptions from 'Utilities/Series/monitorNewEntriesOptions';
 import translate from 'Utilities/String/translate';
 import { useAddSeries } from './useAddSeries';
 import styles from './AddNewSeriesModalContent.module.css';
@@ -43,36 +40,8 @@ function AddNewSeriesModalContent({
   series,
   onModalClose,
 }: AddNewSeriesModalContentProps) {
-  const {
-    title: lookupTitle,
-    originalTitle,
-    year,
-    overview: lookupOverview,
-    images,
-    translations,
-    folder: originalFolder,
-    folders,
-  } = series;
+  const { title, year, overview, images, folder } = series;
   const options = useAddSeriesOptions();
-  const { preferredMetadataLanguage } = useMetadataSourceSettingsValues();
-  const resolvedLanguage = useLanguageById(preferredMetadataLanguage);
-  const [language, setLanguage] = useState<Language>(
-    resolvedLanguage ?? DEFAULT_LANGUAGE
-  );
-
-  useEffect(() => {
-    if (resolvedLanguage) {
-      setLanguage(resolvedLanguage);
-    }
-  }, [resolvedLanguage]);
-
-  const handleLanguageChange = useCallback(
-    ({ value }: LanguageSelectInputOnChangeProps) => {
-      setLanguage(value as Language);
-    },
-    []
-  );
-
   const isSmallScreen = useAppDimension('isSmallScreen');
   const isWindows = useIsWindows();
 
@@ -83,21 +52,15 @@ function AddNewSeriesModalContent({
   }, [options, addError]);
 
   const {
+    addFranchise,
     monitor,
+    monitorNewEntries,
     qualityProfileId,
     rootFolderPath,
     searchForCutoffUnmetEpisodes,
     searchForMissingEpisodes,
-    seasonFolder,
     tags,
   } = settings;
-
-  const translation = translations.find((t) => t.language.id === language.id);
-  const title = translation?.title ?? originalTitle ?? lookupTitle;
-  const overview = translation?.overview ?? lookupOverview;
-  const folder =
-    folders.find((f) => f.language.id === language.id)?.folder ??
-    originalFolder;
 
   const handleInputChange = useCallback(
     ({ name, value }: InputChanged<string | number | boolean | number[]>) => {
@@ -115,25 +78,29 @@ function AddNewSeriesModalContent({
 
   const handleAddSeriesPress = useCallback(() => {
     addSeries({
-      ...series,
-      rootFolderPath: rootFolderPath.value,
-      addOptions: {
-        monitor: monitor.value,
-        searchForMissingEpisodes: searchForMissingEpisodes.value,
-        searchForCutoffUnmetEpisodes: searchForCutoffUnmetEpisodes.value,
+      series: {
+        ...series,
+        rootFolderPath: rootFolderPath.value,
+        addOptions: {
+          monitor: monitor.value,
+          searchForMissingEpisodes: searchForMissingEpisodes.value,
+          searchForCutoffUnmetEpisodes: searchForCutoffUnmetEpisodes.value,
+          addFranchise: addFranchise.value,
+        },
+        qualityProfileId: qualityProfileId.value,
+        // Season folders are decided by the naming settings, not per entry.
+        seasonFolder: true,
+        tags: tags.value,
       },
-      qualityProfileId: qualityProfileId.value,
-      language,
-      seasonFolder: seasonFolder.value,
-      tags: tags.value,
+      monitorNewEntries: monitorNewEntries.value,
     });
   }, [
     series,
     rootFolderPath,
-    language,
+    addFranchise,
     monitor,
+    monitorNewEntries,
     qualityProfileId,
-    seasonFolder,
     searchForMissingEpisodes,
     searchForCutoffUnmetEpisodes,
     tags,
@@ -226,13 +193,31 @@ function AddNewSeriesModalContent({
               </FormRow>
 
               <FormRow>
-                <FormLabel>{translate('SeasonFolder')}</FormLabel>
+                <FormLabel>{translate('AddEntireFranchise')}</FormLabel>
 
+                <FormInputHelpText
+                  text={translate('AddEntireFranchiseHelpText')}
+                />
                 <FormInput
                   type={inputTypes.CHECK}
-                  name="seasonFolder"
+                  name="addFranchise"
                   onChange={handleInputChange}
-                  {...seasonFolder}
+                  {...addFranchise}
+                />
+              </FormRow>
+
+              <FormRow>
+                <FormLabel>{translate('MonitorNewEntries')}</FormLabel>
+
+                <FormInputHelpText
+                  text={translate('MonitorNewEntriesHelpText')}
+                />
+                <FormInput
+                  type={inputTypes.SELECT}
+                  name="monitorNewEntries"
+                  values={monitorNewEntriesOptions}
+                  onChange={handleInputChange}
+                  {...monitorNewEntries}
                 />
               </FormRow>
 
@@ -244,19 +229,6 @@ function AddNewSeriesModalContent({
                   name="qualityProfileId"
                   onChange={handleQualityProfileIdChange}
                   {...qualityProfileId}
-                />
-              </FormRow>
-
-              <FormRow>
-                <FormLabel>{translate('Language')}</FormLabel>
-
-                <FormInputHelpText text={translate('SeriesLanguageHelpText')} />
-                <FormInput
-                  type={inputTypes.LANGUAGE_SELECT}
-                  name="language"
-                  value={language}
-                  includeAny={false}
-                  onChange={handleLanguageChange}
                 />
               </FormRow>
             </Form>

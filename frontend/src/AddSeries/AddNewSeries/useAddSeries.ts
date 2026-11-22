@@ -1,34 +1,34 @@
 import { useQueryClient } from '@tanstack/react-query';
 import AddSeries from 'AddSeries/AddSeries';
 import { AddSeriesOptions } from 'AddSeries/addSeriesOptionsStore';
+import { useSetMonitorNewEntries } from 'Franchise/useFranchise';
 import useApiMutation, {
   addOrUpdateQueryClientItem,
 } from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import Language from 'Language/Language';
-import Series from 'Series/Series';
+import Series, { MonitorNewEntries } from 'Series/Series';
 
-interface AddSeriesPayload
-  extends AddSeries,
-    Omit<
-      AddSeriesOptions,
-      'monitor' | 'searchForMissingEpisodes' | 'searchForCutoffUnmetEpisodes'
-    > {
-  language: Language;
+type AddSeriesPayload = AddSeries &
+  Omit<
+    AddSeriesOptions,
+    | 'monitor'
+    | 'searchForMissingEpisodes'
+    | 'searchForCutoffUnmetEpisodes'
+    | 'addFranchise'
+    | 'monitorNewEntries'
+  >;
+interface AddSeriesVariables {
+  series: AddSeriesPayload;
+  monitorNewEntries?: MonitorNewEntries;
 }
 
 const DEFAULT_SERIES: AddSeries[] = [];
 
-export const useLookupSeries = (
-  query: string,
-  language: Language,
-  isEnabled = true
-) => {
+export const useLookupSeries = (query: string, isEnabled = true) => {
   const result = useApiQuery<AddSeries[]>({
     path: '/series/lookup',
     queryParams: {
       term: query,
-      language: language.id,
     },
     queryOptions: {
       enabled: isEnabled && !!query,
@@ -45,20 +45,28 @@ export const useLookupSeries = (
 
 export const useAddSeries = () => {
   const queryClient = useQueryClient();
+  const setMonitorNewEntries = useSetMonitorNewEntries();
 
-  const { isPending, error, mutate } = useApiMutation<Series, AddSeriesPayload>(
-    {
-      path: '/series',
-      method: 'POST',
-      mutationOptions: {
-        onSuccess: (newSeries) => {
-          queryClient.setQueryData<Series[]>(['/series'], (oldSeries = []) =>
-            addOrUpdateQueryClientItem(oldSeries, newSeries, 'id')
-          );
-        },
+  const { isPending, error, mutate } = useApiMutation<
+    Series,
+    AddSeriesPayload,
+    AddSeriesVariables
+  >({
+    path: '/series',
+    method: 'POST',
+    getRequest: ({ series }) => ({ body: series }),
+    mutationOptions: {
+      onSuccess: (newSeries, { monitorNewEntries }) => {
+        queryClient.setQueryData<Series[]>(['/series'], (oldSeries = []) =>
+          addOrUpdateQueryClientItem(oldSeries, newSeries, 'id')
+        );
+
+        if (monitorNewEntries && newSeries.franchiseId) {
+          setMonitorNewEntries(newSeries.franchiseId, monitorNewEntries);
+        }
       },
-    }
-  );
+    },
+  });
 
   return {
     isAdding: isPending,

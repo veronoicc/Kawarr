@@ -13,7 +13,7 @@ export type ImportSeriesEligibility =
 
 export interface ImportSeriesEligibilityResult {
   eligibilityById: Map<string, ImportSeriesEligibility>;
-  duplicateIdsByTvdbId: Map<number, string[]>;
+  duplicateIdsByAniDbId: Map<number, string[]>;
 }
 
 export interface ImportSeriesSelectionResult {
@@ -22,14 +22,14 @@ export interface ImportSeriesSelectionResult {
 }
 
 export function getImportSeriesSelection(
-  { eligibilityById, duplicateIdsByTvdbId }: ImportSeriesEligibilityResult,
+  { eligibilityById, duplicateIdsByAniDbId }: ImportSeriesEligibilityResult,
   selectedIds: string[]
 ): ImportSeriesSelectionResult {
   const selectedIdSet = new Set(selectedIds);
   const chosenDuplicateIds = new Set<string>();
   const duplicateIdsToDeselect = new Set<string>();
 
-  duplicateIdsByTvdbId.forEach((duplicateIds) => {
+  duplicateIdsByAniDbId.forEach((duplicateIds) => {
     let hasChosenId = false;
 
     duplicateIds.forEach((duplicateId) => {
@@ -57,18 +57,18 @@ export function getImportSeriesSelection(
 
 export function getImportSeriesEligibility(
   items: ImportSeriesEligibilityItem[],
-  existingTvdbIds: Set<number>
+  existingAniDbIds: Set<number>
 ): ImportSeriesEligibilityResult {
-  const idsByTvdbId = items.reduce<Map<number, string[]>>((ids, item) => {
-    const tvdbId = item.selectedSeries?.tvdbId;
+  const idsByAniDbId = items.reduce<Map<number, string[]>>((ids, item) => {
+    const aniDbId = item.selectedSeries?.aniDbId;
 
-    if (tvdbId != null) {
-      const existingIds = ids.get(tvdbId);
+    if (aniDbId != null) {
+      const existingIds = ids.get(aniDbId);
 
       if (existingIds) {
         existingIds.push(item.id);
       } else {
-        ids.set(tvdbId, [item.id]);
+        ids.set(aniDbId, [item.id]);
       }
     }
 
@@ -77,14 +77,17 @@ export function getImportSeriesEligibility(
 
   const eligibilityById = items.reduce<Map<string, ImportSeriesEligibility>>(
     (eligibility, item) => {
-      const tvdbId = item.selectedSeries?.tvdbId;
+      const aniDbId = item.selectedSeries?.aniDbId;
       let status: ImportSeriesEligibility = 'unmatched';
 
-      if (tvdbId != null && existingTvdbIds.has(tvdbId)) {
+      if (aniDbId != null && existingAniDbIds.has(aniDbId)) {
         status = 'existing';
-      } else if (tvdbId != null && (idsByTvdbId.get(tvdbId)?.length ?? 0) > 1) {
+      } else if (
+        aniDbId != null &&
+        (idsByAniDbId.get(aniDbId)?.length ?? 0) > 1
+      ) {
         status = 'duplicate';
-      } else if (tvdbId != null) {
+      } else if (aniDbId != null) {
         status = 'ready';
       }
 
@@ -95,16 +98,16 @@ export function getImportSeriesEligibility(
     new Map()
   );
 
-  const duplicateIdsByTvdbId = new Map<number, string[]>();
+  const duplicateIdsByAniDbId = new Map<number, string[]>();
 
-  idsByTvdbId.forEach((ids, tvdbId) => {
-    if (ids.length > 1 && !existingTvdbIds.has(tvdbId)) {
-      duplicateIdsByTvdbId.set(tvdbId, ids);
+  idsByAniDbId.forEach((ids, aniDbId) => {
+    if (ids.length > 1 && !existingAniDbIds.has(aniDbId)) {
+      duplicateIdsByAniDbId.set(aniDbId, ids);
     }
   });
 
   return {
     eligibilityById,
-    duplicateIdsByTvdbId,
+    duplicateIdsByAniDbId,
   };
 }

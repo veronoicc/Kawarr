@@ -1,0 +1,80 @@
+.container {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--paperCard);
+}
+
+.graph {
+  display: block;
+}
+
+.lane {
+  fill: none;
+  stroke: var(--hairline);
+}
+
+.laneLabel {
+  fill: var(--inkMuted);
+
+  font-weight: 600;
+  font-size: 12px;
+  dominant-baseline: middle;
+}
+
+.edge {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.softEdge {
+  stroke: var(--inkMuted);
+  stroke-dasharray: 4 3;
+}
+
+.arrow {
+  fill: var(--inkMuted);
+}
+
+.edgeLabel {
+  fill: var(--inkMuted);
+
+  font-size: 11px;
+}
+
+.node {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  height: 100%;
+  border: 1px solid var(--hairlineStrong);
+  border-radius: 8px;
+  background: var(--paperCard);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.missing {
+  border-style: dashed;
+  color: var(--inkMuted);
+}
+
+.nodeTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.nodeMeta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--inkMuted);
+  font-size: 11px;
+}
+
+.addLink {
+  font-weight: 600;
+}

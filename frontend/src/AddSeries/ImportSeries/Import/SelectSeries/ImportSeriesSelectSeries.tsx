@@ -25,7 +25,6 @@ import Link from 'Components/Link/Link';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import useDebounce from 'Helpers/Hooks/useDebounce';
 import { icons, kinds } from 'Helpers/Props';
-import { usePreferredMetadataLanguage } from 'Language/useLanguages';
 import useExistingSeries from 'Series/useExistingSeries';
 import { InputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
@@ -59,8 +58,7 @@ function ImportSeriesSelectSeries({
 }: ImportSeriesSelectSeriesProps) {
   const importSeriesItem = useImportSeriesItem(id);
   const { selectedSeries, name } = importSeriesItem ?? {};
-  const language = usePreferredMetadataLanguage();
-  const existingSeries = useExistingSeries(selectedSeries?.tvdbId);
+  const existingSeries = useExistingSeries(selectedSeries?.aniDbId);
 
   const [term, setTerm] = useState(name);
   const [editText, setEditText] = useState('');
@@ -76,7 +74,6 @@ function ImportSeriesSelectSeries({
 
   const { isFetching, isFetched, error, data } = useLookupSeries(
     query,
-    language,
     isCurrentLookupQueueItem
   );
 
@@ -147,8 +144,8 @@ function ImportSeriesSelectSeries({
   );
 
   const handleSeriesSelect = useCallback(
-    (tvdbId: number) => {
-      const nextSeries = data.find((item) => item.tvdbId === tvdbId);
+    (aniDbId: number) => {
+      const nextSeries = data.find((item) => item.aniDbId === aniDbId);
 
       if (!nextSeries) {
         return;
@@ -174,7 +171,7 @@ function ImportSeriesSelectSeries({
 
         if (item) {
           event.preventDefault();
-          handleSeriesSelect(item.tvdbId);
+          handleSeriesSelect(item.aniDbId);
         }
       } else if (event.key === 'Escape') {
         setIsEditing(false);
@@ -330,9 +327,9 @@ function ImportSeriesSelectSeries({
               {data.map((item, index) => {
                 return (
                   <ImportSeriesSearchResult
-                    key={item.tvdbId}
+                    key={item.aniDbId}
                     id={`${resultsId}_${index}`}
-                    tvdbId={item.tvdbId}
+                    aniDbId={item.aniDbId}
                     title={item.title}
                     year={item.year}
                     isHighlighted={index === highlightedIndex}

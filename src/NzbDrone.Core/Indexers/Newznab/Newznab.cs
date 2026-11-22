@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             get
             {
-                yield return GetDefinition("AnimeTosho", GetSettings("https://feed.animetosho.net", apiKey: "0", animeCategories: new[] { 5070 }));
+                yield return GetDefinition("AnimeTosho", GetSettings("https://feed.animetosho.net", categories: new int[0], apiKey: "0", animeCategories: new[] { 5070 }));
                 yield return GetDefinition("DOGnzb", GetSettings("https://api.dognzb.cr"));
                 yield return GetDefinition("DrunkenSlug", GetSettings("https://drunkenslug.com"));
                 yield return GetDefinition("Nzb.life", GetSettings("https://api.nzb.life"));

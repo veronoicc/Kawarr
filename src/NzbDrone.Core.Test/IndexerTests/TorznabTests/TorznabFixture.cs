@@ -136,6 +136,42 @@ namespace NzbDrone.Core.Test.IndexerTests.TorznabTests
         }
 
         [Test]
+        public void animetosho_preset_should_use_only_anime_categories()
+        {
+            var settings = (TorznabSettings)Subject.DefaultDefinitions.Single(d => d.Name == "AnimeTosho").Settings;
+
+            settings.Categories.Should().BeEmpty();
+            settings.AnimeCategories.Should().Equal(5070);
+        }
+
+        [Test]
+        public async Task should_parse_aid_search_from_torznab_animetosho()
+        {
+            var feed = ReadAllText(@"Files/Indexers/Torznab/animetosho_aid_7525.xml");
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), feed));
+
+            var releases = await Subject.FetchRecent();
+
+            releases.Should().HaveCount(5);
+
+            var releaseInfo = releases.First().Should().BeOfType<TorrentInfo>().Subject;
+
+            releaseInfo.Title.Should().Be("Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
+            releaseInfo.DownloadProtocol.Should().Be(DownloadProtocol.Torrent);
+            releaseInfo.DownloadUrl.Should().Be("https://storage.animetosho.net/legacy_tosho/storage/torrents/31d/2a0cc2cb87d3189771bb19d1178da99efe829.torrent?filename=Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe.torrent");
+            releaseInfo.MagnetUrl.Should().StartWith("magnet:?xt=urn:btih:31d2a0cc2cb87d3189771bb19d1178da99efe829&dn=Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
+            releaseInfo.InfoUrl.Should().Be("https://animetosho.net/view/691303");
+            releaseInfo.PublishDate.Should().Be(DateTime.Parse("Mon, 21 Sep 2026 15:23:25 +0000").ToUniversalTime());
+            releaseInfo.Size.Should().Be(8666291282);
+            releaseInfo.InfoHash.Should().Be("31d2a0cc2cb87d3189771bb19d1178da99efe829");
+            releaseInfo.Seeders.Should().Be(10);
+            releaseInfo.Peers.Should().Be(17);
+        }
+
+        [Test]
         public void should_use_best_pagesize_reported_by_caps()
         {
             _caps.MaxPageSize = 30;

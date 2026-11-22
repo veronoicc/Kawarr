@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Indexers.Torznab
         {
             get
             {
-                yield return GetDefinition("AnimeTosho", GetSettings("https://feed.animetosho.net", apiPath: "/api/torznab", apiKey: "0", animeCategories: new[] { 5070 }));
+                yield return GetDefinition("AnimeTosho", GetSettings("https://feed.animetosho.net", apiPath: "/api/torznab", categories: new int[0], apiKey: "0", animeCategories: new[] { 5070 }));
             }
         }
 

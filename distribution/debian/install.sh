@@ -191,17 +191,23 @@ apt update && apt install -y $app_prereq
 echo ""
 ARCH=$(dpkg --print-architecture)
 # get arch
-# ponytail: no Kawarr download host yet; points at GitHub releases (asset names from .github/actions/package/package.sh)
-dlbase="https://github.com/veronoicc/kawarr/releases/latest/download/Kawarr.${branch}.linux-core"
+# Release assets are named Kawarr.<branch>.<version>.linux-<arch>.tar.gz (see .github/actions/package/package.sh)
 case "$ARCH" in
-"amd64") DLURL="${dlbase}-x64.tar.gz" ;;
-"armhf") DLURL="${dlbase}-arm.tar.gz" ;;
-"arm64") DLURL="${dlbase}-arm64.tar.gz" ;;
+"amd64") asset_arch="x64" ;;
+"armhf") asset_arch="arm" ;;
+"arm64") asset_arch="arm64" ;;
 *)
     echo "Arch not supported"
     exit 1
     ;;
 esac
+DLURL=$(curl -fsSL "https://api.github.com/repos/veronoicc/kawarr/releases/latest" |
+    grep -oE '"browser_download_url": *"[^"]*linux-'"${asset_arch}"'\.tar\.gz"' |
+    head -n 1 | cut -d '"' -f 4)
+if [ -z "$DLURL" ]; then
+    echo "Could not find a linux-${asset_arch} release asset"
+    exit 1
+fi
 echo ""
 echo "Removing previous tarballs"
 # -f to Force so we fail if it doesn't exist

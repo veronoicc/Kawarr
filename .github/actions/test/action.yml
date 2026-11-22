@@ -74,10 +74,10 @@ runs:
       shell: bash
       run: chmod +x ./_tests/Sonarr.Test.Dummy && chmod +x ./_tests/ffprobe
 
-    - name: Make Sonarr binary executable
+    - name: Make Kawarr binary executable
       if: ${{ inputs.integration_tests && !startsWith(inputs.os, 'windows') }}
       shell: bash
-      run: chmod +x ./_tests/bin/Sonarr
+      run: chmod +x ./_tests/bin/Kawarr
 
     - name: Run tests
       shell: bash

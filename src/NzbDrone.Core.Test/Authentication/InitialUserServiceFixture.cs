@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.Authentication
             Subject.Handle(new ApplicationStartedEvent());
 
             Mocker.GetMock<IUserService>()
-                .Verify(c => c.Add("sonarr", It.Is<string>(p => p.Length == 20)), Times.Once());
+                .Verify(c => c.Add("kawarr", It.Is<string>(p => p.Length == 20)), Times.Once());
         }
 
         [Test]
@@ -123,7 +123,7 @@ namespace NzbDrone.Core.Test.Authentication
                 .Verify(c => c.Add(string.Empty, string.Empty), Times.Never());
 
             Mocker.GetMock<IUserService>()
-                .Verify(c => c.Add("sonarr", It.Is<string>(p => p.Length == 20)), Times.Once());
+                .Verify(c => c.Add("kawarr", It.Is<string>(p => p.Length == 20)), Times.Once());
         }
 
         [Test]

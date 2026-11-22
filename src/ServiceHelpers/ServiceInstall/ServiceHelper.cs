@@ -20,7 +20,7 @@ namespace ServiceInstall
         {
             if (!File.Exists(SonarrExe))
             {
-                Console.WriteLine("Unable to find Sonarr.Console.exe in the current directory.");
+                Console.WriteLine("Unable to find Kawarr.Console.exe in the current directory.");
                 return;
             }
 

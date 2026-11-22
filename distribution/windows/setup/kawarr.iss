@@ -63,7 +63,6 @@ Name: "{commondesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters:
 Name: "{userstartup}\{#AppName}"; Filename: "{app}\Kawarr.exe"; WorkingDir: "{app}"; Tasks: startupShortcut
 
 [InstallDelete]
-Name: "{commonappdata}\Sonarr\bin"; Type: filesandordirs
 Name: "{app}"; Type: filesandordirs
 
 [Run]

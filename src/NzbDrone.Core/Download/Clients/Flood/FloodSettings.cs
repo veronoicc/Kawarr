@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Download.Clients.Flood
             Port = 3000;
             Tags = new string[]
             {
-                "sonarr"
+                "kawarr"
             };
             AdditionalTags = Enumerable.Empty<int>();
             StartOnAdd = true;

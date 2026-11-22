@@ -26,9 +26,9 @@ slnFile=src/Sonarr.sln
 platform=Posix
 
 if [ "$PLATFORM" = "Windows" ]; then
-  application=Sonarr.Console.dll
+  application=Kawarr.Console.dll
 else
-  application=Sonarr.dll
+  application=Kawarr.dll
 fi
 
 dotnet clean $slnFile -c Debug

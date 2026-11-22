@@ -14,7 +14,9 @@ function MoreInfo() {
           {translate('HomePage')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
-          <Link to="https://sonarr.tv/">sonarr.tv</Link>
+          <Link to="https://github.com/veronoicc/kawarr">
+            github.com/veronoicc/kawarr
+          </Link>
         </DescriptionListItemDescription>
 
         <DescriptionListItemTitle>{translate('Wiki')}</DescriptionListItemTitle>
@@ -25,24 +27,10 @@ function MoreInfo() {
         </DescriptionListItemDescription>
 
         <DescriptionListItemTitle>
-          {translate('Forums')}
-        </DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="https://forums.sonarr.tv/">forums.sonarr.tv</Link>
-        </DescriptionListItemDescription>
-
-        <DescriptionListItemTitle>
           {translate('Twitter')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
           <Link to="https://twitter.com/sonarrtv">@sonarrtv</Link>
-        </DescriptionListItemDescription>
-
-        <DescriptionListItemTitle>
-          {translate('Discord')}
-        </DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="https://discord.sonarr.tv/">discord.sonarr.tv</Link>
         </DescriptionListItemDescription>
 
         <DescriptionListItemTitle>{translate('IRC')}</DescriptionListItemTitle>
@@ -58,13 +46,6 @@ function MoreInfo() {
         </DescriptionListItemDescription>
 
         <DescriptionListItemTitle>
-          {translate('Donations')}
-        </DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="https://sonarr.tv/donate">sonarr.tv/donate</Link>
-        </DescriptionListItemDescription>
-
-        <DescriptionListItemTitle>
           {translate('Source')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
@@ -76,9 +57,6 @@ function MoreInfo() {
         <DescriptionListItemTitle>
           {translate('FeatureRequests')}
         </DescriptionListItemTitle>
-        <DescriptionListItemDescription>
-          <Link to="https://forums.sonarr.tv/">forums.sonarr.tv</Link>
-        </DescriptionListItemDescription>
         <DescriptionListItemDescription>
           <Link to="https://github.com/veronoicc/kawarr/issues">
             github.com/veronoicc/kawarr/issues

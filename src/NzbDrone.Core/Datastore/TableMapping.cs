@@ -28,6 +28,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.AniDb;
+using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser.Model;
@@ -113,6 +114,7 @@ namespace NzbDrone.Core.Datastore
 
             Mapper.Entity<AniDbCache>("AniDbCache").RegisterModel();
             Mapper.Entity<AniDbTitle>("AniDbTitles").RegisterModel();
+            Mapper.Entity<AnimeIdMapping>("AnimeIdMappings").RegisterModel();
 
             Mapper.Entity<EpisodeHistory>("History").RegisterModel();
 

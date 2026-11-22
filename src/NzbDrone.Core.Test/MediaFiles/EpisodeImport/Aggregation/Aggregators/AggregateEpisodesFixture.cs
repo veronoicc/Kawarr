@@ -213,11 +213,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                                    FileEpisodeInfo = fileEpisodeInfo,
                                    Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
                                    Series = _series,
-                                   ResolveFromTitle = true
+                                   GrabResolution = GrabResolutionMode.Title
                                };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series))
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, GrabResolutionMode.Title))
                   .Returns(new FranchiseResolution { Entry = _series, Episodes = Builder<Episode>.CreateListOfSize(2).BuildList().ToList() });
 
             Subject.Aggregate(localEpisode, null);
@@ -227,7 +227,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         }
 
         [Test]
-        public void should_use_explicit_entry_resolution_when_title_resolution_leaves_the_grabbed_episodes()
+        public void should_not_fall_back_to_explicit_resolution_in_title_mode()
         {
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
             var localEpisode = new LocalEpisode
@@ -235,15 +235,33 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                                    FileEpisodeInfo = fileEpisodeInfo,
                                    Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
                                    Series = _series,
-                                   ResolveFromTitle = true,
-                                   Release = new GrabbedReleaseInfo(new List<NzbDrone.Core.History.EpisodeHistory> { new() { EpisodeId = 2005, Data = new Dictionary<string, string>() } })
+                                   GrabResolution = GrabResolutionMode.Title
                                };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series))
-                  .Returns(new FranchiseResolution { Entry = _series, Episodes = new List<Episode> { new Episode { Id = 2001 } } });
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, GrabResolutionMode.Title))
+                  .Returns(new FranchiseResolution { Entry = _series });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Episodes.Should().BeEmpty();
+            Mocker.GetMock<IParsingService>().Verify(v => v.ResolveEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), null, true), Times.Never());
+        }
+
+        [Test]
+        public void should_resolve_explicit_mode_through_the_grabbed_resolution()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   GrabResolution = GrabResolutionMode.Explicit
+                               };
+
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.ResolveEpisodes(fileEpisodeInfo, _series, null, true))
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, GrabResolutionMode.Explicit))
                   .Returns(new FranchiseResolution { Entry = _series, Episodes = new List<Episode> { new Episode { Id = 2005 } } });
 
             Subject.Aggregate(localEpisode, null);

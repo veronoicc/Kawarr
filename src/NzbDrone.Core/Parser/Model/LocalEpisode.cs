@@ -23,8 +23,8 @@ namespace NzbDrone.Core.Parser.Model
         public Series Series { get; set; }
         public List<Episode> Episodes { get; set; } = [];
 
-        // The file belongs to a tracked download of this entry: episodes resolve from the release title as the grab did
-        public bool ResolveFromTitle { get; set; }
+        // Set when the file belongs to a tracked download of this entry: episodes resolve the way the grab decided
+        public GrabResolutionMode? GrabResolution { get; set; }
 
         // Set when the file's numbers belong to a main story entry that is not in the library
         public int? MissingSiblingAniDbId { get; set; }

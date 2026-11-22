@@ -139,19 +139,24 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     var grabbedItems = historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed).ToList();
                     var grabbedSeries = grabbedItems.Any() ? _seriesService.GetSeries(grabbedItems[0].SeriesId) : null;
 
+                    // Legacy grabs carry no key: title mode
+                    var mode = grabbedItems.FirstOrDefault()?.Data?.GetValueOrDefault("kawarrResolution") == "explicit" ? GrabResolutionMode.Explicit : GrabResolutionMode.Title;
+
                     if (downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported })
                     {
-                        trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.SeriesId));
+                        trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.SeriesId), mode);
                     }
                     else if (grabbedSeries != null)
                     {
-                        // The grab history wins: map against the grabbed entry and keep the result only when it lies inside the grabbed episodes
+                        // The grab history wins: map the way the grab resolved and keep the result only when it lies inside the grabbed episodes
                         var grabbedIds = grabbedItems.Select(h => h.EpisodeId).Distinct().ToList();
-                        var mapped = _parsingService.Map(parsedEpisodeInfo, grabbedSeries);
+                        var mapped = _parsingService.Map(parsedEpisodeInfo, grabbedSeries, mode);
 
                         trackedDownload.RemoteEpisode = mapped?.Episodes != null && mapped.Episodes.Any() && mapped.Episodes.All(e => grabbedIds.Contains(e.Id))
                             ? mapped
                             : _parsingService.Map(parsedEpisodeInfo, grabbedSeries.Id, grabbedIds);
+
+                        trackedDownload.RemoteEpisode.ResolutionMode = mode;
                     }
                     else
                     {

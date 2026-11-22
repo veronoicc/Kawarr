@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
                   .Returns(new List<Episode> { _episode });
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), _series))
+                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), _series, It.IsAny<GrabResolutionMode>()))
                 .Returns(_remoteEpisode);
 
             Mocker.GetMock<IPrioritizeDownloadDecision>()

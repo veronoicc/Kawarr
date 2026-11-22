@@ -94,17 +94,23 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteEpisode.MappedSeasonNumber.Should().Be(1);
         }
 
-        private TrackedDownload TrackWithGrabbedEntry(RemoteEpisode mappedAgainstGrabbedEntry, RemoteEpisode fromHistoryIds)
+        private TrackedDownload TrackWithGrabbedEntry(RemoteEpisode mappedAgainstGrabbedEntry, RemoteEpisode fromHistoryIds, string resolutionKey = null, GrabResolutionMode mode = GrabResolutionMode.Title)
         {
             var grabbedSeries = new Series { Id = 2 };
+            var grabbed = new EpisodeHistory { DownloadId = "35238", SourceTitle = "Title - 05", SeriesId = 2, EpisodeId = 2005, EventType = EpisodeHistoryEventType.Grabbed };
+
+            if (resolutionKey != null)
+            {
+                grabbed.Data.Add("kawarrResolution", resolutionKey);
+            }
 
             Mocker.GetMock<IHistoryService>()
                 .Setup(s => s.FindByDownloadId("35238"))
-                .Returns([new EpisodeHistory { DownloadId = "35238", SourceTitle = "Title - 05", SeriesId = 2, EpisodeId = 2005, EventType = EpisodeHistoryEventType.Grabbed }]);
+                .Returns([grabbed]);
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(2)).Returns(grabbedSeries);
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), grabbedSeries))
+                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), grabbedSeries, mode))
                 .Returns(mappedAgainstGrabbedEntry);
             Mocker.GetMock<IParsingService>()
                 .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), 2, It.IsAny<IEnumerable<int>>()))
@@ -137,6 +143,30 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             var fromIds = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
 
             TrackWithGrabbedEntry(mapped, fromIds).RemoteEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
+        [Test]
+        public void should_map_with_the_persisted_explicit_mode()
+        {
+            var mapped = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+            var fromIds = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 9 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+
+            var tracked = TrackWithGrabbedEntry(mapped, fromIds, "explicit", GrabResolutionMode.Explicit);
+
+            tracked.RemoteEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+            tracked.RemoteEpisode.ResolutionMode.Should().Be(GrabResolutionMode.Explicit);
+        }
+
+        [Test]
+        public void should_map_in_title_mode_for_legacy_grabs_without_the_key()
+        {
+            var mapped = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 2005 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+            var fromIds = new RemoteEpisode { Series = new Series { Id = 2 }, Episodes = [new Episode { Id = 9 }], ParsedEpisodeInfo = new ParsedEpisodeInfo() };
+
+            var tracked = TrackWithGrabbedEntry(mapped, fromIds);
+
+            tracked.RemoteEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+            tracked.RemoteEpisode.ResolutionMode.Should().Be(GrabResolutionMode.Title);
         }
 
         [Test]
@@ -482,7 +512,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Series>()))
+                .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Series>(), It.IsAny<GrabResolutionMode>()))
                 .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition
@@ -548,7 +578,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Series>()))
+                .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Series>(), It.IsAny<GrabResolutionMode>()))
                 .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition

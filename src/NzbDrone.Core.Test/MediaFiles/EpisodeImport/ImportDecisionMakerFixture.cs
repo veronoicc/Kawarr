@@ -175,29 +175,29 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         }
 
         [Test]
-        public void should_flag_files_of_the_grabbed_entry_to_resolve_from_the_release_title()
+        public void should_carry_the_grab_resolution_mode_to_files_of_the_grabbed_entry()
         {
             GivenSpecifications(_pass1);
 
             var item = new DownloadClientItem { DownloadId = "abc" };
-            var flags = new List<bool>();
+            var flags = new List<GrabResolutionMode?>();
 
             Mocker.GetMock<ITrackedDownloadService>()
                   .Setup(s => s.Find("abc"))
-                  .Returns(new TrackedDownload { RemoteEpisode = new RemoteEpisode { Series = _series } });
+                  .Returns(new TrackedDownload { RemoteEpisode = new RemoteEpisode { Series = _series, ResolutionMode = GrabResolutionMode.Explicit } });
 
             Mocker.GetMock<IAggregationService>()
                   .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
                   .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
                   {
-                      flags.Add(localEpisode.ResolveFromTitle);
+                      flags.Add(localEpisode.GrabResolution);
                       localEpisode.Episodes = _localEpisode.Episodes;
                   });
 
             Subject.GetImportDecisions(_videoFiles, _series, item, null, null, false, true);
             Subject.GetImportDecisions(_videoFiles, new Series { Id = _series.Id + 1, Path = _series.Path }, item, null, null, false, false);
 
-            flags.Should().Equal(true, false);
+            flags.Should().Equal(GrabResolutionMode.Explicit, null);
         }
 
         [Test]

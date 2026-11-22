@@ -20,6 +20,9 @@ namespace NzbDrone.Core.Parser.Model
         // Set when the release's numbers belong to a main story entry that is not in the library (no episodes are mapped then)
         public int? MissingSiblingAniDbId { get; set; }
         public string MissingSiblingTitle { get; set; }
+
+        // How the episodes were resolved at grab time; every later flow (tracked, pending, import) must resolve the same way
+        public GrabResolutionMode ResolutionMode { get; set; }
         public bool EpisodeRequested { get; set; }
         public bool DownloadAllowed { get; set; }
         public TorrentSeedConfiguration SeedConfiguration { get; set; }
@@ -45,6 +48,15 @@ namespace NzbDrone.Core.Parser.Model
         {
             return Release.Title;
         }
+    }
+
+    public enum GrabResolutionMode
+    {
+        // From the release title (RSS grab, or a search grab that landed in another entry)
+        Title = 0,
+
+        // Against the searched entry's own numbers
+        Explicit = 1
     }
 
     public enum ReleaseSourceType

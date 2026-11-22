@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
                   .Returns(new List<Series> { new Series() });
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>()))
+                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), It.IsAny<GrabResolutionMode>()))
                   .Returns(new RemoteEpisode { Episodes = new List<Episode> { _episode } });
 
             Mocker.GetMock<IParsingService>()

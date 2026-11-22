@@ -27,5 +27,6 @@ namespace NzbDrone.Core.Download.Pending
     {
         public SeriesMatchType SeriesMatchType { get; set; }
         public ReleaseSourceType ReleaseSource { get; set; }
+        public GrabResolutionMode ResolutionMode { get; set; }
     }
 }

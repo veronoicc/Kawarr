@@ -61,28 +61,51 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         };
 
         [Test]
-        public void should_resolve_grab_derived_flows_from_the_title_like_the_grab_did()
+        public void should_resolve_rss_grab_derived_flows_in_title_mode_like_the_grab_did()
         {
             var info = Absolute("Title", 13);
 
             var grabbed = Subject.Map(info, 0, imdbId: null);
-            var tracked = Subject.Map(info, _library[1]);
-            var completed = Subject.ResolveGrabbedEpisodes(info, _library[1]);
+            var tracked = Subject.Map(info, _library[1], grabbed.ResolutionMode);
+            var completed = Subject.ResolveGrabbedEpisodes(info, _library[1], grabbed.ResolutionMode);
 
+            grabbed.ResolutionMode.Should().Be(GrabResolutionMode.Title);
             grabbed.Series.Id.Should().Be(2);
             grabbed.Episodes.Select(e => e.Id).Should().Equal(2001);
-            tracked.Series.Id.Should().Be(2);
             tracked.Episodes.Select(e => e.Id).Should().Equal(2001);
             completed.Episodes.Select(e => e.Id).Should().Equal(2001);
         }
 
         [Test]
-        public void should_keep_entry_search_grab_numbers_for_pending_tracked_and_completed_flows()
+        public void should_resolve_entry_search_grab_in_explicit_mode_for_pending_tracked_and_completed_flows()
         {
-            var info = Absolute("Title", 5);
+            _library[1].CleanTitle = "title";
 
-            Subject.Map(info, _library[1]).Episodes.Select(e => e.Id).Should().Equal(2005);
-            Subject.ResolveGrabbedEpisodes(info, _library[1]).Episodes.Select(e => e.Id).Should().Equal(2005);
+            var criteria = new IndexerSearch.Definitions.SingleEpisodeSearchCriteria { Series = _library[1], Episodes = new List<Episode>() };
+            var info = Absolute("Title", 5);
+            var grabbed = Subject.Map(info, 0, null, criteria);
+
+            grabbed.ResolutionMode.Should().Be(GrabResolutionMode.Explicit);
+            grabbed.Episodes.Select(e => e.Id).Should().Equal(2005);
+            Subject.Map(info, _library[1], GrabResolutionMode.Explicit).Episodes.Select(e => e.Id).Should().Equal(2005);
+            Subject.ResolveGrabbedEpisodes(info, _library[1], GrabResolutionMode.Explicit).Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
+        [Test]
+        public void should_not_import_losing_entry_files_onto_winner_for_title_mode_continuation_batch()
+        {
+            var batch = Absolute("Title", 1);
+
+            batch.AbsoluteEpisodeNumbers = Enumerable.Range(1, 25).ToArray();
+
+            var grabbed = Subject.Map(batch, 0, imdbId: null);
+
+            grabbed.ResolutionMode.Should().Be(GrabResolutionMode.Title);
+            grabbed.Series.Id.Should().Be(2);
+            grabbed.Episodes.Select(e => e.Id).Should().Equal(Enumerable.Range(1, 13).Select(n => 2000 + n));
+
+            Subject.ResolveGrabbedEpisodes(Absolute("Title", 5), _library[1], GrabResolutionMode.Title).Episodes.Should().BeEmpty();
+            Subject.ResolveGrabbedEpisodes(Absolute("Title", 17), _library[1], GrabResolutionMode.Title).Episodes.Select(e => e.Id).Should().Equal(2005);
         }
 
         [Test]

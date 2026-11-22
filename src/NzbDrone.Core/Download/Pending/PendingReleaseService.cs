@@ -378,6 +378,7 @@ namespace NzbDrone.Core.Download.Pending
                     Series = series,
                     SeriesMatchType = release.AdditionalInfo?.SeriesMatchType ?? SeriesMatchType.Unknown,
                     ReleaseSource = release.AdditionalInfo?.ReleaseSource ?? ReleaseSourceType.Unknown,
+                    ResolutionMode = release.AdditionalInfo?.ResolutionMode ?? GrabResolutionMode.Title,
                     ParsedEpisodeInfo = release.ParsedEpisodeInfo,
                     Release = release.Release,
                     MappedSeasonNumber = release.ParsedEpisodeInfo.SeasonNumbers.Any() ? release.ParsedEpisodeInfo.SeasonNumbers.First() : null,
@@ -393,7 +394,7 @@ namespace NzbDrone.Core.Download.Pending
                 {
                     try
                     {
-                        var remoteEpisode = _parsingService.Map(release.ParsedEpisodeInfo, series);
+                        var remoteEpisode = _parsingService.Map(release.ParsedEpisodeInfo, series, release.RemoteEpisode.ResolutionMode);
 
                         release.RemoteEpisode.MappedSeasonNumber = remoteEpisode.MappedSeasonNumber;
                         release.RemoteEpisode.Episodes = remoteEpisode.Episodes;
@@ -536,7 +537,8 @@ namespace NzbDrone.Core.Download.Pending
                 AdditionalInfo = new PendingReleaseAdditionalInfo
                 {
                     SeriesMatchType = decision.RemoteEpisode.SeriesMatchType,
-                    ReleaseSource = decision.RemoteEpisode.ReleaseSource
+                    ReleaseSource = decision.RemoteEpisode.ReleaseSource,
+                    ResolutionMode = decision.RemoteEpisode.ResolutionMode
                 }
             });
         }

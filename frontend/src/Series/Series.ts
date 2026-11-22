@@ -86,6 +86,7 @@ export interface SeriesAddOptions {
   searchForMissingEpisodes: boolean;
   searchForCutoffUnmetEpisodes: boolean;
   addFranchise?: boolean;
+  monitorNewEntries?: MonitorNewEntries;
 }
 
 export interface Translation {

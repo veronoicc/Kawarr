@@ -1920,7 +1920,6 @@
     "SelectSeasonModalTitle": "{modalTitle} - בחר עונה",
     "SelectSeries": "בחר סדרה",
     "Series": "סדרות",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "מידע על סדרות ופרקים מסופק על ידי TheTVDB.com. [אנא שקול לתמוך בהם]({url}).",
     "SeriesByStatus": "סדרות לפי סטטוס",
     "SeriesCannotBeFound": "מצטערים, הסדרה לא נמצאה.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} קבצי פרקים",

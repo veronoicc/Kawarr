@@ -13,10 +13,10 @@ const NEXT: Record<TitleLanguage, TitleLanguage> = {
   native: 'romaji',
 };
 
-const LABELS: Record<TitleLanguage, string> = {
-  romaji: 'Rōmaji',
-  english: 'English',
-  native: '日本語',
+const LABEL_KEYS: Record<TitleLanguage, string> = {
+  romaji: 'TitleLanguageRomaji',
+  english: 'TitleLanguageEnglish',
+  native: 'TitleLanguageNative',
 };
 
 function TitleLanguageToggle() {
@@ -35,7 +35,7 @@ function TitleLanguageToggle() {
       aria-label={translate('TitleLanguage')}
       onClick={handlePress}
     >
-      {LABELS[titleLanguage]}
+      {translate(LABEL_KEYS[titleLanguage])}
     </button>
   );
 }

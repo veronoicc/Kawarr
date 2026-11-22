@@ -2099,7 +2099,6 @@
     "SelectSeries": "시리즈 선택",
     "Separator": "구분자",
     "Series": "시리즈",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "시리즈와 에피소드 정보는 TheTVDB.com에서 제공합니다. [후원도 고려해 보세요]({url}).",
     "SeriesByStatus": "상태별 시리즈",
     "SeriesCannotBeFound": "죄송합니다. 해당 시리즈를 찾을 수 없습니다.",
     "SeriesDetailsCountEpisodeFiles": "에피소드 파일 {episodeFileCount}개",

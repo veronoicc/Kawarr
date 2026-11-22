@@ -1939,7 +1939,6 @@
     "SelectSeasonModalTitle": "{modalTitle} – Valitse kausi",
     "SelectSeries": "Sarjojen monivalinta",
     "Series": "Sarjat",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Sarjojen ja jaksojen tiedot tarjoaa TheTVDB.com. [Harkitse palvelun tukemista]({url}).",
     "SeriesByStatus": "Sarjan tilan mukaan",
     "SeriesCannotBeFound": "Valitettavasti etsimääsi sarjaa ei löydy.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} jaksotiedostoa",

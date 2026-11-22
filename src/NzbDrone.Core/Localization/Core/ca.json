@@ -2217,7 +2217,6 @@
     "SelectSeries": "Selecciona les sèries",
     "Separator": "Separador",
     "Series": "Sèries",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "La informació de sèries i episodis la proporciona TheTVDB.com. [Si us plau, considereu donar-los suport]({url}).",
     "SeriesByStatus": "Sèries per estat",
     "SeriesCannotBeFound": "Ho sento, aquesta sèrie no es pot trobar.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} fitxers d'episodi",

@@ -18,7 +18,6 @@ import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import MediaInfo from 'EpisodeFile/MediaInfo';
 import { icons, kinds } from 'Helpers/Props';
 import { useSingleSeries } from 'Series/useSeries';
-import { pickTitle, useTitleLanguage } from 'Settings/UI/useTitleLanguage';
 import MediaInfoModel from 'typings/MediaInfo';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
@@ -41,9 +40,6 @@ interface EpisodeRowProps {
   runtime?: number;
   finaleType?: string;
   title: string;
-  titleRomaji?: string;
-  titleEnglish?: string;
-  titleNative?: string;
   aniDbEpisodeNumber?: string;
   tmdbSeasonNumber?: number;
   tmdbEpisodeNumber?: number;
@@ -80,9 +76,6 @@ function EpisodeRow({
   runtime,
   finaleType,
   title,
-  titleRomaji,
-  titleEnglish,
-  titleNative,
   aniDbEpisodeNumber,
   tmdbSeasonNumber,
   tmdbEpisodeNumber,
@@ -104,11 +97,6 @@ function EpisodeRow({
   const { title: seriesTitle, monitored: seriesMonitored } =
     useSingleSeries(seriesId)!;
   const episodeFile = useEpisodeFile(episodeFileId);
-  const titleLanguage = useTitleLanguage();
-  const displayTitle = pickTitle(
-    { title, titleRomaji, titleEnglish, titleNative },
-    titleLanguage
-  );
 
   const customFormats = episodeFile?.customFormats ?? [];
   const customFormatScore = episodeFile?.customFormatScore ?? 0;
@@ -188,7 +176,7 @@ function EpisodeRow({
               <EpisodeTitleLink
                 episodeId={id}
                 seriesId={seriesId}
-                episodeTitle={displayTitle}
+                episodeTitle={title}
                 episodeEntity="episodes"
                 finaleType={finaleType}
               />
@@ -364,7 +352,7 @@ function EpisodeRow({
               seriesTitle={seriesTitle}
               seasonNumber={seasonNumber}
               episodeNumber={episodeNumber}
-              episodeTitle={displayTitle}
+              episodeTitle={title}
             />
           );
         }

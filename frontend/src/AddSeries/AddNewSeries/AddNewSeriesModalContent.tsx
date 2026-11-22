@@ -78,21 +78,20 @@ function AddNewSeriesModalContent({
 
   const handleAddSeriesPress = useCallback(() => {
     addSeries({
-      series: {
-        ...series,
-        rootFolderPath: rootFolderPath.value,
-        addOptions: {
-          monitor: monitor.value,
-          searchForMissingEpisodes: searchForMissingEpisodes.value,
-          searchForCutoffUnmetEpisodes: searchForCutoffUnmetEpisodes.value,
-          addFranchise: addFranchise.value,
-        },
-        qualityProfileId: qualityProfileId.value,
-        // Season folders are decided by the naming settings, not per entry.
-        seasonFolder: true,
-        tags: tags.value,
+      ...series,
+      rootFolderPath: rootFolderPath.value,
+      addOptions: {
+        monitor: monitor.value,
+        searchForMissingEpisodes: searchForMissingEpisodes.value,
+        searchForCutoffUnmetEpisodes: searchForCutoffUnmetEpisodes.value,
+        addFranchise: addFranchise.value,
+        // Only used when this add creates the franchise.
+        monitorNewEntries: monitorNewEntries.value,
       },
-      monitorNewEntries: monitorNewEntries.value,
+      qualityProfileId: qualityProfileId.value,
+      // Season folders are decided by the naming settings, not per entry.
+      seasonFolder: true,
+      tags: tags.value,
     });
   }, [
     series,

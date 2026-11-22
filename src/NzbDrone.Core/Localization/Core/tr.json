@@ -1914,7 +1914,6 @@
     "SelectSeasonModalTitle": "{modalTitle} - Sezon Seçin",
     "SelectSeries": "Dizi Seçin",
     "Series": "Diziler",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Dizi ve bölüm bilgileri TheTVDB.com tarafından sağlanmaktadır. [Lütfen hizmetlerini desteklemeyi düşünün]({url}) .",
     "SeriesCannotBeFound": "Üzgünüz, dizi bulunamadı.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} bölüm dosyası",
     "SeriesDetailsGoTo": "{title}'a git",

@@ -54,7 +54,11 @@ import {
   registerPagePopulator,
   unregisterPagePopulator,
 } from 'Utilities/pagePopulator';
-import { getFormatLabel, getSeasonLabel } from 'Utilities/Series/animeLabels';
+import {
+  getFormatLabel,
+  getSeasonLabel,
+  getSourceMaterialLabel,
+} from 'Utilities/Series/animeLabels';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import toggleSelected from 'Utilities/Table/toggleSelected';
@@ -68,6 +72,16 @@ import SeriesDetailsProvider from './SeriesDetailsProvider';
 import SeriesProgressLabel from './SeriesProgressLabel';
 import SeriesTags from './SeriesTags';
 import styles from './SeriesDetails.module.css';
+
+const WEEKDAYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+];
 
 function getFanartUrl(images: Image[]) {
   return images.find((image) => image.coverType === 'fanart')?.url;
@@ -478,9 +492,9 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
   const season = getSeasonLabel(animeSeason, seasonYear);
   const broadcast =
     broadcastDay && broadcastTimeJst
-      ? `${broadcastDay.charAt(0).toUpperCase()}${broadcastDay.slice(
-          1
-        )} ${broadcastTimeJst} JST`
+      ? `${moment()
+          .day(WEEKDAYS.indexOf(broadcastDay.toLowerCase()))
+          .format('dddd')} ${broadcastTimeJst} ${translate('Jst')}`
       : null;
 
   const fanartUrl = getFanartUrl(images);
@@ -693,9 +707,7 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                   {studios.length ? <span>{studios.join(', ')}</span> : null}
 
                   {sourceMaterial ? (
-                    <span>
-                      {sourceMaterial.replace(/_/g, ' ').toLowerCase()}
-                    </span>
+                    <span>{getSourceMaterialLabel(sourceMaterial)}</span>
                   ) : null}
 
                   {runtime ? (

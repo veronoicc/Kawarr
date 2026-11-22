@@ -155,7 +155,7 @@ const GROUPS: SidebarGroup[] = [
           { title: () => translate('Connect'), to: '/settings/connect' },
           { title: () => translate('Metadata'), to: '/settings/metadata' },
           {
-            title: () => translate('MetadataSource'),
+            title: () => translate('MetadataSources'),
             to: '/settings/metadatasource',
           },
           { title: () => translate('Tags'), to: '/settings/tags' },

@@ -57,7 +57,7 @@ function MetadataSourceSettings() {
         <div className={settingsStyles.section}>
           <PageHeading
             scope={translate('Settings')}
-            title={translate('MetadataSource')}
+            title={translate('MetadataSources')}
           />
 
           {isFetching && !isFetched ? <LoadingIndicator /> : null}

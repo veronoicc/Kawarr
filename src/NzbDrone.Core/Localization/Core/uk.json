@@ -1857,7 +1857,6 @@
     "SelectSeasonModalTitle": "{modalTitle} ‐ вибір сезону",
     "SelectSeries": "Вибрати серіал",
     "Series": "Серіали",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Інформація про серіали та епізоди надається TheTVDB.com. [Будь ласка, розгляньте можливість їх підтримки]({url}) .",
     "SeriesCannotBeFound": "На жаль, не вдалося знайти цей серіал.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} файлів епізодів",
     "SeriesDetailsGoTo": "Перейти до {title}",

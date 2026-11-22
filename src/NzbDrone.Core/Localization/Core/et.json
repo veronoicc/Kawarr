@@ -1954,7 +1954,6 @@
     "SelectSeasonModalTitle": "{modalTitle} - Vali hooaeg",
     "SelectSeries": "Vali sari",
     "Series": "Sarjad",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Sarja ja episoodide andmed pärinevad TheTVDB.com lehelt. [Toeta neid siin]({url}).",
     "SeriesByStatus": "Sarja oleku järgi",
     "SeriesCannotBeFound": "Kahjuks seda sarja ei leitud.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} episoodifaili",

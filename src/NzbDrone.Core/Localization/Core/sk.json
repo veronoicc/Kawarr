@@ -2112,7 +2112,6 @@
     "SelectSeries": "Vybrať seriál",
     "Separator": "Oddeľovač",
     "Series": "Seriály",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Informácie o seriáloch a epizódach poskytuje TheTVDB.com. [Zvážte ich podporu]({url}).",
     "SeriesByStatus": "Seriály podľa stavu",
     "SeriesCannotBeFound": "Prepáčte, tento seriál sa nenašiel.",
     "SeriesDetailsCountEpisodeFiles": "Súbory epizód: {episodeFileCount}",

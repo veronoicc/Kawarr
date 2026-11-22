@@ -2061,7 +2061,6 @@
     "SelectSeries": "Выберите сериал",
     "Separator": "Разделитель",
     "Series": "Сериалы",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Информация о сериалах и эпизодах предоставлена TheTVDB.com. [Пожалуйста, рассмотрите возможность их поддержки]({url}).",
     "SeriesByStatus": "Сериалы по статусу",
     "SeriesCannotBeFound": "К сожалению, невозможно найти этот сериал.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} файлов эпизодов",

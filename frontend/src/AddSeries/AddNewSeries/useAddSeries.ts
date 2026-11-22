@@ -1,12 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import AddSeries from 'AddSeries/AddSeries';
 import { AddSeriesOptions } from 'AddSeries/addSeriesOptionsStore';
-import { useSetMonitorNewEntries } from 'Franchise/useFranchise';
 import useApiMutation, {
   addOrUpdateQueryClientItem,
 } from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import Series, { MonitorNewEntries } from 'Series/Series';
+import Series from 'Series/Series';
 
 type AddSeriesPayload = AddSeries &
   Omit<
@@ -17,10 +16,6 @@ type AddSeriesPayload = AddSeries &
     | 'addFranchise'
     | 'monitorNewEntries'
   >;
-interface AddSeriesVariables {
-  series: AddSeriesPayload;
-  monitorNewEntries?: MonitorNewEntries;
-}
 
 const DEFAULT_SERIES: AddSeries[] = [];
 
@@ -45,28 +40,20 @@ export const useLookupSeries = (query: string, isEnabled = true) => {
 
 export const useAddSeries = () => {
   const queryClient = useQueryClient();
-  const setMonitorNewEntries = useSetMonitorNewEntries();
 
-  const { isPending, error, mutate } = useApiMutation<
-    Series,
-    AddSeriesPayload,
-    AddSeriesVariables
-  >({
-    path: '/series',
-    method: 'POST',
-    getRequest: ({ series }) => ({ body: series }),
-    mutationOptions: {
-      onSuccess: (newSeries, { monitorNewEntries }) => {
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries = []) =>
-          addOrUpdateQueryClientItem(oldSeries, newSeries, 'id')
-        );
-
-        if (monitorNewEntries && newSeries.franchiseId) {
-          setMonitorNewEntries(newSeries.franchiseId, monitorNewEntries);
-        }
+  const { isPending, error, mutate } = useApiMutation<Series, AddSeriesPayload>(
+    {
+      path: '/series',
+      method: 'POST',
+      mutationOptions: {
+        onSuccess: (newSeries) => {
+          queryClient.setQueryData<Series[]>(['/series'], (oldSeries = []) =>
+            addOrUpdateQueryClientItem(oldSeries, newSeries, 'id')
+          );
+        },
       },
-    },
-  });
+    }
+  );
 
   return {
     isAdding: isPending,

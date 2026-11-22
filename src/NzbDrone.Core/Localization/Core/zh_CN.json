@@ -1783,7 +1783,6 @@
     "SelectSeasonModalTitle": "{modalTitle} - 选择季",
     "SelectSeries": "选择剧集",
     "Series": "节目",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "剧集和剧集信息由TheTVDB.com提供。[请考虑支持他们]({url})。",
     "SeriesCannotBeFound": "对不起，这个系列找不到。",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount}集文件",
     "SeriesDetailsGoTo": "转到 {title}",

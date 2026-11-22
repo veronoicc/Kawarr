@@ -11,11 +11,11 @@ import NotFound from 'Components/NotFound';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import { inputTypes, kinds } from 'Helpers/Props';
-import { MonitorNewEntries } from 'Series/Series';
 import { InputChanged } from 'typings/inputs';
 import { getFormatLabel } from 'Utilities/Series/animeLabels';
 import monitorNewEntriesOptions from 'Utilities/Series/monitorNewEntriesOptions';
 import translate from 'Utilities/String/translate';
+import Franchise from './Franchise';
 import FranchiseRelationGraph from './FranchiseRelationGraph';
 import { useFranchise, useUpdateFranchise } from './useFranchise';
 import styles from './FranchisePage.module.css';
@@ -26,29 +26,35 @@ function FranchisePage() {
   }>();
   const franchiseId = Number(franchiseIdParam);
 
-  const { data: franchise, isFetched, error } = useFranchise(franchiseId);
+  const isValidId = Number.isInteger(franchiseId) && franchiseId > 0;
+  const {
+    data: franchise,
+    isFetched,
+    error,
+  } = useFranchise(isValidId ? franchiseId : undefined);
   const { updateFranchise, isUpdating } = useUpdateFranchise(franchiseId);
-  const [monitorNewEntries, setMonitorNewEntries] =
-    useState<MonitorNewEntries>('none');
+  const [changes, setChanges] = useState<Partial<Franchise>>({});
 
   useEffect(() => {
-    if (franchise) {
-      setMonitorNewEntries(franchise.monitorNewEntries);
-    }
+    setChanges({});
   }, [franchise]);
 
-  const handleMonitorNewEntriesChange = useCallback(
-    ({ value }: InputChanged<string>) => {
-      setMonitorNewEntries(value as MonitorNewEntries);
+  const handleInputChange = useCallback(
+    ({ name, value }: InputChanged<string | number | number[]>) => {
+      setChanges((current) => ({ ...current, [name]: value }));
     },
     []
   );
 
   const handleSavePress = useCallback(() => {
     if (franchise) {
-      updateFranchise({ ...franchise, monitorNewEntries });
+      updateFranchise({ ...franchise, ...changes });
     }
-  }, [franchise, monitorNewEntries, updateFranchise]);
+  }, [franchise, changes, updateFranchise]);
+
+  if (!isValidId) {
+    return <NotFound message={translate('FranchiseCannotBeFound')} />;
+  }
 
   if (!isFetched) {
     return (
@@ -65,6 +71,7 @@ function FranchisePage() {
   }
 
   const { entries = [], relations = [] } = franchise;
+  const settings = { ...franchise, ...changes };
 
   return (
     <PageContent title={franchise.title}>
@@ -133,16 +140,49 @@ function FranchisePage() {
               <FormInput
                 type={inputTypes.SELECT}
                 name="monitorNewEntries"
-                value={monitorNewEntries}
+                value={settings.monitorNewEntries}
                 values={monitorNewEntriesOptions}
-                onChange={handleMonitorNewEntriesChange}
+                onChange={handleInputChange}
+              />
+            </FormRow>
+
+            <FormRow>
+              <FormLabel>{translate('QualityProfile')}</FormLabel>
+
+              <FormInput
+                type={inputTypes.QUALITY_PROFILE_SELECT}
+                name="qualityProfileId"
+                value={settings.qualityProfileId}
+                onChange={handleInputChange}
+              />
+            </FormRow>
+
+            <FormRow>
+              <FormLabel>{translate('RootFolder')}</FormLabel>
+
+              <FormInput
+                type={inputTypes.ROOT_FOLDER_SELECT}
+                name="rootFolderPath"
+                value={settings.rootFolderPath}
+                onChange={handleInputChange}
+              />
+            </FormRow>
+
+            <FormRow>
+              <FormLabel>{translate('Tags')}</FormLabel>
+
+              <FormInput
+                type={inputTypes.TAG}
+                name="tags"
+                value={settings.tags ?? []}
+                onChange={handleInputChange}
               />
             </FormRow>
 
             <SpinnerButton
               kind={kinds.PRIMARY}
               isSpinning={isUpdating}
-              isDisabled={monitorNewEntries === franchise.monitorNewEntries}
+              isDisabled={Object.keys(changes).length === 0}
               onPress={handleSavePress}
             >
               {translate('Save')}

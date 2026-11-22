@@ -2032,7 +2032,6 @@
     "SelectSeries": "Sorozat kiválasztása",
     "Separator": "Elválasztó",
     "Series": "Sorozat",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "A sorozatokkal és az epizódokkal kapcsolatos információkat a TheTVDB.com biztosítja. [Kérjük, fontolja meg támogatásukat]({url}).",
     "SeriesByStatus": "Sorozatok státusz alapján",
     "SeriesCannotBeFound": "Sajnos ez a sorozat nem található.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} epizódfájl",

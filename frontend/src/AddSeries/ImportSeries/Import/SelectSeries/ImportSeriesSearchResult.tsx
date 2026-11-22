@@ -4,6 +4,7 @@ import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import { icons } from 'Helpers/Props';
 import useExistingSeries from 'Series/useExistingSeries';
+import { getAniDbUrl } from 'Utilities/Series/animeLabels';
 import translate from 'Utilities/String/translate';
 import ImportSeriesTitle from './ImportSeriesTitle';
 import styles from './ImportSeriesSearchResult.module.css';
@@ -66,9 +67,9 @@ function ImportSeriesSearchResult({
           iconClassName={styles.tvdbLinkIcon}
           name={icons.EXTERNAL_LINK}
           size={16}
-          to={`https://anidb.net/anime/${aniDbId}`}
-          title={translate('ViewSeriesOnTvdb', { title })}
-          aria-label={translate('ViewSeriesOnTvdb', { title })}
+          to={getAniDbUrl(aniDbId)}
+          title={translate('ViewSeriesOnAniDb', { title })}
+          aria-label={translate('ViewSeriesOnAniDb', { title })}
         />
       </div>
     </div>

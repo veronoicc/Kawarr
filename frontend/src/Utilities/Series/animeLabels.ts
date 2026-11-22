@@ -17,5 +17,14 @@ export const getSeasonLabel = (season: AnimeSeason, year?: number) => {
     .join(' ');
 };
 
+// AniList source enum (LIGHT_NOVEL, VIDEO_GAME, ...) -> SourceMaterialLightNovel, SourceMaterialVideoGame, ...
+export const getSourceMaterialLabel = (source: string) =>
+  translate(
+    `SourceMaterial${source
+      .split('_')
+      .map((part) => capitalize(part.toLowerCase()))
+      .join('')}`
+  );
+
 export const getAniDbUrl = (aniDbId: number) =>
   `https://anidb.net/anime/${aniDbId}`;

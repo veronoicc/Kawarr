@@ -2215,7 +2215,6 @@
     "SelectSeries": "Wybierz serial",
     "Separator": "Separator",
     "Series": "Seriale",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Informacje o serialach i odcinkach dostarcza TheTVDB.com. [Rozważ ich wsparcie]({url}).",
     "SeriesByStatus": "Seriale według statusu",
     "SeriesCannotBeFound": "Niestety nie można znaleźć tego serialu.",
     "SeriesDetailsCountEpisodeFiles": "Pliki odcinków: {episodeFileCount}",

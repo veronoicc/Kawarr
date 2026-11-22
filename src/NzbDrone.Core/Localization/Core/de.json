@@ -2069,7 +2069,6 @@
     "SelectSeries": "Serie auswählen",
     "Separator": "Trennzeichen",
     "Series": "Serien",
-    "SeriesAndEpisodeInformationIsProvidedByTheTVDB": "Informationen zu Serien und Folgen werden von TheTVDB.com bereitgestellt. [Bitte erwägen Sie, sie zu unterstützen]({url}).",
     "SeriesByStatus": "Serien nach Status",
     "SeriesCannotBeFound": "Leider kann diese Serie nicht gefunden werden.",
     "SeriesDetailsCountEpisodeFiles": "{episodeFileCount} Folgendateien",

@@ -115,11 +115,6 @@ namespace NzbDrone.Core.HealthCheck
         RootFolderEmpty,
         RootFolderMissing,
         RootFolderMultipleMissing,
-        ServerNotification,
-        SystemTime,
-        UpdateAvailable,
-        UpdateStartupNotWritable,
-        UpdateStartupTranslocation,
-        UpdateUiNotWritable
+        SystemTime
     }
 }

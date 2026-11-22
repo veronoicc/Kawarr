@@ -5,7 +5,6 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
@@ -135,16 +134,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         private static bool IsDubUpgrade(NzbDrone.Core.MediaFiles.EpisodeFile file, RemoteEpisode subject)
         {
-            if (subject.Series.AudioPreference is not (AudioPreference.Dub or AudioPreference.DualAudio) ||
-                (subject.ParsedEpisodeInfo.Attributes & AudioPreferenceSpecification.EnglishAudioAttributes) == 0)
-            {
-                return false;
-            }
-
-            // ISO 639-1/-2 codes or the English name, depending on the ffprobe tags; files without MediaInfo are left alone
-            var streams = file.MediaInfo?.AudioStreams;
-
-            return streams is { Count: > 0 } && !streams.Any(s => s.Language is "en" or "eng" or "english" or "English");
+            return DubUpgradeHelper.IsDubUpgrade(subject.Series, file, subject.ParsedEpisodeInfo.Attributes);
         }
 
         private DownloadSpecDecision CheckUpgradeSpecification(NzbDrone.Core.MediaFiles.EpisodeFile file, NzbDrone.Core.Profiles.Qualities.QualityProfile qualityProfile, RemoteEpisode subject)

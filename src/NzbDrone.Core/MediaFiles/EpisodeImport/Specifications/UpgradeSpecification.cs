@@ -3,6 +3,7 @@ using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
+using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
@@ -37,6 +38,12 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
                 if (episodeFile == null)
                 {
                     _logger.Trace("Unable to get episode file details from the DB. EpisodeId: {0} EpisodeFileId: {1}", episode.Id, episode.EpisodeFileId);
+                    continue;
+                }
+
+                if (DubUpgradeHelper.IsDubUpgrade(localEpisode.Series, episodeFile, localEpisode.ReleaseAttributes))
+                {
+                    _logger.Debug("Existing file has no English audio and the new file does, accepting as dub upgrade");
                     continue;
                 }
 

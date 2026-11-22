@@ -111,5 +111,45 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _series.GroupStalled.Should().BeFalse();
             Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(_series, false, false), Times.Once());
         }
+
+        [Test]
+        public void should_not_touch_flag_when_all_episodes_already_have_files()
+        {
+            GivenRelease("Erai-raws", hoursSinceAir: 49);
+            _remoteEpisode.Episodes[0].EpisodeFileId = 5;
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+
+            _series.GroupStalled.Should().BeFalse();
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
+
+        [Test]
+        public void should_use_latest_consecutive_pair_as_established_group_despite_fallback_file()
+        {
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.EpisodesWithFiles(1))
+                  .Returns(new List<Episode> { GivenFile(1, "SubsPlease"), GivenFile(2, "SubsPlease"), GivenFile(3, "Erai-raws") });
+
+            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new());
+
+            decision.Accepted.Should().BeFalse();
+            decision.Message.Should().Contain("SubsPlease");
+        }
+
+        [Test]
+        public void should_clear_stalled_when_established_group_returns_after_fallback_file()
+        {
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.EpisodesWithFiles(1))
+                  .Returns(new List<Episode> { GivenFile(1, "SubsPlease"), GivenFile(2, "SubsPlease"), GivenFile(3, "Erai-raws") });
+            _series.GroupStalled = true;
+            GivenRelease("SubsPlease", hoursSinceAir: 1);
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+
+            _series.GroupStalled.Should().BeFalse();
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(_series, false, false), Times.Once());
+        }
     }
 }

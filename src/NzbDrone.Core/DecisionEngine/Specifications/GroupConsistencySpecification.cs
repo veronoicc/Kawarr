@@ -38,21 +38,35 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 return DownloadSpecDecision.Accept();
             }
 
-            var lastGroups = _episodeService.EpisodesWithFiles(series.Id)
-                .Where(e => e.EpisodeType == AniDbEpisodeType.Regular && e.EpisodeFileId != 0)
-                .OrderByDescending(e => e.EpisodeNumber)
-                .Take(2)
-                .Select(e => e.EpisodeFile?.Value?.ReleaseGroup)
-                .ToList();
-
-            if (lastGroups.Count < 2 ||
-                string.IsNullOrWhiteSpace(lastGroups[0]) ||
-                !string.Equals(lastGroups[0], lastGroups[1], StringComparison.OrdinalIgnoreCase))
+            // Nothing to protect when every episode already has a file (upgrade/re-grab of old episodes)
+            if (subject.Episodes.All(e => e.EpisodeFileId != 0))
             {
                 return DownloadSpecDecision.Accept();
             }
 
-            var established = lastGroups[0];
+            // Established group G = group of the most recent (highest-numbered) pair of adjacent regular episodes with files
+            // that share a release group, so a single fallback file does not hide G.
+            var groups = _episodeService.EpisodesWithFiles(series.Id)
+                .Where(e => e.EpisodeType == AniDbEpisodeType.Regular && e.EpisodeFileId != 0)
+                .OrderByDescending(e => e.EpisodeNumber)
+                .Select(e => e.EpisodeFile?.Value?.ReleaseGroup)
+                .ToList();
+
+            string established = null;
+
+            for (var i = 0; i + 1 < groups.Count; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(groups[i]) && string.Equals(groups[i], groups[i + 1], StringComparison.OrdinalIgnoreCase))
+                {
+                    established = groups[i];
+                    break;
+                }
+            }
+
+            if (established == null)
+            {
+                return DownloadSpecDecision.Accept();
+            }
 
             if (string.Equals(established, group, StringComparison.OrdinalIgnoreCase))
             {

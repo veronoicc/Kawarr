@@ -108,6 +108,32 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         }
 
         [Test]
+        public void should_accept_dub_upgrade_even_when_quality_is_worse()
+        {
+            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                                                     .All()
+                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
+                                                                                new EpisodeFile
+                                                                                {
+                                                                                    Quality = new QualityModel(Quality.Bluray1080p, new Revision(version: 1)),
+                                                                                    MediaInfo = new NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoModel
+                                                                                    {
+                                                                                        AudioStreams = new List<NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoAudioStreamModel> { new() { Language = "jpn" } }
+                                                                                    }
+                                                                                }))
+                                                     .Build()
+                                                     .ToList();
+
+            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
+
+            _series.AudioPreference = AudioPreference.Dub;
+            _localEpisode.ReleaseAttributes = NzbDrone.Core.Parser.ReleaseAttribute.DubOnly;
+
+            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
+        }
+
+        [Test]
         public void should_return_false_if_language_upgrade_for_existing_episodeFile_and_quality_is_worse()
         {
             _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)

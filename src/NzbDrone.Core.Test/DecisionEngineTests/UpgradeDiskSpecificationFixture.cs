@@ -524,6 +524,41 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
+        public void should_count_dub_upgrades_in_season_pack()
+        {
+            GivenProfile(new QualityProfile
+            {
+                Cutoff = Quality.Bluray1080p.Id,
+                Items = Qualities.QualityFixture.GetDefaultQualities(),
+                UpgradeAllowed = true
+            });
+
+            Mocker.GetMock<IConfigService>()
+                  .SetupGet(s => s.SeasonPackUpgrade)
+                  .Returns(SeasonPackUpgradeType.Any);
+
+            var jpnFile = new EpisodeFile
+            {
+                Quality = new QualityModel(Quality.Bluray1080p),
+                MediaInfo = new NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoModel
+                {
+                    AudioStreams = new List<NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoAudioStreamModel> { new() { Language = "jpn" } }
+                }
+            };
+
+            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.Bluray1080p);
+            _parseResultMulti.Episodes = new List<Episode> { new Episode { EpisodeFile = jpnFile, EpisodeFileId = 1 } };
+            _parseResultMulti.ParsedEpisodeInfo.ReleaseTitle = "[Group] Title [BD 1080p] [Dual-Audio]";
+
+            _upgradeDisk.IsSatisfiedBy(_parseResultMulti, new()).Accepted.Should().BeFalse();
+
+            _parseResultMulti.Series.AudioPreference = AudioPreference.DualAudio;
+
+            _upgradeDisk.IsSatisfiedBy(_parseResultMulti, new()).Accepted.Should().BeTrue();
+        }
+
+        [Test]
         public void should_accept_season_pack_when_mode_is_any_and_at_least_one_upgradable()
         {
             GivenProfile(new QualityProfile

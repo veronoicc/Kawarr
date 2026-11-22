@@ -7,6 +7,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Blocklisting;
 using NzbDrone.Core.History;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
 
@@ -42,7 +43,8 @@ namespace NzbDrone.Core.CustomFormats
                 Size = size,
                 Languages = remoteEpisode.Languages,
                 IndexerFlags = remoteEpisode.Release?.IndexerFlags ?? 0,
-                ReleaseType = remoteEpisode.ParsedEpisodeInfo.ReleaseType
+                ReleaseType = remoteEpisode.ParsedEpisodeInfo.ReleaseType,
+                Attributes = remoteEpisode.ParsedEpisodeInfo.Attributes
             };
 
             return ParseCustomFormat(input);
@@ -78,7 +80,8 @@ namespace NzbDrone.Core.CustomFormats
                 Size = blocklist.Size ?? 0,
                 Languages = blocklist.Languages,
                 IndexerFlags = blocklist.IndexerFlags,
-                ReleaseType = blocklist.ReleaseType
+                ReleaseType = blocklist.ReleaseType,
+                Attributes = episodeInfo.Attributes
             };
 
             return ParseCustomFormat(input);
@@ -91,6 +94,7 @@ namespace NzbDrone.Core.CustomFormats
             long.TryParse(history.Data.GetValueOrDefault("size"), out var size);
             Enum.TryParse(history.Data.GetValueOrDefault("indexerFlags"), true, out IndexerFlags indexerFlags);
             Enum.TryParse(history.Data.GetValueOrDefault("releaseType"), out ReleaseType releaseType);
+            Enum.TryParse(history.Data.GetValueOrDefault("releaseAttributes"), true, out ReleaseAttribute storedAttributes);
 
             var episodeInfo = new ParsedEpisodeInfo
             {
@@ -108,7 +112,8 @@ namespace NzbDrone.Core.CustomFormats
                 Size = size,
                 Languages = history.Languages,
                 IndexerFlags = indexerFlags,
-                ReleaseType = releaseType
+                ReleaseType = releaseType,
+                Attributes = episodeInfo.Attributes | storedAttributes
             };
 
             return ParseCustomFormat(input);
@@ -133,6 +138,7 @@ namespace NzbDrone.Core.CustomFormats
                 Languages = localEpisode.Languages,
                 IndexerFlags = localEpisode.IndexerFlags,
                 ReleaseType = localEpisode.ReleaseType,
+                Attributes = episodeInfo.Attributes | localEpisode.ReleaseAttributes,
                 Filename = fileName
             };
 
@@ -204,6 +210,7 @@ namespace NzbDrone.Core.CustomFormats
                 Languages = episodeFile.Languages,
                 IndexerFlags = episodeFile.IndexerFlags,
                 ReleaseType = episodeFile.ReleaseType,
+                Attributes = episodeInfo.Attributes | episodeFile.ReleaseAttributes,
                 Filename = Path.GetFileName(episodeFile.RelativePath),
             };
 

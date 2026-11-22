@@ -412,6 +412,7 @@
   "CustomFormatsSpecificationMinimumSizeHelpText": "Release must be greater than this size",
   "CustomFormatsSpecificationRegularExpression": "Regular Expression",
   "CustomFormatsSpecificationRegularExpressionHelpText": "Custom Format RegEx is Case Insensitive",
+  "CustomFormatsSpecificationReleaseAttribute": "Release Attribute",
   "CustomFormatsSpecificationReleaseGroup": "Release Group",
   "CustomFormatsSpecificationResolution": "Resolution",
   "CustomFormatsSpecificationSource": "Source",

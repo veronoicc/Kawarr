@@ -9,7 +9,6 @@ export interface SeriesOptions {
   sortKey: string;
   sortDirection: 'ascending' | 'descending';
   view: string;
-  groupByFranchise: boolean;
   columns: Column[];
   posterOptions: {
     detailedProgressBar: boolean;
@@ -52,7 +51,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
       secondarySortKey: 'sortTitle',
       secondarySortDirection: 'ascending',
       view: 'posters',
-      groupByFranchise: false,
       posterOptions: {
         detailedProgressBar: true,
         size: 'large',
@@ -98,6 +96,12 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isSortable: true,
           isVisible: true,
           isModifiable: 'disabled',
+        },
+        {
+          name: 'franchise',
+          label: () => translate('Franchise'),
+          isSortable: true,
+          isVisible: true,
         },
         {
           name: 'format',

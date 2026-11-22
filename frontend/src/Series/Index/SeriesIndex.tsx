@@ -87,14 +87,8 @@ function SeriesIndexBody({ seriesIndex }: SeriesIndexBodyProps) {
     totalItems,
   } = seriesIndex;
 
-  const {
-    selectedFilterKey,
-    sortKey,
-    sortDirection,
-    view,
-    columns,
-    groupByFranchise,
-  } = useSeriesOptions();
+  const { selectedFilterKey, sortKey, sortDirection, view, columns } =
+    useSeriesOptions();
   const filters = FILTERS;
 
   const customFilters = useCustomFiltersList('series');
@@ -164,10 +158,6 @@ function SeriesIndexBody({ seriesIndex }: SeriesIndexBodyProps) {
     },
     [scrollerRef]
   );
-
-  const onGroupByFranchisePress = useCallback(() => {
-    setSeriesOption('groupByFranchise', !groupByFranchise);
-  }, [groupByFranchise]);
 
   const onSortSelect = useCallback((value: string) => {
     setSeriesSort({ sortKey: value });
@@ -359,20 +349,6 @@ function SeriesIndexBody({ seriesIndex }: SeriesIndexBodyProps) {
         </OverflowDivider>
 
         <PageToolbarSpacer />
-
-        <ToolbarItem
-          id="groupByFranchise"
-          priority={2}
-          groupId="right"
-          label={
-            groupByFranchise
-              ? translate('UngroupFranchises')
-              : translate('GroupByFranchise')
-          }
-          iconName={groupByFranchise ? icons.COLLAPSE : icons.EXPAND}
-          isDisabled={hasNoSeries}
-          onPress={onGroupByFranchisePress}
-        />
 
         <ToolbarItem
           id="options"

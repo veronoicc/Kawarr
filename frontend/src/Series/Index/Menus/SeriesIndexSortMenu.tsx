@@ -65,6 +65,15 @@ function SeriesIndexSortMenu(props: SeriesIndexSortMenuProps) {
         </SortMenuItem>
 
         <SortMenuItem
+          name="franchise"
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          onPress={onSortSelect}
+        >
+          {translate('Franchise')}
+        </SortMenuItem>
+
+        <SortMenuItem
           name="aniDbId"
           sortKey={sortKey}
           sortDirection={sortDirection}

@@ -203,7 +203,7 @@ case "$ARCH" in
 esac
 DLURL=$(curl -fsSL "https://api.github.com/repos/veronoicc/kawarr/releases/latest" |
     grep -oE '"browser_download_url": *"[^"]*linux-'"${asset_arch}"'\.tar\.gz"' |
-    head -n 1 | cut -d '"' -f 4)
+    head -n 1 | cut -d '"' -f 4 || true)
 if [ -z "$DLURL" ]; then
     echo "Could not find a linux-${asset_arch} release asset"
     exit 1
@@ -226,7 +226,7 @@ echo "Installing..."
 mv "${app^}" $installdir
 chown "$app_uid":"$app_guid" -R "$bindir"
 chmod 775 "$bindir"
-rm -rf "${app^}.*.tar.gz"
+rm -rf "${app^}".*.tar.gz
 echo "App Installed"
 # Configure Autostart
 

@@ -73,7 +73,6 @@
   --pageHeaderColor: oklch(100% 0 0);
   --pageHeaderMutedColor: oklch(100% 0 0 / 0.85);
   --pageHeaderHoverBackgroundColor: oklch(100% 0 0 / 0.16);
-  --pageHeaderDonateColor: oklch(100% 0 0);
   --pageHeaderSearchBorderColor: transparent;
   --pageHeaderSearchBackgroundColor: oklch(100% 0 0 / 0.45);
   --pageHeaderSearchHoverBackgroundColor: oklch(100% 0 0 / 0.6);
@@ -295,7 +294,6 @@
   --pageHeaderColor: oklch(97% 0.005 228);
   --pageHeaderMutedColor: oklch(97% 0.005 228 / 0.85);
   --pageHeaderHoverBackgroundColor: oklch(100% 0 0 / 0.12);
-  --pageHeaderDonateColor: oklch(97% 0.005 228);
   --pageHeaderSearchBorderColor: transparent;
   --pageHeaderSearchBackgroundColor: oklch(20% 0.015 260 / 0.4);
   --pageHeaderSearchHoverBackgroundColor: oklch(20% 0.015 260 / 0.55);
@@ -435,7 +433,6 @@
   --pageHeaderColor: var(--ink);
   --pageHeaderMutedColor: var(--inkSoft);
   --pageHeaderHoverBackgroundColor: var(--menuItemHoverBackgroundColor);
-  --pageHeaderDonateColor: var(--statusMissing);
   --pageHeaderSearchBorderColor: var(--inputBorderColor);
   --pageHeaderSearchBackgroundColor: var(--searchInputBackgroundColor);
   --pageHeaderSearchHoverBackgroundColor: var(--searchInputFocusBackgroundColor);

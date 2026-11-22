@@ -444,9 +444,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
     imdbId,
     tmdbId,
     title,
-    titleRomaji,
-    titleEnglish,
-    titleNative,
     format,
     animeSeason,
     seasonYear,
@@ -485,10 +482,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
     });
   }
 
-  const otherTitles = [titleRomaji, titleEnglish, titleNative].filter(
-    (t, index, all): t is string =>
-      !!t && t !== title && all.indexOf(t) === index
-  );
   const season = getSeasonLabel(animeSeason, seasonYear);
   const broadcast =
     broadcastDay && broadcastTimeJst
@@ -688,12 +681,6 @@ function SeriesDetails({ seriesId }: SeriesDetailsProps) {
                     ) : null}
                   </div>
                 </div>
-
-                {otherTitles.length ? (
-                  <div className={styles.otherTitles}>
-                    {otherTitles.join(' · ')}
-                  </div>
-                ) : null}
 
                 <div className={styles.details}>
                   {format === 'unknown' ? null : (

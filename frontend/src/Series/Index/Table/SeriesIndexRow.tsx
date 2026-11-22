@@ -11,7 +11,6 @@ import VirtualTableRowCell from 'Components/Table/Cells/VirtualTableRowCell';
 import VirtualTableSelectCell from 'Components/Table/Cells/VirtualTableSelectCell';
 import Column from 'Components/Table/Column';
 import getReleaseTypeName from 'Episode/getReleaseTypeName';
-import { useFranchises } from 'Franchise/useFranchise';
 import DeleteSeriesModal from 'Series/Delete/DeleteSeriesModal';
 import EditSeriesModal from 'Series/Edit/EditSeriesModal';
 import { Statistics } from 'Series/Series';
@@ -37,11 +36,12 @@ interface SeriesIndexRowProps {
   seriesId: number;
   sortKey: string;
   columns: Column[];
+  franchiseTitle?: string;
   isSelectMode: boolean;
 }
 
 function SeriesIndexRow(props: SeriesIndexRowProps) {
-  const { seriesId, columns, isSelectMode } = props;
+  const { seriesId, columns, isSelectMode, franchiseTitle } = props;
 
   const {
     series,
@@ -56,7 +56,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
   const executeCommand = useExecuteCommand();
   const [hasBannerError, setHasBannerError] = useState(false);
   const [isEditSeriesModalOpen, setIsEditSeriesModalOpen] = useState(false);
-  const { data: franchises = [] } = useFranchises();
   const [isDeleteSeriesModalOpen, setIsDeleteSeriesModalOpen] = useState(false);
   const { getIsSelected, toggleSelected } = useSelect();
 
@@ -137,7 +136,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
     year,
     language,
     aniDbId,
-    franchiseId,
     format,
     animeSeason,
     seasonYear,
@@ -250,7 +248,7 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
         if (name === 'franchise') {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
-              {franchises.find((f) => f.id === franchiseId)?.title ?? ''}
+              {franchiseTitle}
             </VirtualTableRowCell>
           );
         }

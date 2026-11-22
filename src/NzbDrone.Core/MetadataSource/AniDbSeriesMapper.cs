@@ -67,7 +67,7 @@ namespace NzbDrone.Core.MetadataSource
 
             if (anime.Rating.HasValue)
             {
-                series.Ratings = new Ratings { Value = anime.Rating.Value };
+                series.Ratings = new Ratings { Value = Math.Round(anime.Rating.Value, 1) };
             }
 
             AddImages(series, aniList, anime.Picture);
@@ -332,7 +332,7 @@ namespace NzbDrone.Core.MetadataSource
 
             if (source.Rating.HasValue)
             {
-                episode.Ratings = new Ratings { Value = source.Rating.Value };
+                episode.Ratings = new Ratings { Value = Math.Round(source.Rating.Value, 1) };
             }
 
             if (type == AniDbEpisodeType.Special)

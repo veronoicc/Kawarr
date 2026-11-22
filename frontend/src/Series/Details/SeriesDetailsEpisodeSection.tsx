@@ -1,12 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppDimension } from 'App/appStore';
+import CommandNames from 'Commands/CommandNames';
+import { useCommands, useExecuteCommand } from 'Commands/useCommands';
 import Icon from 'Components/Icon';
-import Label from 'Components/Label';
 import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
+import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
+import Menu from 'Components/Menu/Menu';
+import MenuButton from 'Components/Menu/MenuButton';
+import MenuContent from 'Components/Menu/MenuContent';
+import MenuItem from 'Components/Menu/MenuItem';
 import MonitorToggleButton from 'Components/MonitorToggleButton';
+import SpinnerIcon from 'Components/SpinnerIcon';
 import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
+import Popover from 'Components/Tooltip/Popover';
 import { AniDbEpisodeType } from 'Episode/Episode';
 import {
   setEpisodeOptions,
@@ -15,14 +23,21 @@ import {
 } from 'Episode/episodeOptionsStore';
 import { getQueryKey, useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import { useEpisodeTypeEpisodes } from 'Episode/useEpisodes';
-import { icons } from 'Helpers/Props';
+import { align, icons, tooltipPositions } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
+import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
+import { manageEpisodesOptionsStore } from 'InteractiveImport/interactiveImportOptionsStore';
+import OrganizePreviewModal from 'Organize/OrganizePreviewModal';
+import SeriesHistoryModal from 'Series/History/SeriesHistoryModal';
 import SeasonInteractiveSearchModal from 'Series/Search/SeasonInteractiveSearchModal';
 import { useSingleSeries } from 'Series/useSeries';
 import { TableOptionsChangePayload } from 'typings/Table';
+import { findCommand, isCommandExecuting } from 'Utilities/Command';
 import translate from 'Utilities/String/translate';
 import getToggledRange from 'Utilities/Table/getToggledRange';
 import EpisodeRow from './EpisodeRow';
+import SeasonInfo from './SeasonInfo';
+import SeasonProgressLabel from './SeasonProgressLabel';
 import styles from './SeriesDetailsSeason.module.css';
 
 export const EPISODE_TYPE_ORDER: AniDbEpisodeType[] = [
@@ -43,6 +58,18 @@ const SECTION_TITLE_KEYS: Record<AniDbEpisodeType, string> = {
   other: 'EpisodeTypeOther',
 };
 
+function useIsSearching(seriesId: number, seasonNumber: number) {
+  const { data: commands } = useCommands();
+
+  return isCommandExecuting(
+    findCommand(commands, {
+      name: CommandNames.SeasonSearch,
+      seriesId,
+      seasonNumber,
+    })
+  );
+}
+
 interface SeriesDetailsEpisodeSectionProps {
   seriesId: number;
   type: AniDbEpisodeType;
@@ -58,24 +85,51 @@ function SeriesDetailsEpisodeSection({
   onExpandPress,
 }: SeriesDetailsEpisodeSectionProps) {
   const sectionKey = EPISODE_TYPE_ORDER.indexOf(type) + 1;
-  const { monitored: seriesMonitored } = useSingleSeries(seriesId)!;
+  // Regular episodes are AniDB season 1, every other type is season 0.
+  const seasonNumber = type === 'regular' ? 1 : 0;
+  const executeCommand = useExecuteCommand();
+  const { monitored: seriesMonitored, path } = useSingleSeries(seriesId)!;
   const { data: items } = useEpisodeTypeEpisodes(seriesId, type);
   const { columns, sortKey, sortDirection } = useEpisodeOptions();
   const isSmallScreen = useAppDimension('isSmallScreen');
+  const isSearching = useIsSearching(seriesId, seasonNumber);
 
   const { toggleEpisodesMonitored, isToggling, togglingEpisodeIds } =
     useToggleEpisodesMonitored(getQueryKey('episodes')!);
 
   const [isInteractiveSearchOpen, setIsInteractiveSearchOpen] = useState(false);
+  const [isOrganizeModalOpen, setIsOrganizeModalOpen] = useState(false);
+  const [isManageEpisodesOpen, setIsManageEpisodesOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const lastToggledEpisode = useRef<number | null>(null);
   const hasSetInitialExpand = useRef(false);
 
   const title = translate(SECTION_TITLE_KEYS[type]);
   const monitored = items.some((item) => item.monitored);
   const episodeFileCount = items.filter((item) => item.episodeFileId).length;
+  const monitoredEpisodeCount = items.filter((item) => item.monitored).length;
+  const hasMonitoredEpisodes = monitoredEpisodeCount > 0;
+  const totalEpisodeCount = items.length;
 
   const showEpisodesLabel = translate('ShowEpisodesForSection', { title });
   const hideEpisodesLabel = translate('HideEpisodesForSection', { title });
+  const sectionActionsLabel = translate('SeasonActions', { season: title });
+  const searchLabel = translate('SearchForMonitoredEpisodesInSeason', {
+    season: title,
+  });
+  const noMonitoredEpisodesLabel = translate('NoMonitoredEpisodesInSeason', {
+    season: title,
+  });
+  const interactiveSearchLabel = translate('InteractiveSearchForSeason', {
+    season: title,
+  });
+  const previewRenameLabel = translate('PreviewRenameForSeason', {
+    season: title,
+  });
+  const manageEpisodesLabel = translate('ManageEpisodeFilesForSeason', {
+    season: title,
+  });
+  const historyLabel = translate('ViewHistoryForSeason', { season: title });
 
   const handleMonitorSectionPress = useCallback(
     (value: boolean) => {
@@ -118,12 +172,44 @@ function SeriesDetailsEpisodeSection({
     [items, toggleEpisodesMonitored]
   );
 
+  const handleSearchPress = useCallback(() => {
+    executeCommand({
+      name: CommandNames.SeasonSearch,
+      seriesId,
+      seasonNumber,
+    });
+  }, [seriesId, seasonNumber, executeCommand]);
+
   const handleInteractiveSearchPress = useCallback(() => {
     setIsInteractiveSearchOpen(true);
   }, []);
 
   const handleInteractiveSearchClose = useCallback(() => {
     setIsInteractiveSearchOpen(false);
+  }, []);
+
+  const handleOrganizePress = useCallback(() => {
+    setIsOrganizeModalOpen(true);
+  }, []);
+
+  const handleOrganizeModalClose = useCallback(() => {
+    setIsOrganizeModalOpen(false);
+  }, []);
+
+  const handleManageEpisodesPress = useCallback(() => {
+    setIsManageEpisodesOpen(true);
+  }, []);
+
+  const handleManageEpisodesModalClose = useCallback(() => {
+    setIsManageEpisodesOpen(false);
+  }, []);
+
+  const handleHistoryPress = useCallback(() => {
+    setIsHistoryModalOpen(true);
+  }, []);
+
+  const handleHistoryModalClose = useCallback(() => {
+    setIsHistoryModalOpen(false);
   }, []);
 
   const handleSortPress = useCallback(
@@ -150,6 +236,13 @@ function SeriesDetailsEpisodeSection({
     onExpandPress(sectionKey, type === 'regular');
   }, [items.length, sectionKey, type, onExpandPress]);
 
+  useEffect(() => {
+    if (episodeFileCount === 0) {
+      setIsOrganizeModalOpen(false);
+      setIsManageEpisodesOpen(false);
+    }
+  }, [episodeFileCount]);
+
   return (
     <div className={styles.season} data-episode-type={type}>
       <div className={styles.header}>
@@ -167,9 +260,32 @@ function SeriesDetailsEpisodeSection({
           </div>
 
           <div className={styles.seasonStats}>
-            <Label className={styles.seasonStatsLabel} size="large">
-              {episodeFileCount} / {items.length}
-            </Label>
+            <Popover
+              className={styles.episodeCountTooltip}
+              canFlip={true}
+              anchor={
+                <SeasonProgressLabel
+                  className={styles.seasonStatsLabel}
+                  seriesId={seriesId}
+                  seasonNumber={seasonNumber}
+                  monitored={monitored}
+                  episodeCount={totalEpisodeCount}
+                  episodeFileCount={episodeFileCount}
+                />
+              }
+              title={translate('SeasonInformation')}
+              body={
+                <div>
+                  <SeasonInfo
+                    totalEpisodeCount={totalEpisodeCount}
+                    monitoredEpisodeCount={monitoredEpisodeCount}
+                    episodeFileCount={episodeFileCount}
+                    sizeOnDisk={0}
+                  />
+                </div>
+              }
+              position={tooltipPositions.BOTTOM}
+            />
           </div>
         </div>
 
@@ -187,16 +303,150 @@ function SeriesDetailsEpisodeSection({
           {isSmallScreen ? null : <span>&nbsp;</span>}
         </Link>
 
-        {type === 'regular' ? (
+        {type === 'regular' && isSmallScreen ? (
+          <Menu
+            className={styles.actionsMenu}
+            alignMenu={align.RIGHT}
+            enforceMaxHeight={false}
+          >
+            <MenuButton
+              className={styles.actionsMenuButton}
+              aria-label={sectionActionsLabel}
+            >
+              <Icon name={icons.ACTIONS} size={22} />
+            </MenuButton>
+
+            <MenuContent className={styles.actionsMenuContent}>
+              <MenuItem
+                isDisabled={
+                  isSearching || !hasMonitoredEpisodes || !seriesMonitored
+                }
+                aria-label={
+                  hasMonitoredEpisodes && seriesMonitored
+                    ? searchLabel
+                    : noMonitoredEpisodesLabel
+                }
+                onPress={handleSearchPress}
+              >
+                <SpinnerIcon
+                  className={styles.actionMenuIcon}
+                  name={icons.SEARCH}
+                  isSpinning={isSearching}
+                />
+
+                {translate('Search')}
+              </MenuItem>
+
+              <MenuItem
+                isDisabled={!totalEpisodeCount}
+                aria-label={interactiveSearchLabel}
+                onPress={handleInteractiveSearchPress}
+              >
+                <Icon
+                  className={styles.actionMenuIcon}
+                  name={icons.INTERACTIVE}
+                />
+
+                {translate('InteractiveSearch')}
+              </MenuItem>
+
+              <MenuItem
+                isDisabled={!episodeFileCount}
+                aria-label={previewRenameLabel}
+                onPress={handleOrganizePress}
+              >
+                <Icon className={styles.actionMenuIcon} name={icons.ORGANIZE} />
+
+                {translate('PreviewRename')}
+              </MenuItem>
+
+              <MenuItem
+                isDisabled={!episodeFileCount}
+                aria-label={manageEpisodesLabel}
+                onPress={handleManageEpisodesPress}
+              >
+                <Icon
+                  className={styles.actionMenuIcon}
+                  name={icons.EPISODE_FILE}
+                />
+
+                {translate('ManageEpisodes')}
+              </MenuItem>
+
+              <MenuItem
+                isDisabled={!totalEpisodeCount}
+                aria-label={historyLabel}
+                onPress={handleHistoryPress}
+              >
+                <Icon className={styles.actionMenuIcon} name={icons.HISTORY} />
+
+                {translate('History')}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        ) : null}
+
+        {type === 'regular' && !isSmallScreen ? (
           <div className={styles.actions}>
+            <SpinnerIconButton
+              className={styles.actionButton}
+              name={icons.SEARCH}
+              title={
+                hasMonitoredEpisodes && seriesMonitored
+                  ? searchLabel
+                  : noMonitoredEpisodesLabel
+              }
+              aria-label={
+                hasMonitoredEpisodes && seriesMonitored
+                  ? searchLabel
+                  : noMonitoredEpisodesLabel
+              }
+              size={20}
+              isSpinning={isSearching}
+              isDisabled={
+                isSearching || !hasMonitoredEpisodes || !seriesMonitored
+              }
+              onPress={handleSearchPress}
+            />
+
             <IconButton
               className={styles.actionButton}
               name={icons.INTERACTIVE}
-              title={translate('InteractiveSearch')}
-              aria-label={translate('InteractiveSearch')}
+              title={interactiveSearchLabel}
+              aria-label={interactiveSearchLabel}
               size={20}
-              isDisabled={!items.length}
+              isDisabled={!totalEpisodeCount}
               onPress={handleInteractiveSearchPress}
+            />
+
+            <IconButton
+              className={styles.actionButton}
+              name={icons.ORGANIZE}
+              title={previewRenameLabel}
+              aria-label={previewRenameLabel}
+              size={20}
+              isDisabled={!episodeFileCount}
+              onPress={handleOrganizePress}
+            />
+
+            <IconButton
+              className={styles.actionButton}
+              name={icons.EPISODE_FILE}
+              title={manageEpisodesLabel}
+              aria-label={manageEpisodesLabel}
+              size={20}
+              isDisabled={!episodeFileCount}
+              onPress={handleManageEpisodesPress}
+            />
+
+            <IconButton
+              className={styles.actionButton}
+              name={icons.HISTORY}
+              title={historyLabel}
+              aria-label={historyLabel}
+              size={20}
+              isDisabled={!totalEpisodeCount}
+              onPress={handleHistoryPress}
             />
           </div>
         ) : null}
@@ -238,13 +488,44 @@ function SeriesDetailsEpisodeSection({
       ) : null}
 
       {type === 'regular' ? (
-        <SeasonInteractiveSearchModal
-          isOpen={isInteractiveSearchOpen}
-          episodeCount={items.length}
-          seriesId={seriesId}
-          seasonNumber={1}
-          onModalClose={handleInteractiveSearchClose}
-        />
+        <>
+          <OrganizePreviewModal
+            isOpen={isOrganizeModalOpen}
+            seriesId={seriesId}
+            seasonNumber={seasonNumber}
+            onModalClose={handleOrganizeModalClose}
+          />
+
+          <InteractiveImportModal
+            isOpen={isManageEpisodesOpen}
+            seriesId={seriesId}
+            seasonNumber={seasonNumber}
+            title={title}
+            folder={path}
+            optionsStore={manageEpisodesOptionsStore}
+            showSeries={false}
+            allowSeriesChange={false}
+            showDelete={true}
+            showImportMode={false}
+            modalTitle={translate('ManageEpisodes')}
+            onModalClose={handleManageEpisodesModalClose}
+          />
+
+          <SeriesHistoryModal
+            isOpen={isHistoryModalOpen}
+            seriesId={seriesId}
+            seasonNumber={seasonNumber}
+            onModalClose={handleHistoryModalClose}
+          />
+
+          <SeasonInteractiveSearchModal
+            isOpen={isInteractiveSearchOpen}
+            episodeCount={items.length}
+            seriesId={seriesId}
+            seasonNumber={seasonNumber}
+            onModalClose={handleInteractiveSearchClose}
+          />
+        </>
       ) : null}
     </div>
   );

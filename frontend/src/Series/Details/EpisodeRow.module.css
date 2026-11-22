@@ -70,7 +70,9 @@
 }
 
 .badge {
-  margin-left: 8px;
+  composes: label from 'Components/Label.module.css';
+
+  margin-left: 10px;
 }
 
 .airDate {

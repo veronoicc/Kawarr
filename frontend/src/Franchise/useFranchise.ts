@@ -3,8 +3,11 @@ import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import Franchise from './Franchise';
 
-export const useFranchises = () => {
-  return useApiQuery<Franchise[]>({ path: '/franchise' });
+export const useFranchises = (enabled = true) => {
+  return useApiQuery<Franchise[]>({
+    path: '/franchise',
+    queryOptions: { enabled, staleTime: 30 * 1000 },
+  });
 };
 
 export const useFranchise = (franchiseId: number | undefined) => {

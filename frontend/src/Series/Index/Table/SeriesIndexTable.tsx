@@ -2,6 +2,7 @@ import React, { RefObject, useEffect, useMemo, useRef } from 'react';
 import { FixedSizeList, ListChildComponentProps } from 'react-window';
 import Column from 'Components/Table/Column';
 import VirtualTable from 'Components/Table/VirtualTable';
+import { useFranchises } from 'Franchise/useFranchise';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import Series from 'Series/Series';
 import {
@@ -18,6 +19,7 @@ interface RowItemData {
   sortKey: string;
   columns: Column[];
   isSelectMode: boolean;
+  franchiseTitles: Map<number, string>;
 }
 
 interface SeriesIndexTableProps {
@@ -32,7 +34,7 @@ interface SeriesIndexTableProps {
 }
 
 function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
-  const { items, sortKey, columns, isSelectMode } = data;
+  const { items, sortKey, columns, isSelectMode, franchiseTitles } = data;
 
   if (index >= items.length) {
     return null;
@@ -53,6 +55,7 @@ function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
         seriesId={series.id}
         sortKey={sortKey}
         columns={columns}
+        franchiseTitle={franchiseTitles.get(series.franchiseId)}
         isSelectMode={isSelectMode}
       />
     </div>
@@ -75,6 +78,17 @@ function SeriesIndexTable({
   const rowHeight = useMemo(() => {
     return showBanners ? 72 : 48;
   }, [showBanners]);
+
+  const showFranchise = columns.some(
+    (column) => column.name === 'franchise' && column.isVisible
+  );
+  const { data: franchises = [] } = useFranchises(showFranchise);
+
+  const franchiseTitles = useMemo(() => {
+    return new Map(
+      franchises.map((franchise) => [franchise.id, franchise.title])
+    );
+  }, [franchises]);
 
   useEffect(() => {
     if (jumpToCharacter) {
@@ -114,6 +128,7 @@ function SeriesIndexTable({
         sortKey,
         columns,
         isSelectMode,
+        franchiseTitles,
       }}
       isSmallScreen={isSmallScreen}
       listRef={listRef}

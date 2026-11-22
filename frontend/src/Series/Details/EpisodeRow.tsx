@@ -18,7 +18,9 @@ import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import MediaInfo from 'EpisodeFile/MediaInfo';
 import { icons, kinds } from 'Helpers/Props';
 import { useSingleSeries } from 'Series/useSeries';
+import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import MediaInfoModel from 'typings/MediaInfo';
+import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import formatRuntime from 'Utilities/Number/formatRuntime';
@@ -96,6 +98,8 @@ function EpisodeRow({
 }: EpisodeRowProps) {
   const { title: seriesTitle, monitored: seriesMonitored } =
     useSingleSeries(seriesId)!;
+  const { shortDateFormat, timeFormat, showRelativeDates } =
+    useUiSettingsValues();
   const episodeFile = useEpisodeFile(episodeFileId);
 
   const customFormats = episodeFile?.customFormats ?? [];
@@ -210,10 +214,12 @@ function EpisodeRow({
           return (
             <TableRowCell key={name} className={styles.airDate}>
               {airDateUtc
-                ? moment
-                    .utc(airDateUtc)
-                    .tz('Asia/Tokyo')
-                    .format('YYYY-MM-DD HH:mm')
+                ? formatDateTime(
+                    moment.utc(airDateUtc).tz('Asia/Tokyo'),
+                    shortDateFormat,
+                    timeFormat,
+                    { includeRelativeDay: showRelativeDates }
+                  )
                 : ''}
             </TableRowCell>
           );

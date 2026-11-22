@@ -38,6 +38,9 @@
 
 .edgeLabel {
   fill: var(--inkMuted);
+  stroke: var(--paperCard);
+  stroke-width: 3px;
+  paint-order: stroke;
 
   font-size: 11px;
 }

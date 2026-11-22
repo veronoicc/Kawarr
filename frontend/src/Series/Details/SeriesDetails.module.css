@@ -140,12 +140,6 @@
   }
 }
 
-.otherTitles {
-  margin-bottom: 8px;
-  font-size: 14px;
-  opacity: 0.75;
-}
-
 .details {
   display: flex;
   align-items: center;

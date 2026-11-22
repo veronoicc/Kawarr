@@ -71,6 +71,16 @@ namespace NzbDrone.Core.Test.MetadataSource
         }
 
         [Test]
+        public void should_round_rating_to_one_decimal()
+        {
+            _oreimo.Rating = 5.44m;
+
+            var (series, _) = MapOreimo();
+
+            series.Ratings.Value.Should().Be(5.4m);
+        }
+
+        [Test]
         public void should_set_ids_from_mapping_and_anilist()
         {
             var (series, _) = MapOreimo();

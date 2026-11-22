@@ -10,6 +10,7 @@ import PageContentBody from 'Components/Page/PageContentBody';
 import PageToolbar from 'Components/Page/Toolbar/PageToolbar';
 import PageToolbarSpacer from 'Components/Page/Toolbar/PageToolbarSpacer';
 import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
+import SectionHeading from 'Components/SectionHeading';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
@@ -17,6 +18,7 @@ import TableBody from 'Components/Table/TableBody';
 import TableRow from 'Components/Table/TableRow';
 import { icons, kinds, sizes } from 'Helpers/Props';
 import detailsStyles from 'Series/Details/SeriesDetails.module.css';
+import SeriesDetailsPath from 'Series/Details/SeriesDetailsPath';
 import SeriesPoster from 'Series/SeriesPoster';
 import { useSingleSeries } from 'Series/useSeries';
 import QualityProfileName from 'Settings/Profiles/Quality/QualityProfileName';
@@ -28,7 +30,6 @@ import EditFranchiseModal from './EditFranchiseModal';
 import Franchise, { FranchiseEntry } from './Franchise';
 import FranchiseRelationGraph from './FranchiseRelationGraph';
 import { useFranchise } from './useFranchise';
-import styles from './FranchisePage.module.css';
 
 const columns: Column[] = [
   { name: 'title', label: () => translate('Title'), isVisible: true },
@@ -136,7 +137,7 @@ function FranchiseHeader({ franchise }: { franchise: Franchise }) {
 
           {franchise.path ? (
             <div className={detailsStyles.heroFooter}>
-              <span>{franchise.path}</span>
+              <SeriesDetailsPath path={franchise.path} />
             </div>
           ) : null}
         </div>
@@ -201,10 +202,8 @@ function FranchisePage() {
         <FranchiseHeader franchise={franchise} />
 
         <div className={detailsStyles.contentContainer}>
-          <div className={styles.section}>
-            <div className={styles.sectionTitle}>
-              {translate('FranchiseEntries')}
-            </div>
+          <div>
+            <SectionHeading title={translate('FranchiseEntries')} />
 
             {entries.length ? (
               <Table columns={columns}>
@@ -221,10 +220,8 @@ function FranchisePage() {
             )}
           </div>
 
-          <div className={styles.section}>
-            <div className={styles.sectionTitle}>
-              {translate('FranchiseRelations')}
-            </div>
+          <div>
+            <SectionHeading title={translate('FranchiseRelations')} />
 
             <FranchiseRelationGraph entries={entries} relations={relations} />
           </div>

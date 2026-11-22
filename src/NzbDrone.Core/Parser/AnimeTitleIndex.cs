@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Parser
         List<int> FindByTitle(string cleanTitle);
         List<int> FindByFranchiseTitle(string cleanTitle);
 
-        // Cached read-only main story chain of a franchise (no AniDB fetch, no writes); empty when unknown.
+        // Cached read-only main story chain of a franchise (no AniDB fetch, no writes); null when unknown (a sequel/prequel without cached data).
         List<MainStoryEntry> GetMainStoryChain(int franchiseId);
         string GetSeriesTitle(int seriesId);
         void Invalidate();

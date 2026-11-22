@@ -265,8 +265,8 @@ namespace NzbDrone.Core.Test.ParserTests
 
             var result = Subject.ParseWithLibrary("[Group] " + KaguyaTitle + " Kanketsu-hen - 02 [1080p]");
 
-            // Not the last cached entry: the regex result stands
-            result?.SeriesTitle.Should().NotBe(KaguyaSecondTitle);
+            // Not the last cached entry: the regex result stands, the library-aware parser gives up
+            result.Should().BeNull();
         }
 
         [Test]

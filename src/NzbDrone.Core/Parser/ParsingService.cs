@@ -72,8 +72,10 @@ namespace NzbDrone.Core.Parser
 
             info = Parser.ParsePath(path);
 
-            // A regex title the library does not know ("Mob Psycho" out of a folder named "Mob Psycho 100 (01-12)") is no better than the folder's own match
-            if (info != null && info.SeriesTitle.IsNotNullOrWhiteSpace() && _titleIndex.FindByTitle(info.SeriesTitle.CleanSeriesTitle()).Any())
+            var regexHasNumbers = info != null && (info.AbsoluteEpisodeNumbers.Any() || info.EpisodeNumbers.Any() || info.FullSeason);
+            var regexTitleKnown = info != null && info.SeriesTitle.IsNotNullOrWhiteSpace() && _titleIndex.FindByTitle(info.SeriesTitle.CleanSeriesTitle())?.Any() == true;
+
+            if (regexTitleKnown)
             {
                 return info;
             }
@@ -96,6 +98,15 @@ namespace NzbDrone.Core.Parser
             if (fileInfo != null && (fileInfo.AbsoluteEpisodeNumbers.Any() || fileInfo.EpisodeNumbers.Any()))
             {
                 return fileInfo;
+            }
+
+            // The regex numbers stand when it found any, only its unknown title is replaced by the folder's library series
+            if (regexHasNumbers)
+            {
+                info.SeriesTitle = folderInfo.SeriesTitle;
+                info.SeriesTitleInfo = folderInfo.SeriesTitleInfo;
+
+                return info;
             }
 
             // A folder that names no episode numbers (whole entry) can stand for a file that names none either

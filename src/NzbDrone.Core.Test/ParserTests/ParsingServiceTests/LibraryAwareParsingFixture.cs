@@ -117,5 +117,18 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             info.Should().NotBeNull();
             info.AbsoluteEpisodeNumbers.Should().Equal(5);
         }
+
+        [Test]
+        public void should_keep_regex_numbers_and_use_folder_series_when_regex_title_is_unknown()
+        {
+            _library.Add(new Series { Id = 3, AniDbId = 3, FranchiseId = 3, Title = "Mob Psycho 100", Titles = [new AnimeTitle { Title = "Mob Psycho 100", Language = "x-jat" }] });
+
+            var info = Subject.ParsePath("/downloads/[Group] Mob Psycho 100 [BD 1080p]/[Group] MP100 - 05 [BD].mkv");
+
+            info.Should().NotBeNull();
+            info.SeriesTitle.Should().Be("Mob Psycho 100");
+            info.AbsoluteEpisodeNumbers.Should().Equal(5);
+            info.FullSeason.Should().BeFalse();
+        }
     }
 }

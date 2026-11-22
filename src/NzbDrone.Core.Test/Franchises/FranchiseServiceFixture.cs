@@ -329,6 +329,26 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_ignore_uncached_non_sequel_relatives_in_the_cached_chain()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"), (5, "Side Story"), (6, "Summary"), (7, "Alternative Version"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            GivenLibrarySeries(1, 7);
+            GivenLibrarySeries(2, 7);
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(1))
+                  .Returns(AniDbCache.Create(1, _xml[1], DateTime.UtcNow.AddDays(-30)));
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(2))
+                  .Returns(AniDbCache.Create(2, _xml[2], DateTime.UtcNow.AddDays(-30)));
+
+            var chain = Subject.GetCachedMainStoryChain(7);
+
+            chain.Select(e => e.AniDbId).Should().Equal(1, 2);
+            _fetched.Should().BeEmpty();
+        }
+
+        [Test]
         public void should_publish_franchise_updated_event_on_update()
         {
             _franchises.Add(new Franchise { Id = 1, Title = "F", RootAniDbId = 1 });

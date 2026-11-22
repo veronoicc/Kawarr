@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Franchises
                 .Where(n => MainStoryFormats.Contains(libraryByAniDbId.TryGetValue(n.AniDbId, out var s) && s.Format != AnimeFormat.Unknown ? s.Format : n.Format))
                 .ToDictionary(n => n.AniDbId);
 
-            // Read-only mode cannot tell where an entry without cached XML sits, so the chain (and its final entry) is unknown
+            // Read-only mode cannot place a sequel/prequel without cached XML, so the chain (and its final entry) is unknown
             if (uncached.Any())
             {
                 return null;
@@ -344,11 +344,15 @@ namespace NzbDrone.Core.Franchises
             return (DisplayTitle(root), root.AniDbId);
         }
 
+        // uncached (read-only mode): receives the uncached aids that a library or main-story-format entry points at with a Sequel or
+        // Prequel edge, i.e. the ones that can change the main story chain; other uncached relatives do not matter for it.
         private List<Node> Walk(IEnumerable<int> startAniDbIds, ISet<int> libraryAniDbIds = null, bool cachedOnly = false, List<int> uncached = null)
         {
             var nodes = new Dictionary<int, Node>();
             var seen = new HashSet<int>();
             var queue = new Queue<int>();
+            var missing = new HashSet<int>();
+            var chainTargets = new HashSet<int>();
             var starts = startAniDbIds.ToList();
 
             foreach (var start in starts)
@@ -371,7 +375,7 @@ namespace NzbDrone.Core.Franchises
 
                     if (loaded == null)
                     {
-                        uncached?.Add(aniDbId);
+                        missing.Add(aniDbId);
                         continue;
                     }
 
@@ -386,6 +390,14 @@ namespace NzbDrone.Core.Franchises
 
                 nodes[aniDbId] = node;
 
+                if (libraryAniDbIds?.Contains(aniDbId) == true || MainStoryFormats.Contains(node.Format))
+                {
+                    foreach (var relation in relations.Where(r => r.RelationType is AnimeRelationType.Sequel or AnimeRelationType.Prequel))
+                    {
+                        chainTargets.Add(relation.RelatedAniDbId);
+                    }
+                }
+
                 foreach (var relation in relations.Where(r => MembershipRelations.Contains(r.RelationType)))
                 {
                     if (seen.Count < MaxEntries && seen.Add(relation.RelatedAniDbId))
@@ -394,6 +406,8 @@ namespace NzbDrone.Core.Franchises
                     }
                 }
             }
+
+            uncached?.AddRange(missing.Where(chainTargets.Contains));
 
             return nodes.Values.ToList();
         }

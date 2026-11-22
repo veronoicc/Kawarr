@@ -4,12 +4,14 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.MetadataSource.AniList;
 using NzbDrone.Core.MetadataSource.Mappings;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.MetadataSource
@@ -49,6 +51,11 @@ namespace NzbDrone.Core.MetadataSource
 
         public Tuple<Series, List<Episode>> GetSeriesInfo(int aniDbId)
         {
+            if (aniDbId <= 0)
+            {
+                throw new SeriesNotFoundException(aniDbId, "Invalid AniDB id {0}", aniDbId);
+            }
+
             var anime = AniDbAnimeParser.Parse(_aniDb.GetAnimeXml(aniDbId));
             var mapping = _mappings.FindByAniDbId(aniDbId);
             var aniList = GetAniListMedia(mapping?.AniListId);
@@ -58,6 +65,16 @@ namespace NzbDrone.Core.MetadataSource
             var (series, episodes) = AniDbSeriesMapper.Map(anime, aniList, mapping, _configService.TitleLanguage);
 
             return new Tuple<Series, List<Episode>>(series, episodes);
+        }
+
+        private static int MatchRank(string cleanTitle, string cleanTerm)
+        {
+            if (cleanTitle == cleanTerm)
+            {
+                return 0;
+            }
+
+            return cleanTitle.StartsWith(cleanTerm, StringComparison.Ordinal) ? 1 : 2;
         }
 
         public List<Series> SearchForNewSeries(string term)
@@ -82,8 +99,14 @@ namespace NzbDrone.Core.MetadataSource
                 }
             }
 
-            // _titles.Search ranks exact > prefix > contains
-            return BuildResults(_titles.Search(term, SearchLimit).Select(t => t.AniDbId).Distinct().ToList());
+            // _titles.Search returns the best matching title per entry; order exact > prefix > contains, then by SearchSeriesComparer.
+            var found = _titles.Search(term, SearchLimit);
+            var clean = term.CleanSeriesTitle();
+            var rank = found.GroupBy(t => t.AniDbId).ToDictionary(g => g.Key, g => g.Min(t => MatchRank(t.CleanTitle ?? t.Title.CleanSeriesTitle(), clean)));
+            var results = BuildResults(found.Select(t => t.AniDbId).Distinct().ToList());
+            var comparer = new SearchSeriesComparer(term);
+
+            return results.OrderBy(s => rank.GetValueOrDefault(s.AniDbId, 2)).ThenBy(s => s, comparer).ToList();
         }
 
         public List<Series> SearchForNewSeriesByAniDbId(int aniDbId)
@@ -203,22 +226,23 @@ namespace NzbDrone.Core.MetadataSource
                 var aniList = mapping?.AniListId != null ? media.GetValueOrDefault(mapping.AniListId.Value) : null;
                 var titles = _titles.GetTitles(aniDbId);
 
-                if (titles.Count == 0)
+                try
                 {
-                    // Titles dump not loaded yet (or aid missing from it): fall back to the full AniDB entry.
-                    try
+                    if (titles.Count == 0)
                     {
+                        // Titles dump not loaded yet (or aid missing from it): fall back to the full AniDB entry.
                         results.Add(GetSeriesInfo(aniDbId).Item1);
                     }
-                    catch (SeriesNotFoundException)
+                    else
                     {
-                        _logger.Debug("AniDB entry {0} was not found", aniDbId);
+                        results.Add(AniDbSeriesMapper.MapSearchResult(aniDbId, titles, mapping, aniList, pref));
                     }
-
-                    continue;
                 }
-
-                results.Add(AniDbSeriesMapper.MapSearchResult(aniDbId, titles, mapping, aniList, pref));
+                catch (Exception ex) when (ex is SeriesNotFoundException || ex is AniDbException || ex is HttpException || ex is TimeoutException)
+                {
+                    // A lookup must never fail the whole search: skip results that AniDB cannot provide (not found, banned, down).
+                    _logger.Warn(ex, "Skipping AniDB entry {0} in search results", aniDbId);
+                }
             }
 
             return results;

@@ -9,6 +9,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MetadataSource;
@@ -160,6 +161,31 @@ namespace NzbDrone.Core.Test.TvTests
                 .Verify(v => v.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
             ExceptionVerification.ExpectedErrors(1);
+        }
+
+        [Test]
+        public void should_recompute_franchise_after_refresh()
+        {
+            _series.FranchiseId = 4;
+            GivenNewSeriesInfo(_series.JsonClone());
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.Recompute(4), Times.Once());
+        }
+
+        [Test]
+        public void should_not_fail_the_refresh_when_franchise_recompute_fails()
+        {
+            _series.FranchiseId = 4;
+            GivenNewSeriesInfo(_series.JsonClone());
+
+            Mocker.GetMock<IFranchiseService>().Setup(f => f.Recompute(4)).Throws(new TimeoutException());
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<IDiskScanService>().Verify(v => v.Scan(_series), Times.Once());
+            ExceptionVerification.ExpectedWarns(1);
         }
 
         [Test]

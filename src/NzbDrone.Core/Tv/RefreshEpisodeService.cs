@@ -38,13 +38,13 @@ namespace NzbDrone.Core.Tv
 
             var updateList = new List<Episode>();
             var newList = new List<Episode>();
-            var dupeFreeRemoteEpisodes = remoteEpisodes.DistinctBy(m => new { m.SeasonNumber, m.EpisodeNumber }).ToList();
+
+            // Identity is the AniDB episode id (One Piece P101 and O1 share the address (0, 401)); id 0 only occurs for unsaved data, which falls back to the address.
+            var dupeFreeRemoteEpisodes = remoteEpisodes.DistinctBy(m => m.AniDbEpisodeId > 0 ? (m.AniDbEpisodeId, 0, 0) : (0, m.SeasonNumber, m.EpisodeNumber)).ToList();
 
             dupeFreeRemoteEpisodes = MapAbsoluteEpisodeNumbers(dupeFreeRemoteEpisodes);
 
             var orderedEpisodes = OrderEpisodes(series, dupeFreeRemoteEpisodes).ToList();
-            var episodesPerSeason = orderedEpisodes.GroupBy(s => s.SeasonNumber).ToDictionary(g => g.Key, g => g.Count());
-            var latestSeason = seasons.MaxBy(s => s.SeasonNumber);
 
             foreach (var episode in orderedEpisodes)
             {
@@ -94,20 +94,6 @@ namespace NzbDrone.Core.Tv
                     episodeToUpdate.FinaleType = episode.FinaleType;
                     episodeToUpdate.Ratings = episode.Ratings;
                     episodeToUpdate.Images = episode.Images;
-
-                    // TheTVDB has a severe lack of season/series finales, this helps smooth out that limitation so they can be displayed in the UI
-                    if (series.Status == SeriesStatusType.Ended &&
-                        episodeToUpdate.FinaleType == null &&
-                        episodeToUpdate.SeasonNumber > 0 &&
-                        episodeToUpdate.SeasonNumber == latestSeason.SeasonNumber &&
-                        episodeToUpdate.EpisodeNumber > 1 &&
-                        episodeToUpdate.EpisodeNumber == episodesPerSeason[episodeToUpdate.SeasonNumber] &&
-                        episodeToUpdate.AirDateUtc.HasValue &&
-                        episodeToUpdate.AirDateUtc.Value.After(DateTime.UtcNow.AddDays(-14)) &&
-                        orderedEpisodes.None(e => e.SeasonNumber == latestSeason.SeasonNumber && e.FinaleType != null))
-                    {
-                        episodeToUpdate.FinaleType = "series";
-                    }
 
                     successCount++;
                 }

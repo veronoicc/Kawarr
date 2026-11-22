@@ -1,9 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
 using NLog;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Http;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Tv;
@@ -21,7 +26,7 @@ namespace NzbDrone.Core.Franchises
         Franchise Update(Franchise franchise);
     }
 
-    public class FranchiseService : IFranchiseService
+    public class FranchiseService : IFranchiseService, IHandle<ConfigSavedEvent>
     {
         // ponytail: 60-entry BFS cap; raise or page if a real franchise exceeds it
         private const int MaxEntries = 60;
@@ -40,11 +45,14 @@ namespace NzbDrone.Core.Franchises
         private static readonly HashSet<AnimeFormat> FranchiseTitleFormats = new HashSet<AnimeFormat> { AnimeFormat.TvSeries, AnimeFormat.Ona, AnimeFormat.Ova };
         private static readonly HashSet<AnimeFormat> MainStoryFormats = new HashSet<AnimeFormat> { AnimeFormat.TvSeries, AnimeFormat.TvShort, AnimeFormat.Ona };
 
+        private static readonly object ResolveLock = new object();
+
         private readonly IFranchiseRepository _franchiseRepository;
         private readonly IAnimeRelationRepository _relationRepository;
         private readonly ISeriesService _seriesService;
         private readonly IAniDbHttpClient _aniDb;
         private readonly IAniDbCacheRepository _aniDbCache;
+        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public FranchiseService(IFranchiseRepository franchiseRepository,
@@ -52,6 +60,7 @@ namespace NzbDrone.Core.Franchises
                                 ISeriesService seriesService,
                                 IAniDbHttpClient aniDb,
                                 IAniDbCacheRepository aniDbCache,
+                                IConfigService configService,
                                 Logger logger)
         {
             _franchiseRepository = franchiseRepository;
@@ -59,6 +68,7 @@ namespace NzbDrone.Core.Franchises
             _seriesService = seriesService;
             _aniDb = aniDb;
             _aniDbCache = aniDbCache;
+            _configService = configService;
             _logger = logger;
         }
 
@@ -154,6 +164,47 @@ namespace NzbDrone.Core.Franchises
         // Finds or creates the franchise for the BFS membership of the start entries, merging franchises that the BFS joins.
         private Franchise Resolve(IEnumerable<int> startAniDbIds, Series seed)
         {
+            // ponytail: one global lock serialises franchise resolution so concurrent adds cannot create duplicate franchises; the AniDB walk runs under it, shard per franchise if that ever hurts.
+            lock (ResolveLock)
+            {
+                return ResolveLocked(startAniDbIds, seed);
+            }
+        }
+
+        // Recomputes the stored title of every franchise from its root entry's cached XML (TitleLanguage changed).
+        public void Handle(ConfigSavedEvent message)
+        {
+            lock (ResolveLock)
+            {
+                foreach (var franchise in _franchiseRepository.All())
+                {
+                    try
+                    {
+                        var cached = _aniDbCache.FindByAniDbId(franchise.RootAniDbId);
+
+                        if (cached == null)
+                        {
+                            continue;
+                        }
+
+                        var title = DisplayTitle(ToNode(franchise.RootAniDbId, AniDbAnimeParser.Parse(cached.GetXml())));
+
+                        if (title != franchise.Title)
+                        {
+                            franchise.Title = title;
+                            _franchiseRepository.Update(franchise);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warn(ex, "Unable to refresh the title of franchise {0}", franchise.Id);
+                    }
+                }
+            }
+        }
+
+        private Franchise ResolveLocked(IEnumerable<int> startAniDbIds, Series seed)
+        {
             var members = Walk(startAniDbIds);
             var memberIds = members.Select(m => m.AniDbId).ToHashSet();
 
@@ -219,13 +270,13 @@ namespace NzbDrone.Core.Franchises
             _franchiseRepository.Delete(merged.Id);
         }
 
-        // Title of the earliest-started TV series/ONA/OVA entry, else of the earliest entry.
-        private static (string Title, int RootAniDbId) PickTitle(List<Node> members)
+        // Display title (per TitleLanguage, Romaji fallback) of the earliest-started TV series/ONA/OVA entry, else of the earliest entry.
+        private (string Title, int RootAniDbId) PickTitle(List<Node> members)
         {
             var ordered = members.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId).ToList();
             var root = ordered.FirstOrDefault(n => FranchiseTitleFormats.Contains(n.Format)) ?? ordered.First();
 
-            return (root.Title, root.AniDbId);
+            return (DisplayTitle(root), root.AniDbId);
         }
 
         private List<Node> Walk(IEnumerable<int> startAniDbIds)
@@ -253,7 +304,8 @@ namespace NzbDrone.Core.Franchises
                 {
                     (node, relations) = Load(aniDbId);
                 }
-                catch (Exception ex) when (!starts.Contains(aniDbId) && (ex is SeriesNotFoundException || ex is AniDbBannedException))
+                catch (Exception ex) when (!starts.Contains(aniDbId) &&
+                                           (ex is SeriesNotFoundException || ex is AniDbException || ex is HttpException || ex is TimeoutException || ex is XmlException))
                 {
                     // A missing/unreachable relative only makes the franchise incomplete; a later Recompute heals it.
                     _logger.Warn(ex, "Skipping AniDB entry {0} while building franchise", aniDbId);
@@ -283,11 +335,32 @@ namespace NzbDrone.Core.Franchises
 
             _relationRepository.ReplaceFor(aniDbId, relations);
 
-            var title = anime.Titles.FirstOrDefault(t => t.Type == AnimeTitleType.Main && t.Language == "x-jat")?.Title
-                        ?? anime.Titles.FirstOrDefault(t => t.Type == AnimeTitleType.Main)?.Title
-                        ?? $"AniDB {aniDbId}";
+            return (ToNode(aniDbId, anime), relations);
+        }
 
-            return (new Node(aniDbId, AniDbSeriesMapper.MapFormat(anime.Type, null), anime.StartDate, AniDbSeriesMapper.CleanText(title)), relations);
+        private static Node ToNode(int aniDbId, AniDbAnime anime)
+        {
+            string TitleOf(string language, AnimeTitleType type) =>
+                AniDbSeriesMapper.CleanText(anime.Titles.FirstOrDefault(t => t.Type == type && t.Language == language)?.Title);
+
+            var romaji = TitleOf("x-jat", AnimeTitleType.Main)
+                         ?? AniDbSeriesMapper.CleanText(anime.Titles.FirstOrDefault(t => t.Type == AnimeTitleType.Main)?.Title);
+
+            return new Node(aniDbId,
+                AniDbSeriesMapper.MapFormat(anime.Type, null),
+                anime.StartDate,
+                romaji,
+                TitleOf("en", AnimeTitleType.Official),
+                TitleOf("ja", AnimeTitleType.Official));
+        }
+
+        private string DisplayTitle(Node node)
+        {
+            var title = AniDbSeriesMapper.GetDisplayTitle(
+                new Series { AniDbId = node.AniDbId, TitleRomaji = node.Romaji, TitleEnglish = node.English, TitleNative = node.Native },
+                _configService.TitleLanguage);
+
+            return title;
         }
 
         private static DateTime StartKey(Series series)
@@ -295,6 +368,6 @@ namespace NzbDrone.Core.Franchises
             return series.FirstAired ?? DateTime.MaxValue;
         }
 
-        private sealed record Node(int AniDbId, AnimeFormat Format, DateTime? Start, string Title);
+        private sealed record Node(int AniDbId, AnimeFormat Format, DateTime? Start, string Romaji, string English, string Native);
     }
 }

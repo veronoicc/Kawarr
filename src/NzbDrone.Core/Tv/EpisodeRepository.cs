@@ -156,7 +156,10 @@ namespace NzbDrone.Core.Tv
         {
             using (var conn = _database.OpenConnection())
             {
-                conn.Execute("UPDATE \"Episodes\" SET \"Monitored\" = @monitored WHERE \"SeriesId\" = @seriesId AND \"SeasonNumber\" = @seasonNumber AND \"Monitored\" != @monitored",
+                // Credits, trailers, parodies and other extras (season 0, EpisodeType > 2) are never monitored automatically.
+                var onlyMonitorable = monitored && seasonNumber == 0 ? " AND \"EpisodeType\" IN (1, 2)" : string.Empty;
+
+                conn.Execute("UPDATE \"Episodes\" SET \"Monitored\" = @monitored WHERE \"SeriesId\" = @seriesId AND \"SeasonNumber\" = @seasonNumber AND \"Monitored\" != @monitored" + onlyMonitorable,
                     new { seriesId = seriesId, seasonNumber = seasonNumber, monitored = monitored });
             }
         }
@@ -176,7 +179,11 @@ namespace NzbDrone.Core.Tv
 
             if (monitor is MonitorTypes.MonitorSpecials or MonitorTypes.UnmonitorSpecials)
             {
-                SetMonitoredWhere(conn, null, "\"SeriesId\" = @seriesId AND \"SeasonNumber\" = 0", monitor == MonitorTypes.MonitorSpecials, parameters);
+                var specialsPredicate = monitor == MonitorTypes.MonitorSpecials
+                    ? "\"SeriesId\" = @seriesId AND \"SeasonNumber\" = 0 AND \"EpisodeType\" IN (1, 2)"
+                    : "\"SeriesId\" = @seriesId AND \"SeasonNumber\" = 0";
+
+                SetMonitoredWhere(conn, null, specialsPredicate, monitor == MonitorTypes.MonitorSpecials, parameters);
 
                 return GetSeasonNumbersWithMonitoredEpisodes(conn, seriesId);
             }

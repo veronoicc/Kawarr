@@ -51,6 +51,14 @@ namespace NzbDrone.Core.Tv
 
             var addFranchise = newSeries.AddOptions?.AddFranchise == true;
 
+            if (newSeries.AniDbId <= 0)
+            {
+                throw new ValidationException(new List<ValidationFailure>
+                                              {
+                                                  new ValidationFailure("AniDbId", "An AniDB id is required", newSeries.AniDbId)
+                                              });
+            }
+
             newSeries = AddMetadata(newSeries);
             newSeries = SetPropertiesAndValidate(newSeries);
 
@@ -62,7 +70,15 @@ namespace NzbDrone.Core.Tv
 
             if (addFranchise)
             {
-                AddRemainingFranchiseEntries(newSeries);
+                try
+                {
+                    AddRemainingFranchiseEntries(newSeries);
+                }
+                catch (Exception ex)
+                {
+                    // The requested entry is already added; the rest of the franchise can be added later.
+                    _logger.Warn(ex, "Unable to add the remaining franchise entries of {0}", newSeries);
+                }
             }
 
             return newSeries;
@@ -87,6 +103,12 @@ namespace NzbDrone.Core.Tv
 
                 try
                 {
+                    if (s.AniDbId <= 0)
+                    {
+                        _logger.Debug("Series {0} has no AniDB ID, not adding it", s);
+                        continue;
+                    }
+
                     if (existingAniDbIds.ContainsValue(s.AniDbId))
                     {
                         _logger.Debug("AniDB ID {0} was not added due to validation failure: Series {1} already exists in database", s.AniDbId, s);
@@ -116,6 +138,12 @@ namespace NzbDrone.Core.Tv
 
                     _logger.Debug("Series {0} with AniDB ID {1} was not added due to validation failures. {2}", s, s.AniDbId, ex.Message);
                 }
+            }
+
+            // A franchise merge during the loop may have deleted a franchise that earlier, not yet inserted items point at.
+            foreach (var series in seriesToAdd)
+            {
+                _franchiseService.GetOrCreateForSeries(series);
             }
 
             return _seriesService.AddSeries(seriesToAdd);

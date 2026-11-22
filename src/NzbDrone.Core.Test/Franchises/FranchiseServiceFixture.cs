@@ -4,10 +4,13 @@ using System.Linq;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.Franchises
 {
@@ -271,6 +274,85 @@ namespace NzbDrone.Core.Test.Franchises
                   .Returns(new List<AnimeRelation>());
 
             Subject.GetMainStoryChain(7).Select(s => s.AniDbId).Should().Equal(1, 2);
+        }
+
+        [Test]
+        public void should_title_franchise_with_display_title_of_root_by_language_preference()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.English);
+
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525)).Title.Should().Be("Oreimo");
+        }
+
+        [Test]
+        public void should_fall_back_to_romaji_when_preferred_title_is_missing()
+        {
+            _xml[1] = Node(1, "TV Series", "2001-01-01", "Only Romaji");
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.Native);
+
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(1)).Title.Should().Be("Only Romaji");
+        }
+
+        [Test]
+        public void should_recompute_franchise_titles_when_config_is_saved()
+        {
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" });
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(7525))
+                  .Returns(AniDbCache.Create(7525, ReadAllText("Files/AniDb/7525.xml"), DateTime.UtcNow.AddDays(-9)));
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.Native);
+
+            Subject.Handle(new ConfigSavedEvent());
+
+            _franchises.Single().Title.Should().Be("俺の妹がこんなに可愛いわけがない");
+            Mocker.GetMock<IFranchiseRepository>().Verify(r => r.Update(It.IsAny<Franchise>()), Times.Once());
+        }
+
+        [Test]
+        public void should_keep_title_untouched_when_it_did_not_change_on_config_saved()
+        {
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" });
+            Mocker.GetMock<IAniDbCacheRepository>()
+                  .Setup(c => c.FindByAniDbId(7525))
+                  .Returns(AniDbCache.Create(7525, ReadAllText("Files/AniDb/7525.xml"), DateTime.UtcNow));
+
+            Subject.Handle(new ConfigSavedEvent());
+
+            Mocker.GetMock<IFranchiseRepository>().Verify(r => r.Update(It.IsAny<Franchise>()), Times.Never());
+        }
+
+        [Test]
+        public void should_skip_relative_that_fails_with_anidb_error()
+        {
+            GivenRealFixture(7525);
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(9134)).Throws(new AniDbException("boom"));
+
+            var franchise = Subject.GetOrCreateForSeries(GivenLibrarySeries(7525));
+
+            franchise.RootAniDbId.Should().Be(7525);
+
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_skip_relative_that_times_out()
+        {
+            GivenRealFixture(7525);
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(9134)).Throws(new TimeoutException());
+
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525)).RootAniDbId.Should().Be(7525);
+
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_still_fail_when_the_entry_itself_cannot_be_loaded()
+        {
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(7525)).Throws(new AniDbException("boom"));
+
+            Assert.Throws<AniDbException>(() => Subject.GetOrCreateForSeries(GivenLibrarySeries(7525)));
         }
     }
 }

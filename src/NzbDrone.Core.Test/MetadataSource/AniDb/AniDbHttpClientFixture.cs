@@ -158,6 +158,25 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         }
 
         [Test]
+        public void should_not_request_an_unknown_aid_again_within_24h()
+        {
+            _responseBody = "<error>Anime not found</error>";
+
+            Action act = () => Subject.GetAnimeXml(1);
+
+            act.Should().Throw<SeriesNotFoundException>();
+            act.Should().Throw<SeriesNotFoundException>();
+            act.Should().Throw<SeriesNotFoundException>();
+
+            _executeCount.Should().Be(1);
+
+            // other aids are unaffected
+            _responseBody = AnimeXml;
+            Subject.GetAnimeXml(2).Should().Be(AnimeXml);
+            _executeCount.Should().Be(2);
+        }
+
+        [Test]
         public void should_throw_client_exception_on_invalid_client()
         {
             _responseBody = "<error>Client Values Missing or Invalid</error>";

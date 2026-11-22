@@ -36,6 +36,7 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
                                           .With(e => e.EpisodeFileId = hasFile ? 1 : 0)
                                           .With(e => e.AirDateUtc = airDateUtc)
                                           .With(e => e.Monitored = monitored)
+                                          .With(e => e.EpisodeType = seasonNumber == 0 ? AniDbEpisodeType.Special : AniDbEpisodeType.Regular)
                                           .Build();
 
             return Db.Insert(episode);
@@ -187,6 +188,33 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
 
             monitored[regularMonitored.Id].Should().BeTrue();
             monitored[regularUnmonitored.Id].Should().BeFalse();
+        }
+
+        [Test]
+        public void should_not_monitor_extras_for_monitor_specials()
+        {
+            var special = GivenEpisode(0, 1, false, DateTime.UtcNow.AddDays(-1));
+            var extras = new[] { AniDbEpisodeType.Credit, AniDbEpisodeType.Trailer, AniDbEpisodeType.Parody, AniDbEpisodeType.Other }
+                .Select((type, i) => GivenEpisode(0, 101 + i, false, DateTime.UtcNow.AddDays(-1)))
+                .ToList();
+
+            special.EpisodeType = AniDbEpisodeType.Special;
+            Subject.Update(special);
+
+            var types = new[] { AniDbEpisodeType.Credit, AniDbEpisodeType.Trailer, AniDbEpisodeType.Parody, AniDbEpisodeType.Other };
+
+            for (var i = 0; i < extras.Count; i++)
+            {
+                extras[i].EpisodeType = types[i];
+                Subject.Update(extras[i]);
+            }
+
+            Subject.SetMonitored(_series.Id, MonitorTypes.MonitorSpecials, 1, 1);
+            Subject.SetMonitoredBySeason(_series.Id, 0, true);
+
+            var monitored = MonitoredByEpisodeId();
+            monitored[special.Id].Should().BeTrue();
+            extras.Should().OnlyContain(e => !monitored[e.Id]);
         }
 
         [Test]

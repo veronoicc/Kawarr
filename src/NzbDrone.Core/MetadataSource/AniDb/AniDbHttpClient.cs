@@ -30,6 +30,9 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         // ponytail: one lock object per aid is kept for the process lifetime; fine for a few thousand aids, prune if it ever matters.
         private readonly ConcurrentDictionary<int, object> _locks = new ConcurrentDictionary<int, object>();
 
+        // In-memory negative cache so dangling relations are not re-requested within 24 h.
+        private readonly ConcurrentDictionary<int, DateTime> _notFound = new ConcurrentDictionary<int, DateTime>();
+
         private readonly IHttpClient _httpClient;
         private readonly IAniDbCacheRepository _cache;
         private readonly IConfigService _configService;
@@ -72,7 +75,23 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                     throw new AniDbBannedException(bannedUntil);
                 }
 
-                var xml = Fetch(aniDbId);
+                if (_notFound.TryGetValue(aniDbId, out var notFoundAt) && DateTime.UtcNow - notFoundAt < CacheLifetime)
+                {
+                    throw new SeriesNotFoundException(aniDbId, "AniDB anime {0} was not found", aniDbId);
+                }
+
+                string xml;
+
+                try
+                {
+                    xml = Fetch(aniDbId);
+                }
+                catch (SeriesNotFoundException)
+                {
+                    _notFound[aniDbId] = DateTime.UtcNow;
+
+                    throw;
+                }
 
                 _cache.UpsertByAniDbId(AniDbCache.Create(aniDbId, xml, DateTime.UtcNow));
 

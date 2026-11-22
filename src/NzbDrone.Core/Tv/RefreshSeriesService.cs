@@ -7,6 +7,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
@@ -23,6 +24,7 @@ namespace NzbDrone.Core.Tv
         private readonly IProvideSeriesInfo _seriesInfo;
         private readonly ISeriesService _seriesService;
         private readonly IRefreshEpisodeService _refreshEpisodeService;
+        private readonly IFranchiseService _franchiseService;
         private readonly IEventAggregator _eventAggregator;
         private readonly IDiskScanService _diskScanService;
         private readonly ICheckIfSeriesShouldBeRefreshed _checkIfSeriesShouldBeRefreshed;
@@ -33,6 +35,7 @@ namespace NzbDrone.Core.Tv
         public RefreshSeriesService(IProvideSeriesInfo seriesInfo,
                                     ISeriesService seriesService,
                                     IRefreshEpisodeService refreshEpisodeService,
+                                    IFranchiseService franchiseService,
                                     IEventAggregator eventAggregator,
                                     IDiskScanService diskScanService,
                                     ICheckIfSeriesShouldBeRefreshed checkIfSeriesShouldBeRefreshed,
@@ -43,12 +46,36 @@ namespace NzbDrone.Core.Tv
             _seriesInfo = seriesInfo;
             _seriesService = seriesService;
             _refreshEpisodeService = refreshEpisodeService;
+            _franchiseService = franchiseService;
             _eventAggregator = eventAggregator;
             _diskScanService = diskScanService;
             _checkIfSeriesShouldBeRefreshed = checkIfSeriesShouldBeRefreshed;
             _configService = configService;
             _commandResultReporter = commandResultReporter;
             _logger = logger;
+        }
+
+        // Heals incomplete franchises (relatives that were unreachable earlier) and picks up merges; a failure must not fail the refresh.
+        private void RecomputeFranchise(Series series)
+        {
+            try
+            {
+                if (series.FranchiseId > 0)
+                {
+                    _franchiseService.Recompute(series.FranchiseId);
+                }
+                else
+                {
+                    _franchiseService.GetOrCreateForSeries(series);
+                }
+
+                // Recompute may have merged franchises; keep this instance in sync so later saves don't restore a deleted id.
+                series.FranchiseId = _seriesService.GetSeries(series.Id)?.FranchiseId ?? series.FranchiseId;
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "Couldn't recompute the franchise of {0}", series);
+            }
         }
 
         private Series RefreshSeriesInfo(int seriesId)
@@ -136,6 +163,8 @@ namespace NzbDrone.Core.Tv
 
             _seriesService.UpdateSeries(series, publishUpdatedEvent: false);
             _refreshEpisodeService.RefreshEpisodeInfo(series, episodes);
+
+            RecomputeFranchise(series);
 
             _logger.Debug("Finished series refresh for {0}", series.Title);
             _eventAggregator.PublishEvent(new SeriesUpdatedEvent(series));

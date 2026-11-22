@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MetadataSource.AniDb;
@@ -22,6 +23,7 @@ namespace NzbDrone.Core.MetadataSource
         private const int GenreTagWeight = 400;
 
         private static readonly Regex UrlBbCodeRegex = new Regex(@"\[url=[^\]]*\]([^\[]*)\[/url\]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex AniDbLinkRegex = new Regex(@"https?://anidb\.net/\S+ \[([^\]]+)\]", RegexOptions.Compiled);
         private static readonly Regex FractionalNumberRegex = new Regex(@"(?:^|\s)(\d{1,4}\.\d)(?:\s|$)", RegexOptions.Compiled);
         private static readonly TimeZoneInfo Jst = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
 
@@ -77,6 +79,17 @@ namespace NzbDrone.Core.MetadataSource
                                 .Select(e => MapEpisode(e, series, schedule, pref))
                                 .Where(e => e != null)
                                 .ToList();
+
+            // Last regular episode of an Ended entry: "season" finale when a sequel exists, "series" finale otherwise.
+            if (series.Status == SeriesStatusType.Ended)
+            {
+                var last = episodes.Where(e => e.EpisodeType == AniDbEpisodeType.Regular).OrderByDescending(e => e.EpisodeNumber).FirstOrDefault();
+
+                if (last != null)
+                {
+                    last.FinaleType = anime.Relations.Any(r => AnimeRelationParser.Parse(r.RawType) == AnimeRelationType.Sequel) ? "season" : "series";
+                }
+            }
 
             return (series, episodes);
         }
@@ -419,7 +432,7 @@ namespace NzbDrone.Core.MetadataSource
 
         private static string CleanOverview(string text)
         {
-            return text == null ? null : UrlBbCodeRegex.Replace(CleanText(text), "$1");
+            return text == null ? null : AniDbLinkRegex.Replace(UrlBbCodeRegex.Replace(CleanText(text), "$1"), "$1");
         }
 
         private static string FirstNotEmpty(params string[] values)

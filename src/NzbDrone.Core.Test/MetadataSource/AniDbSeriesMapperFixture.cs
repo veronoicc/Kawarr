@@ -262,5 +262,62 @@ namespace NzbDrone.Core.Test.MetadataSource
 
             series.Genres.Should().BeEquivalentTo(new[] { "comedy", "Romance" });
         }
+
+        [Test]
+        public void should_include_tags_at_exactly_weight_400_and_exclude_399()
+        {
+            var anime = new AniDbAnime
+            {
+                Id = 5,
+                Type = "TV Series",
+                Tags = new List<AniDbTag>
+                {
+                    new AniDbTag { Id = 1, Name = "at-boundary", Weight = 400 },
+                    new AniDbTag { Id = 2, Name = "below", Weight = 399 }
+                }
+            };
+
+            AniDbSeriesMapper.Map(anime, null, null, TitleLanguage.Romaji).Series.Genres.Should().Equal("at-boundary");
+        }
+
+        [Test]
+        public void should_strip_anidb_inline_links_from_the_real_oreimo_description()
+        {
+            var overview = MapOreimo().Series.Overview;
+
+            overview.Should().Contain("by Fushimi Tsukasa, illustrated by Kanzaki Hiro.");
+            overview.Should().Contain("Kousaka Kyousuke, a normal seventeen-year-old");
+            overview.Should().Contain("a mahou shoujo anime");
+            overview.Should().NotContain("anidb.net");
+            overview.Should().NotContain("[");
+        }
+
+        [Test]
+        public void should_flag_series_finale_on_ended_entry_without_sequel()
+        {
+            _oreimo.Relations.RemoveAll(r => r.RawType == "Sequel");
+
+            var (_, episodes) = MapOreimo();
+
+            episodes.Where(e => e.FinaleType != null).Should().ContainSingle()
+                    .Which.Should().Match<Episode>(e => e.EpisodeNumber == 12 && e.SeasonNumber == 1 && e.FinaleType == "series");
+        }
+
+        [Test]
+        public void should_flag_season_finale_on_ended_entry_with_sequel()
+        {
+            var (_, episodes) = MapOreimo();
+
+            episodes.Where(e => e.FinaleType != null).Should().ContainSingle()
+                    .Which.Should().Match<Episode>(e => e.EpisodeNumber == 12 && e.FinaleType == "season");
+        }
+
+        [Test]
+        public void should_not_flag_finale_on_airing_entry()
+        {
+            _oreimo.EndDate = null;
+
+            MapOreimo().Episodes.Should().OnlyContain(e => e.FinaleType == null);
+        }
     }
 }

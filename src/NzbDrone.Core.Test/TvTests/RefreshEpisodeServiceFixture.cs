@@ -439,6 +439,25 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
+        public void should_keep_episodes_that_share_an_anidb_address_but_have_different_ids()
+        {
+            // One Piece: P101 and O1 both map to (0, 401).
+            var episodes = new List<Episode>
+            {
+                new Episode { AniDbEpisodeId = 10, SeasonNumber = 0, EpisodeNumber = 401, EpisodeType = AniDbEpisodeType.Parody, AniDbEpisodeNumber = "P101" },
+                new Episode { AniDbEpisodeId = 11, SeasonNumber = 0, EpisodeNumber = 401, EpisodeType = AniDbEpisodeType.Other, AniDbEpisodeNumber = "O1" },
+                new Episode { AniDbEpisodeId = 11, SeasonNumber = 0, EpisodeNumber = 401, EpisodeType = AniDbEpisodeType.Other, AniDbEpisodeNumber = "O1" }
+            };
+
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode>());
+
+            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
+
+            _insertedEpisodes.Select(e => e.AniDbEpisodeId).Should().BeEquivalentTo(new[] { 10, 11 });
+        }
+
+        [Test]
         public void should_apply_absolute_offset_to_regular_episodes_only()
         {
             var series = GetAnimeSeries();

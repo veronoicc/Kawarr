@@ -153,7 +153,10 @@ namespace NzbDrone.Core.Tv
         {
             foreach (var episode in episodes)
             {
-                episode.Monitored = monitored;
+                // Extras (credits, trailers, parodies, other) are never monitored automatically.
+                var extra = episode.EpisodeType != AniDbEpisodeType.Regular && episode.EpisodeType != AniDbEpisodeType.Special;
+
+                episode.Monitored = monitored && !extra;
             }
         }
 

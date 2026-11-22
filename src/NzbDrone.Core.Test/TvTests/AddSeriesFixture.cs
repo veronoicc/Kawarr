@@ -281,5 +281,95 @@ namespace NzbDrone.Core.Test.TvTests
 
             result.Select(s => s.AniDbId).Should().Equal(9134);
         }
+
+        [Test]
+        public void should_throw_without_fetching_metadata_for_missing_anidb_id()
+        {
+            var newSeries = new Series { AniDbId = 0, RootFolderPath = @"C:\Test\TV" };
+
+            Assert.Throws<ValidationException>(() => Subject.AddSeries(newSeries));
+
+            Mocker.GetMock<IProvideSeriesInfo>().Verify(s => s.GetSeriesInfo(It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_skip_list_items_without_anidb_id_without_fetching_metadata()
+        {
+            GivenValidPath();
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
+                  .Returns<List<Series>>(l => l);
+
+            var result = Subject.AddSeries(new List<Series>
+            {
+                new Series { AniDbId = 0, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = -1, RootFolderPath = @"C:\Test\TV" }
+            });
+
+            result.Should().BeEmpty();
+            Mocker.GetMock<IProvideSeriesInfo>().Verify(s => s.GetSeriesInfo(It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_re_resolve_franchise_before_batch_insert_after_a_merge()
+        {
+            GivenValidPath();
+
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Returns<int>(id => new Tuple<Series, List<Episode>>(new Series { AniDbId = id, Title = $"Title {id}" }, new List<Episode>()));
+
+            // First resolution returns a franchise that a later merge deletes (99); re-resolving yields the survivor (1).
+            var calls = new Dictionary<int, int>();
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetOrCreateForSeries(It.IsAny<Series>()))
+                  .Callback<Series>(s =>
+                  {
+                      calls[s.AniDbId] = calls.GetValueOrDefault(s.AniDbId) + 1;
+                      s.FranchiseId = calls[s.AniDbId] == 1 ? 99 : 1;
+                  })
+                  .Returns(new Franchise { Id = 1 });
+
+            List<Series> inserted = null;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
+                  .Callback<List<Series>>(l => inserted = l)
+                  .Returns<List<Series>>(l => l);
+
+            Subject.AddSeries(new List<Series>
+            {
+                new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = 9134, RootFolderPath = @"C:\Test\TV" }
+            });
+
+            inserted.Should().HaveCount(2);
+            inserted.Should().OnlyContain(s => s.FranchiseId == 1);
+        }
+
+        [Test]
+        public void should_not_fail_the_add_when_remaining_franchise_entries_fail()
+        {
+            var newSeries = new Series
+            {
+                AniDbId = 7525,
+                RootFolderPath = @"C:\Test\TV",
+                AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All, AddFranchise = true }
+            };
+
+            GivenValidSeries(7525);
+            GivenValidPath();
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetMemberAniDbIds(7525))
+                  .Throws(new TimeoutException());
+
+            Subject.AddSeries(newSeries).AniDbId.Should().Be(7525);
+
+            Mocker.GetMock<ISeriesService>().Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Once());
+            ExceptionVerification.ExpectedWarns(1);
+        }
     }
 }

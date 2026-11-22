@@ -176,10 +176,67 @@ namespace NzbDrone.Core.Test.MetadataSource
 
             var result = Subject.SearchForNewSeries("oreimo");
 
-            result.Select(s => s.AniDbId).Should().Equal(9134, 7525);
+            result.Select(s => s.AniDbId).Should().BeEquivalentTo(new[] { 9134, 7525 });
 
             // one batched AniList query for the whole result page
             Mocker.GetMock<IAniListClient>().Verify(a => a.GetMediaBatch(It.Is<IEnumerable<int>>(ids => ids.OrderBy(i => i).SequenceEqual(new[] { 12, 8769 }))), Times.Once());
+        }
+
+        [Test]
+        public void should_order_search_results_exact_then_prefix_then_contains()
+        {
+            // Returned unordered on purpose: contains, prefix, exact.
+            Mocker.GetMock<IAniDbTitlesService>()
+                  .Setup(t => t.Search("oreimo", 25))
+                  .Returns(new List<AniDbTitle>
+                  {
+                      new AniDbTitle { AniDbId = 3, Title = "My Oreimo", CleanTitle = "myoreimo", Language = "en", Type = "official" },
+                      new AniDbTitle { AniDbId = 2, Title = "Oreimo 2", CleanTitle = "oreimo2", Language = "en", Type = "official" },
+                      new AniDbTitle { AniDbId = 1, Title = "Oreimo", CleanTitle = "oreimo", Language = "en", Type = "official" }
+                  });
+
+            foreach (var id in new[] { 1, 2, 3 })
+            {
+                var aid = id;
+                var title = aid == 1 ? "Oreimo" : aid == 2 ? "Oreimo 2" : "My Oreimo";
+
+                Mocker.GetMock<IAniDbTitlesService>()
+                      .Setup(t => t.GetTitles(aid))
+                      .Returns(new List<AniDbTitle> { new AniDbTitle { AniDbId = aid, Title = title, Language = "x-jat", Type = "main" } });
+            }
+
+            Subject.SearchForNewSeries("oreimo").Select(s => s.AniDbId).Should().Equal(1, 2, 3);
+        }
+
+        [TestCase(0)]
+        [TestCase(-5)]
+        public void should_not_request_anidb_for_invalid_id(int aniDbId)
+        {
+            Assert.Throws<SeriesNotFoundException>(() => Subject.GetSeriesInfo(aniDbId));
+
+            Mocker.GetMock<IAniDbHttpClient>().Verify(c => c.GetAnimeXml(It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_skip_results_when_anidb_is_banned_or_fails()
+        {
+            Mocker.GetMock<IAniDbTitlesService>()
+                  .Setup(t => t.Search("x", 25))
+                  .Returns(new List<AniDbTitle>
+                  {
+                      new AniDbTitle { AniDbId = 11, Title = "X1", CleanTitle = "x1", Language = "en", Type = "official" },
+                      new AniDbTitle { AniDbId = 12, Title = "X2", CleanTitle = "x2", Language = "en", Type = "official" },
+                      new AniDbTitle { AniDbId = 7525, Title = "X3", CleanTitle = "x3", Language = "en", Type = "official" }
+                  });
+
+            // 11 and 12 have no titles in the dump, so they fall back to the full AniDB entry
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(11)).Throws(new AniDbBannedException(DateTime.UtcNow.AddHours(1)));
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(12)).Throws(new AniDbException("boom"));
+            Mocker.GetMock<IAniDbTitlesService>().Setup(t => t.GetTitles(It.Is<int>(i => i == 11 || i == 12))).Returns(new List<AniDbTitle>());
+
+            Subject.SearchForNewSeries("x").Select(s => s.AniDbId).Should().Equal(7525);
+
+            ExceptionVerification.ExpectedWarns(2);
         }
 
         [Test]

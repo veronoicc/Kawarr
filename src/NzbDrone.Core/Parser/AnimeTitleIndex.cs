@@ -99,7 +99,45 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
-            return best;
+            return best == null ? null : PreferRawTitleMatch(best, text, start);
+        }
+
+        // Entries that differ only in punctuation share one cleaned alias ("…Nai" and "…Nai."): when the release spells one of them
+        // exactly (punctuation kept, case-insensitive, spaces/dots/underscores between words alike), the longest such raw title wins.
+        private static TitleMatch PreferRawTitleMatch(TitleMatch match, string text, int start)
+        {
+            if (match.Entries.Select(e => e.SeriesId).Distinct().Count() < 2)
+            {
+                return match;
+            }
+
+            var raw = new List<(IndexedSeries Entry, int End)>();
+
+            foreach (var entry in match.Entries.Where(e => e.Title.IsNotNullOrWhiteSpace()))
+            {
+                var words = entry.Title.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape);
+                var found = Regex.Match(text.Substring(start), "^" + string.Join(@"[\s._]+", words) + @"(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+                if (found.Success)
+                {
+                    raw.Add((entry, start + found.Length));
+                }
+            }
+
+            if (raw.Count == 0)
+            {
+                return match;
+            }
+
+            var longest = raw.Max(r => r.End);
+            var winners = raw.Where(r => r.End == longest).Select(r => r.Entry).ToList();
+
+            if (winners.Count == match.Entries.Count)
+            {
+                return match;
+            }
+
+            return new TitleMatch(text.Substring(start, Math.Max(longest, match.EndIndex) - start), winners, Math.Max(longest, match.EndIndex));
         }
 
         public List<int> FindByTitle(string cleanTitle)

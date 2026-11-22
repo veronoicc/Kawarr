@@ -138,10 +138,10 @@ namespace NzbDrone.Core.Parser
 
             if (parsedEpisodeInfo == null)
             {
-                return CreateResult(SelectTitleMatch(FindByCleanTitle(title), ambiguousSeries), SeriesMatchType.Title);
+                return CreateResult(SelectTitleMatch(FindByCleanTitle(title), title, ambiguousSeries), SeriesMatchType.Title);
             }
 
-            var series = SelectTitleMatch(FindByCleanTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+            var series = SelectTitleMatch(FindByCleanTitle(parsedEpisodeInfo.SeriesTitle), parsedEpisodeInfo.SeriesTitle, ambiguousSeries);
 
             if (series == null && parsedEpisodeInfo.SeriesTitleInfo.AllTitles != null)
             {
@@ -150,12 +150,12 @@ namespace NzbDrone.Core.Parser
 
             if (series == null)
             {
-                series = SelectTitleMatch(FindByFranchiseTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+                series = SelectTitleMatch(FindByFranchiseTitle(parsedEpisodeInfo.SeriesTitle), parsedEpisodeInfo.SeriesTitle, ambiguousSeries);
             }
 
             if (series == null)
             {
-                series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, parsedEpisodeInfo.SeriesTitleInfo.Year), ambiguousSeries);
+                series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, parsedEpisodeInfo.SeriesTitleInfo.Year), parsedEpisodeInfo.SeriesTitle, ambiguousSeries);
             }
 
             return CreateResult(series, SeriesMatchType.Title);
@@ -178,18 +178,18 @@ namespace NzbDrone.Core.Parser
 
                 if (year > 0)
                 {
-                    series = SelectTitleMatch(_seriesService.FindAllByTitle(title, year), ambiguousSeries);
+                    series = SelectTitleMatch(_seriesService.FindAllByTitle(title, year), title, ambiguousSeries);
 
                     // Fall back to title + year being part of the title, this will allow
                     // matching series with the same name that include the year in the title.
                     if (series == null)
                     {
-                        series = SelectTitleMatch(_seriesService.FindAllByTitle($"{title} {year}"), ambiguousSeries);
+                        series = SelectTitleMatch(_seriesService.FindAllByTitle($"{title} {year}"), title, ambiguousSeries);
                     }
                 }
                 else
                 {
-                    series = SelectTitleMatch(FindByCleanTitle(title), ambiguousSeries);
+                    series = SelectTitleMatch(FindByCleanTitle(title), title, ambiguousSeries);
                 }
 
                 if (series == null)
@@ -436,7 +436,7 @@ namespace NzbDrone.Core.Parser
 
             var ambiguousSeries = new List<Series>();
             var matchType = SeriesMatchType.Unknown;
-            series = SelectTitleMatch(FindByCleanTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+            series = SelectTitleMatch(FindByCleanTitle(parsedEpisodeInfo.SeriesTitle), parsedEpisodeInfo.SeriesTitle, ambiguousSeries);
 
             if (series != null)
             {
@@ -451,7 +451,7 @@ namespace NzbDrone.Core.Parser
 
             if (series == null)
             {
-                series = SelectTitleMatch(FindByFranchiseTitle(parsedEpisodeInfo.SeriesTitle), ambiguousSeries);
+                series = SelectTitleMatch(FindByFranchiseTitle(parsedEpisodeInfo.SeriesTitle), parsedEpisodeInfo.SeriesTitle, ambiguousSeries);
 
                 if (series != null)
                 {
@@ -461,7 +461,7 @@ namespace NzbDrone.Core.Parser
 
             if (series == null && parsedEpisodeInfo.SeriesTitleInfo.Year > 0)
             {
-                series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, parsedEpisodeInfo.SeriesTitleInfo.Year), ambiguousSeries);
+                series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, parsedEpisodeInfo.SeriesTitleInfo.Year), parsedEpisodeInfo.SeriesTitle, ambiguousSeries);
                 matchType = SeriesMatchType.Title;
             }
 
@@ -570,8 +570,27 @@ namespace NzbDrone.Core.Parser
             return _seriesService.FindSeries(ids) ?? new List<Series>();
         }
 
-        private Series SelectTitleMatch(List<Series> titleMatches, List<Series> ambiguousSeries)
+        // Entries whose titles differ only in punctuation ("Title" and "Title.") share one cleaned title; when the parsed title spells
+        // exactly one of them (punctuation kept, case-insensitive, whitespace-normalized) that entry is the match.
+        private static List<Series> PreferRawTitleMatch(List<Series> matches, string rawTitle)
         {
+            if (matches.Count < 2 || rawTitle.IsNullOrWhiteSpace() || matches.Any(m => m.Title.IsNullOrWhiteSpace()) ||
+                matches.Select(m => m.Title.CleanSeriesTitle()).Distinct().Count() != 1)
+            {
+                return matches;
+            }
+
+            var normalized = System.Text.RegularExpressions.Regex.Replace(rawTitle.Trim(), @"\s+", " ");
+            var exact = matches.Where(m => m.Title.IsNotNullOrWhiteSpace() &&
+                                           string.Equals(System.Text.RegularExpressions.Regex.Replace(m.Title.Trim(), @"\s+", " "), normalized, StringComparison.OrdinalIgnoreCase)).ToList();
+
+            return exact.Count == 1 ? exact : matches;
+        }
+
+        private Series SelectTitleMatch(List<Series> titleMatches, string rawTitle, List<Series> ambiguousSeries)
+        {
+            titleMatches = PreferRawTitleMatch(titleMatches, rawTitle);
+
             if (titleMatches.Count == 1)
             {
                 return titleMatches.First();
@@ -699,6 +718,8 @@ namespace NzbDrone.Core.Parser
             {
                 return null;
             }
+
+            matches = PreferRawTitleMatch(matches, info.SeriesTitle);
 
             var match = matches.Count == 1 ? matches[0] : SelectFranchiseEntry(matches);
 

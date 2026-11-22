@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
@@ -20,8 +21,8 @@ namespace NzbDrone.Core.MetadataSource.Tmdb
     {
         private const string Endpoint = "https://api.themoviedb.org/3";
 
-        // A v4 read access token is a long JWT, a v3 api key is 32 hex characters.
-        private const int BearerTokenMinLength = 40;
+        // A v3 api key is 32 hex characters, a v4 read access token is a much longer JWT.
+        private const int ApiKeyLength = 40;
 
         private static readonly JsonSerializerOptions SerializerOptions = STJson.GetSerializerSettings();
 
@@ -60,7 +61,7 @@ namespace NzbDrone.Core.MetadataSource.Tmdb
 
             key = key.Trim();
 
-            var bearer = key.Length > BearerTokenMinLength;
+            var bearer = key.Length > ApiKeyLength;
             var url = new HttpUri(Endpoint + path);
 
             if (!bearer)
@@ -84,7 +85,17 @@ namespace NzbDrone.Core.MetadataSource.Tmdb
                 request.Headers["Authorization"] = $"Bearer {key}";
             }
 
-            var response = _httpClient.Execute(request);
+            HttpResponse response;
+
+            try
+            {
+                response = _httpClient.Execute(request);
+            }
+            catch (Exception ex) when (ex is WebException || ex is HttpException || ex is TimeoutException)
+            {
+                // The exception message carries the url, which holds the api key for v3 keys; keep it out of the error.
+                throw new TmdbException($"TMDB request for {path} failed ({ex.GetType().Name})");
+            }
 
             if (response.HasHttpError)
             {

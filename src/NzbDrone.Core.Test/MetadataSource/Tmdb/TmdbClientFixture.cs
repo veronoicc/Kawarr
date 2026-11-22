@@ -73,5 +73,40 @@ namespace NzbDrone.Core.Test.MetadataSource.Tmdb
 
             action.Should().Throw<TmdbException>();
         }
+
+        [Test]
+        public void should_send_40_char_key_as_api_key()
+        {
+            GivenKey(new string('a', 40));
+
+            Subject.GetSeason(5, 2);
+
+            _request.Url.FullUri.Should().Contain("api_key=");
+            _request.Headers.ContainsKey("Authorization").Should().BeFalse();
+        }
+
+        [Test]
+        public void should_send_41_char_key_as_bearer_token()
+        {
+            GivenKey(new string('a', 41));
+
+            Subject.GetSeason(5, 2);
+
+            _request.Url.FullUri.Should().NotContain("api_key");
+            _request.Headers["Authorization"].Should().StartWith("Bearer ");
+        }
+
+        [Test]
+        public void should_wrap_transport_errors_without_leaking_the_key()
+        {
+            GivenKey("0123456789abcdef0123456789abcdef");
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                  .Throws(new WebException("failed https://api.themoviedb.org/3/tv/5?api_key=0123456789abcdef0123456789abcdef"));
+
+            Action action = () => Subject.GetSeason(5, 2);
+
+            action.Should().Throw<TmdbException>().Which.Message.Should().NotContain("0123456789abcdef");
+        }
     }
 }

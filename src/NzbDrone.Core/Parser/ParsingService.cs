@@ -25,14 +25,20 @@ namespace NzbDrone.Core.Parser
     {
         private readonly IEpisodeService _episodeService;
         private readonly ISeriesService _seriesService;
+        private readonly IAnimeTitleIndex _titleIndex;
+        private readonly ILibraryAwareParser _libraryAwareParser;
         private readonly Logger _logger;
 
         public ParsingService(IEpisodeService episodeService,
                               ISeriesService seriesService,
+                              IAnimeTitleIndex titleIndex,
+                              ILibraryAwareParser libraryAwareParser,
                               Logger logger)
         {
             _episodeService = episodeService;
             _seriesService = seriesService;
+            _titleIndex = titleIndex;
+            _libraryAwareParser = libraryAwareParser;
             _logger = logger;
         }
 
@@ -57,7 +63,7 @@ namespace NzbDrone.Core.Parser
 
         private FindSeriesResult FindSeriesByTitle(string title, List<Series> ambiguousSeries)
         {
-            var parsedEpisodeInfo = Parser.ParseTitle(title);
+            var parsedEpisodeInfo = _libraryAwareParser.ParseWithLibrary(title) ?? Parser.ParseTitle(title);
 
             if (parsedEpisodeInfo == null)
             {
@@ -155,6 +161,14 @@ namespace NzbDrone.Core.Parser
 
         private RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, string imdbId, Series series, SearchCriteriaBase searchCriteria)
         {
+            // Library aliases decide the title and numbers first; a special already resolved by its episode title is kept as is
+            if (series == null &&
+                parsedEpisodeInfo.ReleaseTitle.IsNotNullOrWhiteSpace() &&
+                !(parsedEpisodeInfo.Special && parsedEpisodeInfo.EpisodeNumbers.Any() && parsedEpisodeInfo.SeasonNumbers.FirstOrDefault(-1) == 0))
+            {
+                parsedEpisodeInfo = _libraryAwareParser.ParseWithLibrary(parsedEpisodeInfo.ReleaseTitle) ?? parsedEpisodeInfo;
+            }
+
             int? seasonNumber = parsedEpisodeInfo.SeasonNumbers.Any() ? parsedEpisodeInfo.SeasonNumbers.First() : null;
 
             var remoteEpisode = new RemoteEpisode
@@ -477,7 +491,7 @@ namespace NzbDrone.Core.Parser
 
         private List<Series> FindByFranchiseTitle(string title)
         {
-            return _seriesService.FindByFranchiseTitle(title) ?? new List<Series>();
+            return FindSeriesByIds(_titleIndex.FindByFranchiseTitle(title.CleanSeriesTitle()));
         }
 
         private List<Series> FindByCleanTitle(string title)
@@ -489,7 +503,17 @@ namespace NzbDrone.Core.Parser
                 return matches;
             }
 
-            return _seriesService.FindByTitleInAllTitles(title) ?? new List<Series>();
+            return FindSeriesByIds(_titleIndex.FindByTitle(title.CleanSeriesTitle()));
+        }
+
+        private List<Series> FindSeriesByIds(List<int> ids)
+        {
+            if (ids == null || ids.Count == 0)
+            {
+                return new List<Series>();
+            }
+
+            return _seriesService.FindSeries(ids) ?? new List<Series>();
         }
 
         private static Series SelectTitleMatch(List<Series> titleMatches, List<Series> ambiguousSeries)

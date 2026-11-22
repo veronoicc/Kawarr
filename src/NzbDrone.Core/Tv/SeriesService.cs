@@ -4,7 +4,6 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.AutoTagging;
-using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging;
 using NzbDrone.Core.Messaging.Commands;
@@ -28,8 +27,6 @@ namespace NzbDrone.Core.Tv
         List<Series> FindAllByTvdbId(int tvdbId);
         List<Series> FindByImdbId(string imdbId);
         List<Series> FindAllByTitle(string title);
-        List<Series> FindByTitleInAllTitles(string title);
-        List<Series> FindByFranchiseTitle(string title);
         List<Series> FindAllByTitle(string title, int year);
         Series FindByTitleInexact(string title);
         Series FindByPath(string path);
@@ -54,7 +51,6 @@ namespace NzbDrone.Core.Tv
     public class SeriesService : ISeriesService, IHandle<ApplicationStartedEvent>
     {
         private readonly ISeriesRepository _seriesRepository;
-        private readonly IFranchiseRepository _franchiseRepository;
         private readonly IEventAggregator _eventAggregator;
         private readonly IEpisodeService _episodeService;
         private readonly IBuildSeriesPaths _seriesPathBuilder;
@@ -63,7 +59,6 @@ namespace NzbDrone.Core.Tv
         private readonly Logger _logger;
 
         public SeriesService(ISeriesRepository seriesRepository,
-                             IFranchiseRepository franchiseRepository,
                              IEventAggregator eventAggregator,
                              IEpisodeService episodeService,
                              IBuildSeriesPaths seriesPathBuilder,
@@ -72,7 +67,6 @@ namespace NzbDrone.Core.Tv
                              Logger logger)
         {
             _seriesRepository = seriesRepository;
-            _franchiseRepository = franchiseRepository;
             _eventAggregator = eventAggregator;
             _episodeService = episodeService;
             _seriesPathBuilder = seriesPathBuilder;
@@ -140,19 +134,6 @@ namespace NzbDrone.Core.Tv
         public List<Series> FindAllByTitle(string title)
         {
             return _seriesRepository.FindAllByTitle(title.CleanSeriesTitle());
-        }
-
-        public List<Series> FindByTitleInAllTitles(string title)
-        {
-            return _seriesRepository.FindByTitleInAllTitles(title.CleanSeriesTitle());
-        }
-
-        public List<Series> FindByFranchiseTitle(string title)
-        {
-            return _franchiseRepository.FindByCleanTitle(title.CleanSeriesTitle())
-                .Select(f => _seriesRepository.FindByAniDbId(f.RootAniDbId))
-                .Where(s => s != null)
-                .ToList();
         }
 
         public Series FindByTitleInexact(string title)

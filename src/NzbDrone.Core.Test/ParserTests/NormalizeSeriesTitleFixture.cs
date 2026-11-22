@@ -161,5 +161,18 @@ namespace NzbDrone.Core.Test.ParserTests
         {
             input.CleanSeriesTitle().Should().Be(expected);
         }
+
+        [TestCase("【推しの子】", "推しの子")]
+        [TestCase("「Title」", "title")]
+        [TestCase("Ｓｅｒｉｅｓ　Ｔｉｔｌｅ", "seriestitle")]
+        [TestCase("Steins;Gate 0", "steinsgate0")]
+        [TestCase("Re:Zero", "rezero")]
+        [TestCase("Fate/stay night", "fatestaynight")]
+        [TestCase("Title☆Star♪", "titlestar")]
+        [TestCase("８６", "86")]
+        public void should_fold_width_brackets_and_separators(string input, string expected)
+        {
+            input.CleanSeriesTitle().Should().Be(expected);
+        }
     }
 }

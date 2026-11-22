@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
@@ -68,20 +69,23 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindAllByTitle(It.IsAny<string>(), It.IsAny<int>()))
                   .Returns(new List<Series>());
-
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByTitleInAllTitles(It.IsAny<string>()))
-                  .Returns(new List<Series>());
-
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByFranchiseTitle(It.IsAny<string>()))
-                  .Returns(new List<Series>());
         }
 
         private void GivenMatchBySeriesTitle()
         {
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindAllByTitle(It.IsAny<string>()))
+                  .Returns(new List<Series> { _series });
+        }
+
+        private void GivenIndexedSeries(Expression<Func<IAnimeTitleIndex, List<int>>> lookup)
+        {
+            Mocker.GetMock<IAnimeTitleIndex>()
+                  .Setup(lookup)
+                  .Returns(new List<int> { _series.Id });
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindSeries(It.IsAny<IEnumerable<int>>()))
                   .Returns(new List<Series> { _series });
         }
 
@@ -243,25 +247,21 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_match_series_by_alternate_title_when_clean_title_does_not_match()
         {
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByTitleInAllTitles(It.IsAny<string>()))
-                  .Returns(new List<Series> { _series });
+            GivenIndexedSeries(i => i.FindByTitle(It.IsAny<string>()));
 
             var result = Subject.Map(_parsedEpisodeInfo, 0, imdbId: null);
 
             result.Series.Should().Be(_series);
             result.SeriesMatchType.Should().Be(SeriesMatchType.Title);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IAnimeTitleIndex>()
                   .Verify(v => v.FindByFranchiseTitle(It.IsAny<string>()), Times.Never());
         }
 
         [Test]
         public void should_match_franchise_root_entry_by_franchise_title_when_no_entry_title_matches()
         {
-            Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindByFranchiseTitle(It.IsAny<string>()))
-                  .Returns(new List<Series> { _series });
+            GivenIndexedSeries(i => i.FindByFranchiseTitle(It.IsAny<string>()));
 
             var result = Subject.Map(_parsedEpisodeInfo, 0, imdbId: null);
 
@@ -285,9 +285,9 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             result.Series.Should().Be(_series);
 
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.FindByTitleInAllTitles(It.IsAny<string>()), Times.AtLeastOnce());
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IAnimeTitleIndex>()
+                  .Verify(v => v.FindByTitle(It.IsAny<string>()), Times.AtLeastOnce());
+            Mocker.GetMock<IAnimeTitleIndex>()
                   .Verify(v => v.FindByFranchiseTitle(It.IsAny<string>()), Times.AtLeastOnce());
         }
 

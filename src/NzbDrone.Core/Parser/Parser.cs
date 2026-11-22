@@ -15,6 +15,8 @@ namespace NzbDrone.Core.Parser
 {
     public static class Parser
     {
+        private const string SeasonIndicatorPattern = @"(?:(?<n>\d{1,2})(?:st|nd|rd|th)[\s._-]+Season|Season[\s._-]+(?<n>\d{1,2})|S(?<n>\d{1,2})|(?<w>Second|Third|Fourth|Fifth|Sixth)[\s._-]+Season|(?-i:(?<r>VIII|VII|III|II|IV|IX|VI|V|X))|(?<k>Kanketsu-?hen|Kan))";
+
         private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(Parser));
 
         private static readonly Regex[] ReportTitleRegex = new[]
@@ -526,6 +528,14 @@ namespace NzbDrone.Core.Parser
 
         private static readonly Regex MultiRegex = new(@"[-_. \[](?<multi>multi|multilang|multilanguage)[-_. \]]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        private static readonly string[] SeasonWords = ["second", "third", "fourth", "fifth", "sixth"];
+        private static readonly string[] RomanNumerals = ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+        private static readonly Regex SeasonIndicatorSuffixRegex = new(@"^(?<base>.+?)[\s._-]+" + SeasonIndicatorPattern + "$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex SeasonIndicatorPrefixRegex = new(@"^[\s._-]*" + SeasonIndicatorPattern + "(?![A-Za-z0-9])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex ZokuPrefixRegex = new(@"^Zoku[\s._-]+(?<base>.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex ZokuSuffixRegex = new(@"^(?<base>.+?)[\s._-]+Zoku$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         public static ParsedEpisodeInfo ParsePath(string path)
         {
             var fileInfo = new FileInfo(path);
@@ -830,6 +840,8 @@ namespace NzbDrone.Core.Parser
                 return title;
             }
 
+            title = FoldWidthAndBrackets(title);
+
             // If Title only contains numbers return it as is.
             if (long.TryParse(title, out _))
             {
@@ -840,6 +852,118 @@ namespace NzbDrone.Core.Parser
             title = PercentRegex.Replace(title, "percent");
 
             return NormalizeRegex.Replace(title).ToLowerInvariant().RemoveDiacritics();
+        }
+
+        // Full-width ASCII becomes half-width, CJK brackets vanish and anime title separators become spaces
+        private static string FoldWidthAndBrackets(string title)
+        {
+            var result = new StringBuilder(title.Length);
+
+            foreach (var c in title)
+            {
+                switch (c)
+                {
+                    case '【':
+                    case '】':
+                    case '「':
+                    case '」':
+                    case '『':
+                    case '』':
+                        break;
+                    case '\u3000':
+                    case ';':
+                    case ':':
+                    case '/':
+                    case '☆':
+                    case '♪':
+                        result.Append(' ');
+                        break;
+                    case >= '\uFF01' and <= '\uFF5E':
+                        var half = (char)(c - 0xFEE0);
+                        result.Append(half is ';' or ':' or '/' ? ' ' : half);
+                        break;
+                    default:
+                        result.Append(c);
+                        break;
+                }
+            }
+
+            return result.ToString();
+        }
+
+        // Splits a trailing season token off a title ("Title 2nd Season", "Title IV", "Zoku Title", "Title Kanketsu-hen").
+        public static SeasonIndicator ParseSeasonIndicator(string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return new SeasonIndicator(title, null, false);
+            }
+
+            title = title.Trim();
+
+            var zoku = ZokuPrefixRegex.Match(title);
+
+            if (zoku.Success)
+            {
+                return new SeasonIndicator(zoku.Groups["base"].Value, 2, false);
+            }
+
+            zoku = ZokuSuffixRegex.Match(title);
+
+            if (zoku.Success)
+            {
+                return new SeasonIndicator(zoku.Groups["base"].Value, 2, false);
+            }
+
+            var match = SeasonIndicatorSuffixRegex.Match(title);
+
+            if (!match.Success)
+            {
+                return new SeasonIndicator(title, null, false);
+            }
+
+            var (ordinal, isFinal) = ToSeasonOrdinal(match);
+
+            return new SeasonIndicator(match.Groups["base"].Value, ordinal, isFinal);
+        }
+
+        internal static bool TryMatchSeasonIndicatorPrefix(string text, out int? ordinal, out bool isFinal, out int length)
+        {
+            var match = SeasonIndicatorPrefixRegex.Match(text);
+
+            ordinal = null;
+            isFinal = false;
+            length = 0;
+
+            if (!match.Success)
+            {
+                return false;
+            }
+
+            (ordinal, isFinal) = ToSeasonOrdinal(match);
+            length = match.Length;
+
+            return true;
+        }
+
+        private static (int? Ordinal, bool IsFinal) ToSeasonOrdinal(Match match)
+        {
+            if (match.Groups["k"].Success)
+            {
+                return (null, true);
+            }
+
+            if (match.Groups["n"].Success)
+            {
+                return (int.Parse(match.Groups["n"].Value), false);
+            }
+
+            if (match.Groups["w"].Success)
+            {
+                return (Array.IndexOf(SeasonWords, match.Groups["w"].Value.ToLowerInvariant()) + 2, false);
+            }
+
+            return (Array.IndexOf(RomanNumerals, match.Groups["r"].Value) + 2, false);
         }
 
         public static string NormalizeEpisodeTitle(string title)

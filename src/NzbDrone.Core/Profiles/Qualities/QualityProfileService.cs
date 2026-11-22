@@ -5,6 +5,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.CustomFormats.Events;
 using NzbDrone.Core.ImportLists;
+using NzbDrone.Core.Kawarr.Defaults;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Qualities;
@@ -35,6 +36,7 @@ namespace NzbDrone.Core.Profiles.Qualities
         private readonly ISeriesService _seriesService;
         private readonly IQualityProfileRankService _rankService;
         private readonly IEventAggregator _eventAggregator;
+        private readonly ITrashDefaultsSeeder _trashDefaultsSeeder;
         private readonly Logger _logger;
 
         public QualityProfileService(IQualityProfileRepository qualityProfileRepository,
@@ -43,6 +45,7 @@ namespace NzbDrone.Core.Profiles.Qualities
                                      ISeriesService seriesService,
                                      IQualityProfileRankService rankService,
                                      IEventAggregator eventAggregator,
+                                     ITrashDefaultsSeeder trashDefaultsSeeder,
                                      Logger logger)
         {
             _qualityProfileRepository = qualityProfileRepository;
@@ -51,6 +54,7 @@ namespace NzbDrone.Core.Profiles.Qualities
             _seriesService = seriesService;
             _rankService = rankService;
             _eventAggregator = eventAggregator;
+            _trashDefaultsSeeder = trashDefaultsSeeder;
             _logger = logger;
         }
 
@@ -108,63 +112,12 @@ namespace NzbDrone.Core.Profiles.Qualities
 
             _logger.Info("Setting up default quality profiles");
 
-            AddDefaultProfile("Any",
-                Quality.SDTV,
-                Quality.SDTV,
-                Quality.WEBRip480p,
-                Quality.WEBDL480p,
-                Quality.DVD,
-                Quality.Bluray480p,
-                Quality.Bluray576p,
-                Quality.HDTV720p,
-                Quality.HDTV1080p,
-                Quality.WEBRip720p,
-                Quality.WEBDL720p,
-                Quality.WEBRip1080p,
-                Quality.WEBDL1080p,
-                Quality.Bluray720p,
-                Quality.Bluray1080p);
+            _trashDefaultsSeeder.SeedIfEmpty();
 
-            AddDefaultProfile("SD",
-                Quality.SDTV,
-                Quality.SDTV,
-                Quality.WEBRip480p,
-                Quality.WEBDL480p,
-                Quality.DVD,
-                Quality.Bluray480p,
-                Quality.Bluray576p);
-
-            AddDefaultProfile("HD-720p",
-                Quality.HDTV720p,
-                Quality.HDTV720p,
-                Quality.WEBRip720p,
-                Quality.WEBDL720p,
-                Quality.Bluray720p);
-
-            AddDefaultProfile("HD-1080p",
-                Quality.HDTV1080p,
-                Quality.HDTV1080p,
-                Quality.WEBRip1080p,
-                Quality.WEBDL1080p,
-                Quality.Bluray1080p);
-
-            AddDefaultProfile("Ultra-HD",
-                Quality.HDTV2160p,
-                Quality.HDTV2160p,
-                Quality.WEBRip2160p,
-                Quality.WEBDL2160p,
-                Quality.Bluray2160p);
-
-            AddDefaultProfile("HD - 720p/1080p",
-                Quality.HDTV720p,
-                Quality.HDTV720p,
-                Quality.HDTV1080p,
-                Quality.WEBRip720p,
-                Quality.WEBDL720p,
-                Quality.WEBRip1080p,
-                Quality.WEBDL1080p,
-                Quality.Bluray720p,
-                Quality.Bluray1080p);
+            foreach (var profile in _trashDefaultsSeeder.CreateProfiles())
+            {
+                Add(profile);
+            }
         }
 
         public void Handle(CustomFormatAddedEvent message)

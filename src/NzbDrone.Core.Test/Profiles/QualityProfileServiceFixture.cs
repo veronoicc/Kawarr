@@ -3,8 +3,8 @@ using System.Linq;
 using FizzWare.NBuilder;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.ImportLists;
+using NzbDrone.Core.Kawarr.Defaults;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Test.Framework;
@@ -26,14 +26,16 @@ namespace NzbDrone.Core.Test.Profiles
         [Test]
         public void init_should_add_default_profiles()
         {
-            Mocker.GetMock<ICustomFormatService>()
-                  .Setup(s => s.All())
-                  .Returns(new List<CustomFormat>());
+            Mocker.GetMock<ITrashDefaultsSeeder>()
+                  .Setup(s => s.CreateProfiles())
+                  .Returns(Builder<QualityProfile>.CreateListOfSize(2).Build().ToList());
 
             Subject.Handle(new ApplicationStartedEvent());
 
+            Mocker.GetMock<ITrashDefaultsSeeder>().Verify(v => v.SeedIfEmpty(), Times.Once());
+
             Mocker.GetMock<IQualityProfileRepository>()
-                .Verify(v => v.Insert(It.IsAny<QualityProfile>()), Times.Exactly(6));
+                .Verify(v => v.Insert(It.IsAny<QualityProfile>()), Times.Exactly(2));
         }
 
         [Test]

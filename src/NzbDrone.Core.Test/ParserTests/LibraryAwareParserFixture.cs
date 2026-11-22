@@ -95,6 +95,7 @@ namespace NzbDrone.Core.Test.ParserTests
             result.Should().NotBeNull();
             result.SeriesTitle.Should().Be(OreimoTitle);
             result.IsSeasonExtra.Should().BeTrue();
+            result.FullSeason.Should().BeFalse();
             result.EpisodeNumbers.Should().BeEmpty();
             result.AbsoluteEpisodeNumbers.Should().BeEmpty();
         }
@@ -255,6 +256,17 @@ namespace NzbDrone.Core.Test.ParserTests
 
             result.Should().NotBeNull();
             result.SeriesTitle.Should().Be(KaguyaSecondTitle);
+        }
+
+        [Test]
+        public void should_not_resolve_final_season_when_the_chain_is_unknown()
+        {
+            Mocker.GetMock<IFranchiseService>().Setup(f => f.GetCachedMainStoryChain(31)).Returns((List<MainStoryEntry>)null);
+
+            var result = Subject.ParseWithLibrary("[Group] " + KaguyaTitle + " Kanketsu-hen - 02 [1080p]");
+
+            // Not the last cached entry: the regex result stands
+            result?.SeriesTitle.Should().NotBe(KaguyaSecondTitle);
         }
 
         [Test]

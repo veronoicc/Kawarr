@@ -119,6 +119,29 @@ namespace NzbDrone.Core.Test.ParserTests
         }
 
         [Test]
+        public void should_build_the_snapshot_once_for_concurrent_cold_callers()
+        {
+            var calls = 0;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.GetAllSeries())
+                  .Returns(() =>
+                  {
+                      System.Threading.Interlocked.Increment(ref calls);
+                      System.Threading.Thread.Sleep(200);
+
+                      return _library;
+                  });
+
+            // Resolve the subject once: every access on a cold fixture would otherwise build its own index
+            var subject = Subject;
+
+            System.Threading.Tasks.Parallel.For(0, 8, _ => subject.FindByTitle("oreimo"));
+
+            calls.Should().Be(1);
+        }
+
+        [Test]
         public void should_invalidate_on_edit_bulk_edit_and_franchise_events()
         {
             Subject.FindByTitle("oreimo");

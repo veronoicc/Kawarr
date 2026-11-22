@@ -121,6 +121,7 @@ namespace NzbDrone.Core.Franchises
         }
 
         // Same chain from cached AniDB XML only: no fetch, no DB write, safe on the release parse path.
+        // Null when any franchise member has no cached XML, because the chain could then end or start at the wrong entry.
         public List<MainStoryEntry> GetCachedMainStoryChain(int franchiseId)
         {
             return BuildMainStoryChain(franchiseId, true);
@@ -138,9 +139,16 @@ namespace NzbDrone.Core.Franchises
             var libraryByAniDbId = library.ToDictionary(s => s.AniDbId);
 
             // The library's own format (AniList can refine AniDB's) wins when known.
-            var main = Walk(libraryByAniDbId.Keys, libraryByAniDbId.Keys.ToHashSet(), cachedOnly)
+            var uncached = new List<int>();
+            var main = Walk(libraryByAniDbId.Keys, libraryByAniDbId.Keys.ToHashSet(), cachedOnly, uncached)
                 .Where(n => MainStoryFormats.Contains(libraryByAniDbId.TryGetValue(n.AniDbId, out var s) && s.Format != AnimeFormat.Unknown ? s.Format : n.Format))
                 .ToDictionary(n => n.AniDbId);
+
+            // Read-only mode cannot tell where an entry without cached XML sits, so the chain (and its final entry) is unknown
+            if (uncached.Any())
+            {
+                return null;
+            }
 
             // The earliest main story member whose Sequel closure holds a library entry starts the chain, so an earlier
             // unrelated parent story or alternative version outside the library cannot reset the numbering.
@@ -336,7 +344,7 @@ namespace NzbDrone.Core.Franchises
             return (DisplayTitle(root), root.AniDbId);
         }
 
-        private List<Node> Walk(IEnumerable<int> startAniDbIds, ISet<int> libraryAniDbIds = null, bool cachedOnly = false)
+        private List<Node> Walk(IEnumerable<int> startAniDbIds, ISet<int> libraryAniDbIds = null, bool cachedOnly = false, List<int> uncached = null)
         {
             var nodes = new Dictionary<int, Node>();
             var seen = new HashSet<int>();
@@ -363,6 +371,7 @@ namespace NzbDrone.Core.Franchises
 
                     if (loaded == null)
                     {
+                        uncached?.Add(aniDbId);
                         continue;
                     }
 

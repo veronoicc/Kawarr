@@ -189,7 +189,8 @@ namespace NzbDrone.Core.Parser
 
             var info = CreateInfo(title, releaseTitle, group, SeriesTitleOf(primary), remainder);
 
-            info.FullSeason = true;
+            // An extra names the entry but is not its episodes, so it is never a full season and maps to nothing
+            info.FullSeason = !isExtra;
             info.SeasonNumbers = [1];
             info.IsSeasonExtra = isExtra;
 

@@ -294,7 +294,7 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_build_cached_chain_without_fetching_or_writing()
         {
-            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"), (3, "Sequel"));
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
             _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
             GivenLibrarySeries(1, 7);
             GivenLibrarySeries(2, 7);
@@ -313,7 +313,7 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
-        public void should_leave_uncached_entries_out_of_the_cached_chain_instead_of_fetching()
+        public void should_return_no_cached_chain_when_a_member_is_uncached_instead_of_fetching()
         {
             _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
             _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
@@ -324,7 +324,7 @@ namespace NzbDrone.Core.Test.Franchises
 
             var chain = Subject.GetCachedMainStoryChain(7);
 
-            chain.Select(e => e.AniDbId).Should().Equal(1);
+            chain.Should().BeNull();
             _fetched.Should().BeEmpty();
         }
 

@@ -42,7 +42,8 @@ namespace NzbDrone.Core.Parser
                                    IHandle<SeriesImportedEvent>,
                                    IHandle<FranchiseUpdatedEvent>
     {
-        // ponytail: alias lookup tries at most the first 16 words of a title; the longest AniDB title is well below that, raise it if one ever is not
+        // ponytail: alias lookup tries at most the first 16 words of a title; a release title that names its series with more words
+        // than that falls back to the regex parser, raise the cap if real titles start hitting it
         private const int MaxAliasWords = 16;
 
         private static readonly Regex WordRegex = new(@"[^\s._]+", RegexOptions.Compiled);
@@ -51,6 +52,7 @@ namespace NzbDrone.Core.Parser
         private readonly IFranchiseRepository _franchiseRepository;
         private readonly IFranchiseService _franchiseService;
         private readonly object _lock = new();
+        private readonly object _buildLock = new();
 
         private Snapshot _snapshot;
         private int _version;
@@ -166,31 +168,43 @@ namespace NzbDrone.Core.Parser
 
         private Snapshot GetSnapshot()
         {
-            int version;
-
             lock (_lock)
             {
                 if (_snapshot != null)
                 {
                     return _snapshot;
                 }
-
-                version = _version;
             }
 
-            // Built outside the lock; stored only if nothing invalidated the index meanwhile, otherwise this caller
-            // still gets the data it asked for but the next one rebuilds.
-            var built = Build();
-
-            lock (_lock)
+            // Single-flight: concurrent cold callers queue here and the first one's build serves the rest.
+            lock (_buildLock)
             {
-                if (_version == version)
-                {
-                    _snapshot = built;
-                }
-            }
+                int version;
 
-            return built;
+                lock (_lock)
+                {
+                    if (_snapshot != null)
+                    {
+                        return _snapshot;
+                    }
+
+                    version = _version;
+                }
+
+                // Built outside _lock so Invalidate never waits on a build; stored only if nothing invalidated the index
+                // meanwhile, otherwise this caller still gets the data it asked for but the next one rebuilds.
+                var built = Build();
+
+                lock (_lock)
+                {
+                    if (_version == version)
+                    {
+                        _snapshot = built;
+                    }
+                }
+
+                return built;
+            }
         }
 
         private Snapshot Build()

@@ -69,6 +69,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             remote.Series.Should().Be(_oreimo);
             remote.ParsedEpisodeInfo.AbsoluteEpisodeNumbers.Should().BeEmpty();
+            info.FullSeason.Should().BeFalse();
+            remote.Episodes.Should().BeNullOrEmpty();
         }
 
         [Test]
@@ -102,6 +104,18 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             info.SeriesTitle.Should().Be("Oshi no Ko");
             info.AbsoluteEpisodeNumbers.Should().Equal(11);
+        }
+
+        [TestCase("05.mkv")]
+        [TestCase("[Group] MP100 - 05 [BD].mkv")]
+        public void should_give_each_file_of_a_batch_folder_only_its_own_number(string file)
+        {
+            _library.Add(new Series { Id = 3, AniDbId = 3, FranchiseId = 3, Title = "Mob Psycho 100", Titles = [new AnimeTitle { Title = "Mob Psycho 100", Language = "x-jat" }] });
+
+            var info = Subject.ParsePath("/downloads/[Group] Mob Psycho 100 (01-12) [BD]/" + file);
+
+            info.Should().NotBeNull();
+            info.AbsoluteEpisodeNumbers.Should().Equal(5);
         }
     }
 }

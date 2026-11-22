@@ -56,7 +56,8 @@ namespace NzbDrone.Core.Parser
             return _libraryAwareParser.ParseWithLibrary(title) ?? Parser.ParseTitle(title);
         }
 
-        // File name, then folder + file name, against the library; then the regex path parser, then the folder name alone.
+        // The file name alone against the library, then the regex path parser (it narrows a folder range to the file's own number),
+        // then the series of the folder's library match with numbers taken from the file name only.
         public ParsedEpisodeInfo ParsePath(string path)
         {
             var fileName = Path.GetFileName(path);
@@ -64,19 +65,41 @@ namespace NzbDrone.Core.Parser
 
             var info = _libraryAwareParser.ParseWithLibrary(fileName);
 
-            if (info == null && folderName.IsNotNullOrWhiteSpace())
+            if (info != null)
             {
-                info = _libraryAwareParser.ParseWithLibrary($"{folderName} {fileName}");
+                return info;
             }
 
-            info ??= Parser.ParsePath(path);
+            info = Parser.ParsePath(path);
 
-            if (info == null && folderName.IsNotNullOrWhiteSpace())
+            // A regex title the library does not know ("Mob Psycho" out of a folder named "Mob Psycho 100 (01-12)") is no better than the folder's own match
+            if (info != null && info.SeriesTitle.IsNotNullOrWhiteSpace() && _titleIndex.FindByTitle(info.SeriesTitle.CleanSeriesTitle()).Any())
             {
-                info = _libraryAwareParser.ParseWithLibrary(folderName);
+                return info;
             }
 
-            return info;
+            if (folderName.IsNullOrWhiteSpace())
+            {
+                return info;
+            }
+
+            var folderInfo = _libraryAwareParser.ParseWithLibrary(folderName);
+
+            if (folderInfo == null)
+            {
+                return info;
+            }
+
+            var stem = System.Text.RegularExpressions.Regex.Replace(Path.GetFileNameWithoutExtension(fileName), @"[\[\(][^\]\)]*[\]\)]", " ").Trim();
+            var fileInfo = _libraryAwareParser.ParseWithLibrary($"{folderInfo.SeriesTitle} - {stem}");
+
+            if (fileInfo != null && (fileInfo.AbsoluteEpisodeNumbers.Any() || fileInfo.EpisodeNumbers.Any()))
+            {
+                return fileInfo;
+            }
+
+            // A folder that names no episode numbers (whole entry) can stand for a file that names none either
+            return folderInfo.AbsoluteEpisodeNumbers.Any() || folderInfo.EpisodeNumbers.Any() ? info : folderInfo;
         }
 
         public FindSeriesResult GetSeriesMatch(string title)

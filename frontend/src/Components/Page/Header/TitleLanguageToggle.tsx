@@ -1,4 +1,10 @@
 import React, { useCallback } from 'react';
+import Icon from 'Components/Icon';
+import Menu from 'Components/Menu/Menu';
+import MenuButton from 'Components/Menu/MenuButton';
+import MenuContent from 'Components/Menu/MenuContent';
+import SelectedMenuItem from 'Components/Menu/SelectedMenuItem';
+import { align, icons } from 'Helpers/Props';
 import {
   TitleLanguage,
   useSaveUiSettings,
@@ -7,36 +13,51 @@ import {
 import translate from 'Utilities/String/translate';
 import styles from './TitleLanguageToggle.module.css';
 
-const NEXT: Record<TitleLanguage, TitleLanguage> = {
-  romaji: 'english',
-  english: 'native',
-  native: 'romaji',
-};
-
-const LABEL_KEYS: Record<TitleLanguage, string> = {
-  romaji: 'TitleLanguageRomaji',
-  english: 'TitleLanguageEnglish',
-  native: 'TitleLanguageNative',
-};
+const OPTIONS: { value: TitleLanguage; key: string }[] = [
+  { value: 'romaji', key: 'TitleLanguageRomaji' },
+  { value: 'english', key: 'TitleLanguageEnglish' },
+  { value: 'native', key: 'TitleLanguageNative' },
+];
 
 function TitleLanguageToggle() {
   const { titleLanguage } = useUiSettingsValues();
   const saveUiSettings = useSaveUiSettings();
 
-  const handlePress = useCallback(() => {
-    saveUiSettings({ titleLanguage: NEXT[titleLanguage] });
-  }, [titleLanguage, saveUiSettings]);
+  const handlePress = useCallback(
+    (name: string) => {
+      saveUiSettings({ titleLanguage: name as TitleLanguage });
+    },
+    [saveUiSettings]
+  );
 
   return (
-    <button
-      type="button"
-      className={styles.toggle}
-      title={translate('TitleLanguageToggleHelpText')}
-      aria-label={translate('TitleLanguage')}
-      onClick={handlePress}
-    >
-      {translate(LABEL_KEYS[titleLanguage])}
-    </button>
+    <div>
+      <Menu alignMenu={align.RIGHT}>
+        <MenuButton
+          className={styles.menuButton}
+          aria-label={translate('TitleLanguage')}
+        >
+          <Icon
+            name={icons.LANGUAGE}
+            title={translate('TitleLanguage')}
+            titleWrapperClassName={styles.menuButtonIcon}
+          />
+        </MenuButton>
+
+        <MenuContent>
+          {OPTIONS.map(({ value, key }) => (
+            <SelectedMenuItem
+              key={value}
+              name={value}
+              isSelected={titleLanguage === value}
+              onPress={handlePress}
+            >
+              {translate(key)}
+            </SelectedMenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
+    </div>
   );
 }
 

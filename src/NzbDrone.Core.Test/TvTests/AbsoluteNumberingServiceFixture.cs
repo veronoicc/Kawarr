@@ -6,6 +6,7 @@ using NUnit.Framework;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.Test.TvTests
 {
@@ -34,9 +35,9 @@ namespace NzbDrone.Core.Test.TvTests
                   .Returns<int>(id => _episodes[id]);
         }
 
-        private Series GivenEntry(int id, int episodeCount, int regularEpisodes)
+        private Series GivenEntry(int id, int regularEpisodes)
         {
-            var series = new Series { Id = id, AniDbId = id, FranchiseId = 1, EpisodeCount = episodeCount };
+            var series = new Series { Id = id, AniDbId = id, FranchiseId = 1 };
 
             _library.Add(series);
             _episodes[id] = Enumerable.Range(1, regularEpisodes)
@@ -46,7 +47,7 @@ namespace NzbDrone.Core.Test.TvTests
             return series;
         }
 
-        private void GivenChain(params Series[] chain)
+        private void GivenChain(params MainStoryEntry[] chain)
         {
             Mocker.GetMock<IFranchiseService>()
                   .Setup(f => f.GetMainStoryChain(1))
@@ -54,11 +55,11 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_continue_numbering_across_main_chain()
+        public void should_set_offset_from_main_chain_and_renumber_episodes()
         {
-            var s1 = GivenEntry(1, 12, 12);
-            var s2 = GivenEntry(2, 12, 12);
-            GivenChain(s1, s2);
+            var s1 = GivenEntry(1, 12);
+            var s2 = GivenEntry(2, 12);
+            GivenChain(new MainStoryEntry(1, 1, 12, 0), new MainStoryEntry(2, 2, 12, 12));
 
             Subject.Recompute(1);
 
@@ -67,15 +68,31 @@ namespace NzbDrone.Core.Test.TvTests
             _episodes[1].Select(e => e.AbsoluteEpisodeNumber).Should().Equal(Enumerable.Range(1, 12).Cast<int?>());
             _episodes[2].First().AbsoluteEpisodeNumber.Should().Be(13);
             _episodes[2].Last().AbsoluteEpisodeNumber.Should().Be(24);
+
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(s2, false, false), Times.Once());
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(s1, It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<IEpisodeService>().Verify(e => e.UpdateMany(It.Is<List<Episode>>(l => l.Count == 12 && l.All(x => x.SeriesId == 2))), Times.Once());
+        }
+
+        [Test]
+        public void should_offset_by_chain_entries_missing_from_library()
+        {
+            var s2 = GivenEntry(2, 12);
+            GivenChain(new MainStoryEntry(1, null, 12, 0), new MainStoryEntry(2, 2, 12, 12));
+
+            Subject.Recompute(1);
+
+            s2.AbsoluteOffset.Should().Be(12);
+            _episodes[2].First().AbsoluteEpisodeNumber.Should().Be(13);
         }
 
         [Test]
         public void should_use_override()
         {
-            var s1 = GivenEntry(1, 12, 12);
-            var s2 = GivenEntry(2, 12, 12);
+            GivenEntry(1, 12);
+            var s2 = GivenEntry(2, 12);
             s2.AbsoluteOffsetOverride = 100;
-            GivenChain(s1, s2);
+            GivenChain(new MainStoryEntry(1, 1, 12, 0), new MainStoryEntry(2, 2, 12, 12));
 
             Subject.Recompute(1);
 
@@ -86,10 +103,10 @@ namespace NzbDrone.Core.Test.TvTests
         [Test]
         public void should_give_side_entries_offset_zero()
         {
-            var s1 = GivenEntry(1, 12, 12);
-            var side = GivenEntry(3, 2, 2);
+            GivenEntry(1, 12);
+            var side = GivenEntry(3, 2);
             side.AbsoluteOffset = 5;
-            GivenChain(s1);
+            GivenChain(new MainStoryEntry(1, 1, 12, 0));
 
             Subject.Recompute(1);
 
@@ -98,28 +115,54 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
-        public void should_use_highest_episode_when_count_unknown()
-        {
-            var s1 = GivenEntry(1, 0, 3);
-            var s2 = GivenEntry(2, 0, 2);
-            GivenChain(s1, s2);
-
-            Subject.Recompute(1);
-
-            s2.AbsoluteOffset.Should().Be(3);
-            _episodes[2].First().AbsoluteEpisodeNumber.Should().Be(4);
-        }
-
-        [Test]
         public void should_only_number_regular_episodes()
         {
-            var s1 = GivenEntry(1, 2, 2);
+            GivenEntry(1, 2);
             _episodes[1].Add(new Episode { Id = 99, SeriesId = 1, SeasonNumber = 0, EpisodeNumber = 1, EpisodeType = AniDbEpisodeType.Special });
-            GivenChain(s1);
+            GivenChain(new MainStoryEntry(1, 1, 2, 0));
 
             Subject.Recompute(1);
 
             _episodes[1].Last().AbsoluteEpisodeNumber.Should().BeNull();
+        }
+
+        [Test]
+        public void should_not_persist_when_nothing_changed()
+        {
+            GivenEntry(1, 2);
+            GivenChain(new MainStoryEntry(1, 1, 2, 0));
+            Subject.Recompute(1);
+            Mocker.GetMock<IEpisodeService>().Invocations.Clear();
+            Mocker.GetMock<ISeriesService>().Invocations.Clear();
+
+            Subject.Recompute(1);
+
+            Mocker.GetMock<IEpisodeService>().Verify(e => e.UpdateMany(It.IsAny<List<Episode>>()), Times.Never());
+            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
+
+        [Test]
+        public void should_recompute_when_override_changed()
+        {
+            var edited = GivenEntry(1, 2);
+            GivenChain(new MainStoryEntry(1, 1, 2, 0));
+            var old = new Series { Id = 1, FranchiseId = 1, AbsoluteOffsetOverride = null };
+            edited.AbsoluteOffsetOverride = 10;
+
+            Subject.Handle(new SeriesEditedEvent(edited, old));
+
+            _episodes[1].First().AbsoluteEpisodeNumber.Should().Be(11);
+        }
+
+        [Test]
+        public void should_not_recompute_when_override_unchanged()
+        {
+            var edited = GivenEntry(1, 2);
+            var old = new Series { Id = 1, FranchiseId = 1, AbsoluteOffsetOverride = null };
+
+            Subject.Handle(new SeriesEditedEvent(edited, old));
+
+            Mocker.GetMock<IFranchiseService>().Verify(f => f.GetMainStoryChain(It.IsAny<int>()), Times.Never());
         }
     }
 }

@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Franchises
     {
         Franchise GetOrCreateForSeries(Series series);
         void Recompute(int franchiseId);
-        List<Series> GetMainStoryChain(int franchiseId);
+        List<MainStoryEntry> GetMainStoryChain(int franchiseId);
         List<int> GetMemberAniDbIds(int aniDbId);
         Franchise Get(int id);
         List<Franchise> All();
@@ -105,37 +105,40 @@ namespace NzbDrone.Core.Franchises
             return Walk(new[] { aniDbId }).Select(n => n.AniDbId).ToList();
         }
 
-        // Entries reachable from the earliest TV/ONA entry by Sequel edges, ordered by start date.
-        // ponytail: walks library entries only; a missing middle entry cuts the chain until it is added.
-        public List<Series> GetMainStoryChain(int franchiseId)
+        // Entries reachable from the earliest TV/ONA member by Sequel edges, ordered by start date, over every BFS member
+        // (in the library or not) so absolute numbering counts entries that are not added yet.
+        public List<MainStoryEntry> GetMainStoryChain(int franchiseId)
         {
-            var entries = _seriesService.FindByFranchiseId(franchiseId).Where(s => MainStoryFormats.Contains(s.Format)).ToList();
+            var library = _seriesService.FindByFranchiseId(franchiseId);
 
-            var start = entries.OrderBy(StartKey).ThenBy(s => s.AniDbId).FirstOrDefault();
+            if (!library.Any())
+            {
+                return new List<MainStoryEntry>();
+            }
+
+            var libraryByAniDbId = library.ToDictionary(s => s.AniDbId);
+
+            // The library's own format (AniList can refine AniDB's) wins when known.
+            var main = Walk(libraryByAniDbId.Keys)
+                .Where(n => MainStoryFormats.Contains(libraryByAniDbId.TryGetValue(n.AniDbId, out var s) && s.Format != AnimeFormat.Unknown ? s.Format : n.Format))
+                .ToDictionary(n => n.AniDbId);
+
+            var start = main.Values.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId).FirstOrDefault();
 
             if (start == null)
             {
-                return new List<Series>();
+                return new List<MainStoryEntry>();
             }
 
-            var chain = new List<Series> { start };
-            var queue = new Queue<Series>();
+            var chain = new List<Node> { start };
+            var queue = new Queue<Node>();
             queue.Enqueue(start);
 
             while (queue.Count > 0)
             {
-                var current = queue.Dequeue();
-
-                foreach (var relation in _relationRepository.FindByAniDbId(current.AniDbId) ?? new List<AnimeRelation>())
+                foreach (var sequel in queue.Dequeue().Sequels)
                 {
-                    if (relation.RelationType != AnimeRelationType.Sequel)
-                    {
-                        continue;
-                    }
-
-                    var next = entries.FirstOrDefault(s => s.AniDbId == relation.RelatedAniDbId);
-
-                    if (next != null && chain.None(c => c.AniDbId == next.AniDbId))
+                    if (main.TryGetValue(sequel, out var next) && chain.None(c => c.AniDbId == next.AniDbId))
                     {
                         chain.Add(next);
                         queue.Enqueue(next);
@@ -143,7 +146,16 @@ namespace NzbDrone.Core.Franchises
                 }
             }
 
-            return chain.OrderBy(StartKey).ThenBy(s => s.AniDbId).ToList();
+            var offset = 0;
+            var entries = new List<MainStoryEntry>();
+
+            foreach (var node in chain.OrderBy(n => n.Start ?? DateTime.MaxValue).ThenBy(n => n.AniDbId))
+            {
+                entries.Add(new MainStoryEntry(node.AniDbId, libraryByAniDbId.TryGetValue(node.AniDbId, out var series) ? series.Id : null, node.Count, offset));
+                offset += node.Count;
+            }
+
+            return entries;
         }
 
         public Franchise Get(int id)
@@ -351,7 +363,10 @@ namespace NzbDrone.Core.Franchises
                 anime.StartDate,
                 romaji,
                 TitleOf("en", AnimeTitleType.Official),
-                TitleOf("ja", AnimeTitleType.Official));
+                TitleOf("ja", AnimeTitleType.Official),
+                anime.EpisodeCount,
+                anime.Episodes.Where(e => e.Type == (int)AniDbEpisodeType.Regular).Select(e => AniDbEpisodeNumbering.FromEpNo(e.EpNo, e.Type).Episode).DefaultIfEmpty(0).Max(),
+                AnimeRelationParser.FromAnime(anime).Where(r => r.RelationType == AnimeRelationType.Sequel).Select(r => r.RelatedAniDbId).ToList());
         }
 
         private string DisplayTitle(Node node)
@@ -363,11 +378,10 @@ namespace NzbDrone.Core.Franchises
             return title;
         }
 
-        private static DateTime StartKey(Series series)
+        private sealed record Node(int AniDbId, AnimeFormat Format, DateTime? Start, string Romaji, string English, string Native, int EpisodeCount, int HighestRegular, List<int> Sequels)
         {
-            return series.FirstAired ?? DateTime.MaxValue;
+            // The announced episode count, else the highest regular episode number AniDB lists.
+            public int Count => EpisodeCount > 0 ? EpisodeCount : HighestRegular;
         }
-
-        private sealed record Node(int AniDbId, AnimeFormat Format, DateTime? Start, string Romaji, string English, string Native);
     }
 }

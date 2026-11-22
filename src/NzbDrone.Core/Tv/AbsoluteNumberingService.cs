@@ -33,14 +33,9 @@ namespace NzbDrone.Core.Tv
 
         public void Recompute(int franchiseId)
         {
-            var offsets = new Dictionary<int, int>();
-            var next = 0;
-
-            foreach (var entry in _franchiseService.GetMainStoryChain(franchiseId))
-            {
-                offsets[entry.Id] = next;
-                next += CountOf(entry, _episodeService.GetEpisodeBySeries(entry.Id));
-            }
+            var offsets = _franchiseService.GetMainStoryChain(franchiseId)
+                                           .Where(e => e.SeriesId.HasValue)
+                                           .ToDictionary(e => e.SeriesId.Value, e => e.AbsoluteOffset);
 
             foreach (var series in _seriesService.FindByFranchiseId(franchiseId))
             {
@@ -78,13 +73,6 @@ namespace NzbDrone.Core.Tv
             {
                 Recompute(message.Series.FranchiseId);
             }
-        }
-
-        private static int CountOf(Series series, List<Episode> episodes)
-        {
-            return series.EpisodeCount > 0
-                ? series.EpisodeCount
-                : episodes.Where(e => e.EpisodeType == AniDbEpisodeType.Regular).Select(e => e.EpisodeNumber).DefaultIfEmpty(0).Max();
         }
     }
 }

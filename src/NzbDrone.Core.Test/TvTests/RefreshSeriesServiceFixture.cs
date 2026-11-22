@@ -12,10 +12,12 @@ using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Commands;
+using NzbDrone.Core.Tv.Events;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.TvTests
@@ -126,6 +128,41 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<ISeriesService>()
                 .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TmdbId == newSeriesInfo.TmdbId), It.IsAny<bool>(), It.IsAny<bool>()));
+        }
+
+        [Test]
+        public void should_recompute_franchise_numbering_then_arcs_after_refresh()
+        {
+            GivenNewSeriesInfo(_series.JsonClone());
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<IAbsoluteNumberingService>().Verify(n => n.Recompute(_series.FranchiseId), Times.Once());
+            Mocker.GetMock<IArcService>().Verify(a => a.Recompute(_series.Id), Times.Once());
+        }
+
+        [Test]
+        public void should_not_fail_refresh_when_arc_recompute_fails()
+        {
+            GivenNewSeriesInfo(_series.JsonClone());
+            Mocker.GetMock<IArcService>().Setup(a => a.Recompute(It.IsAny<int>())).Throws(new InvalidOperationException("boom"));
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<SeriesUpdatedEvent>()), Times.Once());
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_still_recompute_arcs_when_numbering_fails()
+        {
+            GivenNewSeriesInfo(_series.JsonClone());
+            Mocker.GetMock<IAbsoluteNumberingService>().Setup(n => n.Recompute(It.IsAny<int>())).Throws(new InvalidOperationException("boom"));
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
+
+            Mocker.GetMock<IArcService>().Verify(a => a.Recompute(_series.Id), Times.Once());
+            ExceptionVerification.ExpectedWarns(1);
         }
 
         [Test]

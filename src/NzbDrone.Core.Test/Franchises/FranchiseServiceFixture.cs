@@ -271,34 +271,65 @@ namespace NzbDrone.Core.Test.Franchises
             _fetched.Should().BeEmpty();
         }
 
+        private static string Chained(int aid, string type, string start, int episodes, params (int Aid, string Type)[] related)
+        {
+            return Node(aid, type, start, $"Entry {aid}", related).Replace("</type>", $"</type><episodecount>{episodes}</episodecount>");
+        }
+
         [Test]
         public void should_return_main_story_chain_in_start_order()
         {
-            var one = GivenLibrarySeries(1, 7);
-            one.Format = AnimeFormat.TvSeries;
-            one.FirstAired = new DateTime(2001, 1, 1);
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"), (3, "Sequel"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            _xml[3] = Chained(3, "Movie", "2001-06-01", 1, (1, "Prequel"));
+            GivenLibrarySeries(1, 7);
+            GivenLibrarySeries(2, 7);
+            GivenLibrarySeries(3, 7);
 
-            var two = GivenLibrarySeries(2, 7);
-            two.Format = AnimeFormat.TvSeries;
-            two.FirstAired = new DateTime(2002, 1, 1);
+            Subject.GetMainStoryChain(7).Select(e => (e.AniDbId, e.SeriesId, e.AbsoluteOffset)).Should().Equal((1, 1, 0), (2, 2, 12));
+        }
 
-            var movie = GivenLibrarySeries(3, 7);
-            movie.Format = AnimeFormat.Movie;
-            movie.FirstAired = new DateTime(2001, 6, 1);
+        [Test]
+        public void should_count_missing_chain_entries()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            GivenLibrarySeries(2, 7);
 
-            Mocker.GetMock<IAnimeRelationRepository>()
-                  .Setup(r => r.FindByAniDbId(1))
-                  .Returns(new List<AnimeRelation>
-                  {
-                      new AnimeRelation { AniDbId = 1, RelatedAniDbId = 2, RelationType = AnimeRelationType.Sequel },
-                      new AnimeRelation { AniDbId = 1, RelatedAniDbId = 3, RelationType = AnimeRelationType.Sequel }
-                  });
+            Subject.GetMainStoryChain(7).Select(e => (e.AniDbId, e.SeriesId, e.EpisodeCount, e.AbsoluteOffset))
+                   .Should().Equal((1, (int?)null, 12, 0), (2, 2, 12, 12));
+            _fetched.Should().Contain(1);
+        }
 
-            Mocker.GetMock<IAnimeRelationRepository>()
-                  .Setup(r => r.FindByAniDbId(2))
-                  .Returns(new List<AnimeRelation>());
+        [Test]
+        public void should_offset_by_missing_middle_entry()
+        {
+            _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"), (3, "Sequel"));
+            _xml[3] = Chained(3, "TV Series", "2003-01-01", 12, (2, "Prequel"));
+            GivenLibrarySeries(1, 7);
+            GivenLibrarySeries(3, 7);
 
-            Subject.GetMainStoryChain(7).Select(s => s.AniDbId).Should().Equal(1, 2);
+            var chain = Subject.GetMainStoryChain(7);
+
+            chain.Select(e => (e.AniDbId, e.SeriesId, e.AbsoluteOffset)).Should().Equal((1, 1, 0), (2, (int?)null, 12), (3, 3, 24));
+        }
+
+        [Test]
+        public void should_use_highest_regular_episode_when_count_unknown()
+        {
+            _xml[1] = Node(1, "TV Series", "2001-01-01", "One", (2, "Sequel"))
+                .Replace("</type>", "</type><episodes><episode id=\"11\"><epno type=\"1\">1</epno></episode><episode id=\"12\"><epno type=\"1\">3</epno></episode><episode id=\"13\"><epno type=\"2\">S9</epno></episode></episodes>");
+            _xml[2] = Chained(2, "TV Series", "2002-01-01", 12, (1, "Prequel"));
+            GivenLibrarySeries(1, 7);
+
+            Subject.GetMainStoryChain(7).Select(e => (e.AniDbId, e.EpisodeCount, e.AbsoluteOffset)).Should().Equal((1, 3, 0), (2, 12, 3));
+        }
+
+        [Test]
+        public void should_return_empty_chain_for_empty_franchise()
+        {
+            Subject.GetMainStoryChain(7).Should().BeEmpty();
         }
 
         [Test]

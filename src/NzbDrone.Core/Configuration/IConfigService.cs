@@ -75,7 +75,6 @@ namespace NzbDrone.Core.Configuration
         bool EnableColorImpairedMode { get; set; }
         string HeaderColor { get; set; }
         int UILanguage { get; set; }
-        int PreferredMetadataLanguage { get; set; }
 
         // Internal
         bool CleanupMetadataImages { get; set; }

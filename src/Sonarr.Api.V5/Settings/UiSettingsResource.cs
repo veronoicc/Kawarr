@@ -20,6 +20,7 @@ public class UiSettingsResource : RestResource
     public string? HeaderColor { get; set; }
     public string? Theme { get; set; }
     public int UiLanguage { get; set; }
+    public TitleLanguage TitleLanguage { get; set; }
 }
 
 public static class UiSettingsResourceMapper
@@ -40,7 +41,8 @@ public static class UiSettingsResourceMapper
             EnableColorImpairedMode = model.EnableColorImpairedMode,
             HeaderColor = model.HeaderColor,
             Theme = config.Theme,
-            UiLanguage = model.UILanguage
+            UiLanguage = model.UILanguage,
+            TitleLanguage = model.TitleLanguage
         };
     }
 }

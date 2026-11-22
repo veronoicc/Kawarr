@@ -120,7 +120,7 @@ public static class SeriesResourceMapper
             Tags = model.Tags,
             Added = model.Added,
             AddOptions = model.AddOptions,
-            Ratings = model.Ratings,
+            Ratings = model.Ratings ?? new Ratings(),
             AniDbId = model.AniDbId,
             FranchiseId = model.FranchiseId,
             Format = model.Format,

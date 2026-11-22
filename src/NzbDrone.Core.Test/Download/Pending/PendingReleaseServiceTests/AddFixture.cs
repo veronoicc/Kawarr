@@ -58,7 +58,6 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             _parsedEpisodeInfo = Builder<ParsedEpisodeInfo>.CreateNew()
                 .With(p => p.Quality = new QualityModel(Quality.HDTV720p))
-                .With(p => p.AirDate = null)
                 .Build();
 
             _remoteEpisode = new RemoteEpisode();

@@ -31,8 +31,6 @@ export interface ParsedEpisodeInfo {
   seasonPart: number;
   releaseGroup?: string;
   releaseTokens: string;
-  airDate?: string;
-  isDaily: boolean;
   isAbsoluteNumbering: boolean;
   isPossibleSpecialEpisode: boolean;
   isPossibleSceneSeasonSpecial: boolean;

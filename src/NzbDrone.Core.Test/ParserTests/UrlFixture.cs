@@ -18,7 +18,6 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("test-hyphen123.org.au - Series.S03E14.720p.HDTV.X264-DIMENSION", "Series")]
         [TestCase("[www.test123.de] - Mad Series - Season 1 [Bluray720p]", "Mad Series")]
         [TestCase("www.test-hyphen.de - Mad Series - Season 1 [Bluray1080p]", "Mad Series")]
-        [TestCase("[test-hyphen123.co.za] - The Daily Series - 2023-05-26", "The Daily Series")]
         [TestCase("www.test123.co.za - The Series Bros. (2006) - S01E01", "The Series Bros. (2006)")]
         [TestCase("[www.test-hyphen.ca] - Series (2011) S01", "Series (2011)")]
         [TestCase("test123.ca - Series Time S02 720p HDTV x264 CRON", "Series Time")]

@@ -66,7 +66,6 @@ export interface ParsedInfo {
   seriesTitle: string;
   episodeNumbers: number[];
   absoluteEpisodeNumbers?: number[];
-  isDaily: boolean;
   isAbsoluteNumbering: boolean;
   isPossibleSpecialEpisode: boolean;
   special: boolean;

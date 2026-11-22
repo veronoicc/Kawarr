@@ -124,7 +124,6 @@ namespace Sonarr.Api.V3.Indexers
                 SeasonNumber = parsedEpisodeInfo.SeasonNumbers.FirstOrDefault(-1),
                 SeasonNumbers = parsedEpisodeInfo.SeasonNumbers,
                 Languages = remoteEpisode.Languages,
-                AirDate = parsedEpisodeInfo.AirDate,
                 SeriesTitle = parsedEpisodeInfo.SeriesTitle,
                 EpisodeNumbers = parsedEpisodeInfo.EpisodeNumbers,
                 AbsoluteEpisodeNumbers = parsedEpisodeInfo.AbsoluteEpisodeNumbers,
@@ -157,7 +156,6 @@ namespace Sonarr.Api.V3.Indexers
                 Protocol = releaseInfo.DownloadProtocol,
                 IndexerFlags = (int)indexerFlags,
 
-                IsDaily = parsedEpisodeInfo.IsDaily,
                 IsAbsoluteNumbering = parsedEpisodeInfo.IsAbsoluteNumbering,
                 IsPossibleSpecialEpisode = parsedEpisodeInfo.IsPossibleSpecialEpisode,
                 Special = parsedEpisodeInfo.Special,

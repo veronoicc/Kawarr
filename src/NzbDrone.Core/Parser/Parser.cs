@@ -10,7 +10,6 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Parser
 {
@@ -24,14 +23,6 @@ namespace NzbDrone.Core.Parser
                 // Todo: This currently breaks series that start with numbers
 //                new Regex(@"^(?:(?<absoluteepisode>\d{2,3})(?:_|-|\s|\.)+)+(?<title>.+?)(?:\W|_)+(?:S?(?<season>(?<!\d+)\d{1,2}(?!\d+))(?:(?:\-|[ex]|\W[ex]){1,2}(?<episode>\d{2}(?!\d+)))+)",
 //                          RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Daily episode with year in series title and air time after date (Plex DVR format)
-                new Regex(@"^^(?<title>.+?\((?<titleyear>\d{4})\))[-_. ]+(?<airyear>19[4-9]\d|20\d\d)(?<sep>[-_]?)(?<airmonth>0\d|1[0-2])\k<sep>(?<airday>[0-2]\d|3[01])[-_. ]\d{2}[-_. ]\d{2}[-_. ]\d{2}",
-                RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Daily episodes without title (2018-10-12, 20181012) (Strict pattern to avoid false matches)
-                new Regex(@"^(?<airyear>19[6-9]\d|20\d\d)(?<sep>[-_]?)(?<airmonth>0\d|1[0-2])\k<sep>(?<airday>[0-2]\d|3[01])(?!\d)",
-                          RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Multi-Part episodes without a title (S01E05.S01E06)
                 new Regex(@"^(?:\W*S(?<season>(?<!\d+)(?:\d{1,2}|\d{4})(?!\d+))(?:e{1,2}(?<episode>\d{1,3}(?!\d+)))+){2,}",
@@ -173,17 +164,9 @@ namespace NzbDrone.Core.Parser
                 new Regex(@"^(?<title>.+?)(?:(?:_|-|\s|\.)+(?<absoluteepisode>\d{2,3}(\.\d{1,2})?(?!\d+)))+(?:[-_. ]+(?<special>special|ova|ovd))?[-_. ]+.*?(?<hash>[(\[][0-9A-F]{8}[)\]])$",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate AND season/episode number, capture season/episode only
-                new Regex(@"^(?<title>.+?)?\W*(?<airdate>\d{4}\W+[0-1][0-9]\W+[0-3][0-9])(?!\W+[0-3][0-9])[-_. ](?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
+                // Episodes with a date in the title AND season/episode number, capture season/episode only
+                new Regex(@"^(?<title>.+?)?\W*\d{4}\W+[0-1][0-9]\W+[0-3][0-9](?!\W+[0-3][0-9])[-_. ](?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Episodes with airdate AND season/episode number
-                new Regex(@"^(?<title>.+?)?\W*(?<airyear>\d{4})\W+(?<airmonth>[0-1][0-9])\W+(?<airday>[0-3][0-9])(?!\W+[0-3][0-9]).+?(?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
-                          RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Episodes with absolute episode number AND airdate (TJET Wrestling)
-                new Regex(@"^(?<title>.+?)?[-_. ](?:e\d{2,3}(?!\d+))[-_. ](?<airyear>\d{4})\W+(?<airmonth>[0-1][0-9])\W+(?<airday>[0-3][0-9])(?!\W+[0-3][0-9]).+?(?:\[[a-z]+\])",
-                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Single or multi episode releases with multiple titles, then season and episode numbers after the last title. (Title1 / Title2 / ... / S1E1-2 of 6)
                 new Regex(@"^((?<title>.*?)[ ._]\/[ ._])+\(?S(?<season>(?<!\d+)\d{1,2}(?!\d+))(?:\W|_)?E?[ ._]?(?<episode>(?<!\d+)\d{1,2}(?!\d+))(?:-(?<episode>(?<!\d+)\d{1,2}(?!\d+)))?(?:[ ._]of[ ._](?<episodecount>\d{1,2}))?\)?[ ._][\(\[]",
@@ -244,14 +227,6 @@ namespace NzbDrone.Core.Parser
                 // 5 digit multi-episode with a title
                 new Regex(@"^(?:(?<title>.+?)(?:_|-|\s|\.)+)(?:S?(?<season>(?<!\d+)\d{1,2}(?!\d+)))(?:(?:[-_. ]{1,3}ep){1,2}(?<episode>(?<!\d+)\d{5}(?!\d+)))+",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Episodes with airdate and part (2018.04.28.Part.2)
-                new Regex(@"^(?<title>.+?)?\W*(?<airyear>\d{4})[-_. ]+(?<airmonth>[0-1][0-9])[-_. ]+(?<airday>[0-3][0-9])(?![-_. ]+[0-3][0-9])[-_. ]+Part[-_. ]?(?<part>[1-9])",
-                          RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Episodes with airdate (2018.04.28)
-                new Regex(@"^(?<title>.+?)?\W*(?<airyear>\d{4})[-_. ]+(?<airmonth>[0-1][0-9])[-_. ]+(?<airday>[0-3][0-9])(?![-_. ]+[0-3][0-9])",
-                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Anime - Title 4-digit Absolute Episode Number [SubGroup]
                 new Regex(@"^(?<title>.+?)[-_. ]+(?<absoluteepisode>(?<!\d+)\d{4}(?!\d+))[-_. ]\[(?<subgroup>.+?)\]",
@@ -329,8 +304,8 @@ namespace NzbDrone.Core.Parser
                 new Regex(@"^(?:\[(?<subgroup>.+?)\][-_. ]?)(?<title>.+?)[-_. ]+?\[(?<absoluteepisode>\d{2,3}(\.\d{1,2})?(?!\d+))\]",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Japanese variety shows with leading date
-                new Regex(@"^(?<airyear>\d{2})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9])(?![-_. ]+[0-3][0-9])[-_. ](?<title>.+?)[-_. ](?:Season[-_. ]?(?<season>\d{1,2})[-_. ])?(?:ep|#)(?<episode>\d{2,3})",
+                // Japanese variety shows with a leading yymmdd date, the date is ignored
+                new Regex(@"^\d{2}[0-1]\d[0-3]\d(?![-_. ]+[0-3][0-9])[-_. ](?<title>.+?)[-_. ](?:Season[-_. ]?(?<season>\d{1,2})[-_. ])?(?:ep|#)(?<episode>\d{2,3})",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Season only releases followed by year
@@ -366,24 +341,8 @@ namespace NzbDrone.Core.Parser
                 // Turkish tracker releases (01 BLM, 3. Blm, 04.Bolum, etc)
                 new Regex(@"^(?<title>.+?)[_. ](?<absoluteepisode>\d{1,4})(?:[_. ]+)(?:BLM|B[oö]l[uü]m)", RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate (04.28.2018)
-                new Regex(@"^(?<title>.+?)?\W*(?<ambiguousairmonth>[0-1][0-9])[-_. ]+(?<ambiguousairday>[0-3][0-9])[-_. ]+(?<airyear>\d{4})(?!\d+)",
-                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Episodes with airdate (28.04.2018)
-                new Regex(@"^(?<title>.+?)?\W*(?<ambiguousairday>[0-3][0-9])[-_. ]+(?<ambiguousairmonth>[0-1][0-9])[-_. ]+(?<airyear>\d{4})(?!\d+)",
-                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Episodes with airdate (20180428)
-                new Regex(@"^(?<title>.+?)?\W*(?<!\d+)(?<airyear>\d{4})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9])(?!\d+)",
-                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
                 // Anime - Title Absolute Episode Number (E195 or E1206)
                 new Regex(@"^(?:\[(?<subgroup>.+?)\][-_. ]?)?(?<title>.+?)(?:(?:_|-|\s|\.)+(?:e|ep)(?<absoluteepisode>(\d{3}|\d{4})(\.\d{1,2})?))+[-_. ].*?(?<hash>[(\[][0-9A-F]{8}[)\]])?$",
-                    RegexOptions.IgnoreCase | RegexOptions.Compiled),
-
-                // Daily episodes that use short month format instead of number
-                new Regex(@"^(?<title>.+?)[-_. ]+(?<airday>[1-2]\d|3[01]|[1-9])(?:th|st|rd)[-_. ](?<shortairmonth>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[-_. ](?<airyear>19[4-9]\d|20\d\d)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Supports 1103/1113 naming
@@ -461,6 +420,7 @@ namespace NzbDrone.Core.Parser
                 // Anime OVA special
                 new Regex(@"^\[(?<subgroup>.+?)\][-_. ]?(?<title>.+?)(?:[-_. ]+(?<special>special|ova|ovd|ncop|nced)).*?(?<hash>[(\[][0-9A-F]{8}[)\]])?(?:$|\.mkv)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
+
 
                 // Episodes with a title, 3 digit season number, Single episodes (S001E05, 1x05, etc) & Multi-episode (S001E05E06, S001E05-06, S001E05 E06, etc)
                 new Regex(@"^(?<title>.+?)(?:(?:[-_\W](?<![()\[!]))+S?(?<season>(?<!\d+)(?:\d{3})(?!\d+))(?:[ex]|\W[ex]){1,2}(?<episode>\d{2,3}(?!\d+))(?:(?:\-|[ex]|\W[ex]|_){1,2}(?<episode>\d{2,3}(?!\d+)))*)(?:[-_. ]|$)",
@@ -543,11 +503,6 @@ namespace NzbDrone.Core.Parser
                                                                 string.Empty,
                                                                 RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        // Valid TLDs http://data.iana.org/TLD/tlds-alpha-by-domain.txt
-
-        private static readonly Regex SixDigitAirDateRegex = new Regex(@"(?<=[_.-])(?<airdate>(?<!\d)(?<airyear>[1-9]\d{1})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9]))(?=[_.-])",
-                                                                        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
         private static readonly Regex CleanQualityBracketsRegex = new Regex(@"\[[a-z0-9 ._-]+\]$",
                                                                    RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -570,22 +525,6 @@ namespace NzbDrone.Core.Parser
         private static readonly string[] Numbers = new[] { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" };
 
         private static readonly Regex MultiRegex = new(@"[-_. \[](?<multi>multi|multilang|multilanguage)[-_. \]]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        private static readonly Dictionary<string, int> ShortMonths = new()
-        {
-            { "jan", 1 },
-            { "feb", 2 },
-            { "mar", 3 },
-            { "apr", 4 },
-            { "may", 5 },
-            { "jun", 6 },
-            { "jul", 7 },
-            { "aug", 8 },
-            { "sep", 9 },
-            { "oct", 10 },
-            { "nov", 11 },
-            { "dec", 12 },
-        };
 
         public static ParsedEpisodeInfo ParsePath(string path)
         {
@@ -769,21 +708,6 @@ namespace NzbDrone.Core.Parser
                     return m.Value;
                 });
 
-                var sixDigitAirDateMatch = SixDigitAirDateRegex.Match(simpleTitle);
-                if (sixDigitAirDateMatch.Success)
-                {
-                    var airYear = sixDigitAirDateMatch.Groups["airyear"].Value;
-                    var airMonth = sixDigitAirDateMatch.Groups["airmonth"].Value;
-                    var airDay = sixDigitAirDateMatch.Groups["airday"].Value;
-
-                    if (airMonth != "00" || airDay != "00")
-                    {
-                        var fixedDate = string.Format("20{0}.{1}.{2}", airYear, airMonth, airDay);
-
-                        simpleTitle = simpleTitle.Replace(sixDigitAirDateMatch.Groups["airdate"].Value, fixedDate);
-                    }
-                }
-
                 foreach (var regex in ReportTitleRegex)
                 {
                     var match = regex.Matches(simpleTitle);
@@ -791,47 +715,39 @@ namespace NzbDrone.Core.Parser
                     if (match.Count != 0)
                     {
                         Logger.Trace(regex);
-                        try
-                        {
-                            var result = ParseMatchCollection(match, releaseTitle);
+                        var result = ParseMatchCollection(match, releaseTitle);
 
-                            if (result != null)
+                        if (result != null)
+                        {
+                            if (result.FullSeason && result.ReleaseTokens.ContainsIgnoreCase("Special"))
                             {
-                                if (result.FullSeason && result.ReleaseTokens.ContainsIgnoreCase("Special"))
-                                {
-                                    result.FullSeason = false;
-                                    result.Special = true;
-                                }
-
-                                result.Languages = LanguageParser.ParseLanguages(result.ReleaseTokens);
-                                Logger.Debug("Languages parsed: {0}", string.Join(", ", result.Languages));
-
-                                result.Quality = QualityParser.ParseQuality(title);
-                                Logger.Debug("Quality parsed: {0}", result.Quality);
-
-                                result.ReleaseGroup = ReleaseGroupParser.ParseReleaseGroup(releaseTitle);
-
-                                var subGroup = GetSubGroup(match);
-                                if (!subGroup.IsNullOrWhiteSpace())
-                                {
-                                    result.ReleaseGroup = subGroup;
-                                }
-
-                                Logger.Debug("Release Group parsed: {0}", result.ReleaseGroup);
-
-                                result.ReleaseHash = GetReleaseHash(match);
-                                if (!result.ReleaseHash.IsNullOrWhiteSpace())
-                                {
-                                    Logger.Debug("Release Hash parsed: {0}", result.ReleaseHash);
-                                }
-
-                                return result;
+                                result.FullSeason = false;
+                                result.Special = true;
                             }
-                        }
-                        catch (InvalidDateException ex)
-                        {
-                            Logger.Debug(ex, ex.Message);
-                            break;
+
+                            result.Languages = LanguageParser.ParseLanguages(result.ReleaseTokens);
+                            Logger.Debug("Languages parsed: {0}", string.Join(", ", result.Languages));
+
+                            result.Quality = QualityParser.ParseQuality(title);
+                            Logger.Debug("Quality parsed: {0}", result.Quality);
+
+                            result.ReleaseGroup = ReleaseGroupParser.ParseReleaseGroup(releaseTitle);
+
+                            var subGroup = GetSubGroup(match);
+                            if (!subGroup.IsNullOrWhiteSpace())
+                            {
+                                result.ReleaseGroup = subGroup;
+                            }
+
+                            Logger.Debug("Release Group parsed: {0}", result.ReleaseGroup);
+
+                            result.ReleaseHash = GetReleaseHash(match);
+                            if (!result.ReleaseHash.IsNullOrWhiteSpace())
+                            {
+                                Logger.Debug("Release Hash parsed: {0}", result.ReleaseHash);
+                            }
+
+                            return result;
                         }
                     }
                 }
@@ -1020,241 +936,146 @@ namespace NzbDrone.Core.Parser
             var seriesName = matchCollection[0].Groups["title"].Value.Replace('.', ' ').Replace('_', ' ');
             seriesName = RequestInfoRegex.Replace(seriesName, "").Trim(' ');
 
-            int.TryParse(matchCollection[0].Groups["airyear"].Value, out var airYear);
-
             var lastSeasonEpisodeStringIndex = matchCollection[0].Groups["title"].EndIndex();
 
-            ParsedEpisodeInfo result;
-
-            if (airYear < 1900)
+            var result = new ParsedEpisodeInfo
             {
-                result = new ParsedEpisodeInfo
-                {
-                    ReleaseTitle = releaseTitle,
-                    SeasonNumbers = [0],
-                    EpisodeNumbers = Array.Empty<int>(),
-                    AbsoluteEpisodeNumbers = Array.Empty<int>()
-                };
+                ReleaseTitle = releaseTitle,
+                SeasonNumbers = [0],
+                EpisodeNumbers = Array.Empty<int>(),
+                AbsoluteEpisodeNumbers = Array.Empty<int>()
+            };
 
-                foreach (Match matchGroup in matchCollection)
-                {
-                    var episodeCaptures = matchGroup.Groups["episode"].Captures.Cast<Capture>().ToList();
-                    var absoluteEpisodeCaptures = matchGroup.Groups["absoluteepisode"].Captures.Cast<Capture>().ToList();
+            foreach (Match matchGroup in matchCollection)
+            {
+                var episodeCaptures = matchGroup.Groups["episode"].Captures.Cast<Capture>().ToList();
+                var absoluteEpisodeCaptures = matchGroup.Groups["absoluteepisode"].Captures.Cast<Capture>().ToList();
 
-                    // Allows use to return a list of 0 episodes (We can handle that as a full season release)
-                    if (episodeCaptures.Any())
+                // Allows use to return a list of 0 episodes (We can handle that as a full season release)
+                if (episodeCaptures.Any())
+                {
+                    var first = ParseNumber(episodeCaptures.First().Value);
+                    var last = ParseNumber(episodeCaptures.Last().Value);
+
+                    if (first > last)
                     {
-                        var first = ParseNumber(episodeCaptures.First().Value);
-                        var last = ParseNumber(episodeCaptures.Last().Value);
+                        return null;
+                    }
 
-                        if (first > last)
+                    var count = last - first + 1;
+                    result.EpisodeNumbers = Enumerable.Range(first, count).ToArray();
+
+                    lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, episodeCaptures.Last().EndIndex());
+
+                    if (matchGroup.Groups["special"].Success)
+                    {
+                        result.Special = true;
+                    }
+
+                    if (matchGroup.Groups["splitepisode"].Success)
+                    {
+                        result.IsSplitEpisode = true;
+                    }
+                }
+
+                if (absoluteEpisodeCaptures.Any())
+                {
+                    var first = ParseDecimal(absoluteEpisodeCaptures.First().Value);
+                    var last = ParseDecimal(absoluteEpisodeCaptures.Last().Value);
+
+                    if (first > last)
+                    {
+                        return null;
+                    }
+
+                    if ((first % 1) != 0 || (last % 1) != 0)
+                    {
+                        if (absoluteEpisodeCaptures.Count != 1)
                         {
-                            return null;
+                            return null; // Multiple matches not allowed for specials
                         }
 
-                        var count = last - first + 1;
-                        result.EpisodeNumbers = Enumerable.Range(first, count).ToArray();
+                        result.SpecialAbsoluteEpisodeNumbers = new decimal[] { first };
+                        result.Special = true;
 
-                        lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, episodeCaptures.Last().EndIndex());
+                        lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, absoluteEpisodeCaptures.First().EndIndex());
+                    }
+                    else
+                    {
+                        var count = last - first + 1;
+                        result.AbsoluteEpisodeNumbers = Enumerable.Range((int)first, (int)count).ToArray();
 
                         if (matchGroup.Groups["special"].Success)
                         {
                             result.Special = true;
                         }
 
-                        if (matchGroup.Groups["splitepisode"].Success)
-                        {
-                            result.IsSplitEpisode = true;
-                        }
+                        lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, absoluteEpisodeCaptures.Last().EndIndex());
+                    }
+                }
+
+                if (!episodeCaptures.Any() && !absoluteEpisodeCaptures.Any())
+                {
+                    // Check to see if this is an "Extras" or "SUBPACK" release, if it is, set
+                    // IsSeasonExtra so they can be filtered out
+                    if (!matchCollection[0].Groups["extras"].Value.IsNullOrWhiteSpace())
+                    {
+                        result.IsSeasonExtra = true;
                     }
 
-                    if (absoluteEpisodeCaptures.Any())
+                    // Partial season packs will have a seasonpart group so they can be differentiated
+                    // from a full season/single episode release
+                    var seasonPart = matchCollection[0].Groups["seasonpart"].Value;
+
+                    if (seasonPart.IsNotNullOrWhiteSpace())
                     {
-                        var first = ParseDecimal(absoluteEpisodeCaptures.First().Value);
-                        var last = ParseDecimal(absoluteEpisodeCaptures.Last().Value);
-
-                        if (first > last)
-                        {
-                            return null;
-                        }
-
-                        if ((first % 1) != 0 || (last % 1) != 0)
-                        {
-                            if (absoluteEpisodeCaptures.Count != 1)
-                            {
-                                return null; // Multiple matches not allowed for specials
-                            }
-
-                            result.SpecialAbsoluteEpisodeNumbers = new decimal[] { first };
-                            result.Special = true;
-
-                            lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, absoluteEpisodeCaptures.First().EndIndex());
-                        }
-                        else
-                        {
-                            var count = last - first + 1;
-                            result.AbsoluteEpisodeNumbers = Enumerable.Range((int)first, (int)count).ToArray();
-
-                            if (matchGroup.Groups["special"].Success)
-                            {
-                                result.Special = true;
-                            }
-
-                            lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, absoluteEpisodeCaptures.Last().EndIndex());
-                        }
+                        result.SeasonPart = Convert.ToInt32(seasonPart);
+                        result.IsPartialSeason = true;
                     }
-
-                    if (!episodeCaptures.Any() && !absoluteEpisodeCaptures.Any())
+                    else if (matchCollection[0].Groups["special"].Success)
                     {
-                        // Check to see if this is an "Extras" or "SUBPACK" release, if it is, set
-                        // IsSeasonExtra so they can be filtered out
-                        if (!matchCollection[0].Groups["extras"].Value.IsNullOrWhiteSpace())
-                        {
-                            result.IsSeasonExtra = true;
-                        }
-
-                        // Partial season packs will have a seasonpart group so they can be differentiated
-                        // from a full season/single episode release
-                        var seasonPart = matchCollection[0].Groups["seasonpart"].Value;
-
-                        if (seasonPart.IsNotNullOrWhiteSpace())
-                        {
-                            result.SeasonPart = Convert.ToInt32(seasonPart);
-                            result.IsPartialSeason = true;
-                        }
-                        else if (matchCollection[0].Groups["special"].Success)
-                        {
-                            result.Special = true;
-                        }
-                        else
-                        {
-                            result.FullSeason = true;
-                        }
+                        result.Special = true;
                     }
-
-                    if (episodeCaptures.Count == 2 && matchCollection[0].Groups["episodecount"].Success && episodeCaptures.Last().Value == matchCollection[0].Groups["episodecount"].Value)
+                    else
                     {
-                        result.EpisodeNumbers = Array.Empty<int>();
                         result.FullSeason = true;
                     }
                 }
 
-                var seasons = new List<int>();
-
-                foreach (Capture seasonCapture in matchCollection[0].Groups["season"].Captures)
+                if (episodeCaptures.Count == 2 && matchCollection[0].Groups["episodecount"].Success && episodeCaptures.Last().Value == matchCollection[0].Groups["episodecount"].Value)
                 {
-                    if (int.TryParse(seasonCapture.Value, out var parsedSeason))
-                    {
-                        seasons.Add(parsedSeason);
-
-                        lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, seasonCapture.EndIndex());
-                    }
-                }
-
-                var distinctSeasons = seasons.Distinct().OrderBy(s => s).ToList();
-
-                if (distinctSeasons.Count is 1 or > 2)
-                {
-                    result.SeasonNumbers = distinctSeasons;
-                }
-                else if (distinctSeasons.Count == 2)
-                {
-                    result.SeasonNumbers = Enumerable.Range(distinctSeasons.First(), distinctSeasons.Last() - distinctSeasons.First() + 1).ToList();
-                }
-                else if (!result.AbsoluteEpisodeNumbers.Any() && result.EpisodeNumbers.Any())
-                {
-                    // If no season was found and it's not an absolute only release it should be treated as a mini series and season 1
-                    result.SeasonNumbers = [1];
-                    result.IsMiniSeries = true;
+                    result.EpisodeNumbers = Array.Empty<int>();
+                    result.FullSeason = true;
                 }
             }
-            else
+
+            var seasons = new List<int>();
+
+            foreach (Capture seasonCapture in matchCollection[0].Groups["season"].Captures)
             {
-                // Try to Parse as a daily show
-
-                var airmonth = 0;
-                var airday = 0;
-
-                if (matchCollection[0].Groups["ambiguousairmonth"].Success &&
-                    matchCollection[0].Groups["ambiguousairday"].Success)
+                if (int.TryParse(seasonCapture.Value, out var parsedSeason))
                 {
-                    var ambiguousAirMonth = Convert.ToInt32(matchCollection[0].Groups["ambiguousairmonth"].Value);
-                    var ambiguousAirDay = Convert.ToInt32(matchCollection[0].Groups["ambiguousairday"].Value);
+                    seasons.Add(parsedSeason);
 
-                    if (ambiguousAirDay <= 12 && ambiguousAirMonth <= 12)
-                    {
-                        throw new InvalidDateException("Ambiguous Date, cannot validate month and day with {0} and {1}", ambiguousAirMonth, ambiguousAirDay);
-                    }
-
-                    airmonth = ambiguousAirMonth;
-                    airday = ambiguousAirDay;
+                    lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, seasonCapture.EndIndex());
                 }
-                else if (matchCollection[0].Groups["shortairmonth"].Success)
-                {
-                    var shortMonthValue = matchCollection[0].Groups["shortairmonth"].Value;
+            }
 
-                    if (ShortMonths.TryGetValue(shortMonthValue.ToLowerInvariant(), out var shortMonth))
-                    {
-                        airmonth = shortMonth;
-                        airday = Convert.ToInt32(matchCollection[0].Groups["airday"].Value);
-                    }
-                    else
-                    {
-                        throw new InvalidDateException("Unable to determine air month from month: {0}", shortMonthValue);
-                    }
-                }
-                else
-                {
-                    airmonth = Convert.ToInt32(matchCollection[0].Groups["airmonth"].Value);
-                    airday = Convert.ToInt32(matchCollection[0].Groups["airday"].Value);
-                }
+            var distinctSeasons = seasons.Distinct().OrderBy(s => s).ToList();
 
-                // Swap day and month if month is bigger than 12 (scene fail)
-                if (airmonth > 12)
-                {
-                    (airday, airmonth) = (airmonth, airday);
-                }
-
-                DateTime airDate;
-
-                try
-                {
-                    airDate = new DateTime(airYear, airmonth, airday);
-                }
-                catch (Exception)
-                {
-                    throw new InvalidDateException("Invalid date found: {0}-{1}-{2}", airYear, airmonth, airday);
-                }
-
-                // Allow early releases, but reject dates too far in the future (most likely a parse error)
-                if (airDate > DateTime.Now.AddDays(14).Date)
-                {
-                    throw new InvalidDateException("Invalid date found: {0}", airDate);
-                }
-
-                // If the parsed air date is before 1970 and the title year wasn't matched (not a match for the Plex DVR format) throw an error
-                if (airDate < new DateTime(1970, 1, 1) && matchCollection[0].Groups["titleyear"].Value.IsNullOrWhiteSpace())
-                {
-                    throw new InvalidDateException("Invalid date found: {0}", airDate);
-                }
-
-                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airyear"].EndIndex());
-                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airmonth"].EndIndex());
-                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airday"].EndIndex());
-
-                result = new ParsedEpisodeInfo
-                {
-                    ReleaseTitle = releaseTitle,
-                    SeasonNumbers = [0],
-                    AirDate = airDate.ToString(Episode.AIR_DATE_FORMAT),
-                };
-
-                var partMatch = matchCollection[0].Groups["part"];
-
-                if (partMatch.Success)
-                {
-                    result.DailyPart = Convert.ToInt32(partMatch.Value);
-                }
+            if (distinctSeasons.Count is 1 or > 2)
+            {
+                result.SeasonNumbers = distinctSeasons;
+            }
+            else if (distinctSeasons.Count == 2)
+            {
+                result.SeasonNumbers = Enumerable.Range(distinctSeasons.First(), distinctSeasons.Last() - distinctSeasons.First() + 1).ToList();
+            }
+            else if (!result.AbsoluteEpisodeNumbers.Any() && result.EpisodeNumbers.Any())
+            {
+                // If no season was found and it's not an absolute only release it should be treated as a mini series and season 1
+                result.SeasonNumbers = [1];
+                result.IsMiniSeries = true;
             }
 
             if (lastSeasonEpisodeStringIndex < releaseTitle.Length)

@@ -9606,6 +9606,11 @@
             "format": "date-time",
             "nullable": true
           },
+          "availableAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "airedAfterSeasonNumber": {
             "type": "integer",
             "format": "int32",

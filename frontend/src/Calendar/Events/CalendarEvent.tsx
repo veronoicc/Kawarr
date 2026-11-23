@@ -5,12 +5,13 @@ import { useQueueItemForEpisode } from 'Activity/Queue/Details/QueueDetailsProvi
 import { useCalendarOptions } from 'Calendar/calendarOptionsStore';
 import getStatusStyle from 'Calendar/getStatusStyle';
 import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
 import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
 import episodeEntities from 'Episode/episodeEntities';
 import getFinaleTypeName from 'Episode/getFinaleTypeName';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
-import { icons, kinds } from 'Helpers/Props';
+import { icons, kinds, sizes } from 'Helpers/Props';
 import { useSingleSeries } from 'Series/useSeries';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import formatDateTime from 'Utilities/Date/formatDateTime';
@@ -30,7 +31,10 @@ interface CalendarEventProps {
   seasonNumber: number;
   episodeNumber: number;
   absoluteEpisodeNumber?: number;
-  airDateUtc: string;
+  airDateUtc?: string;
+  availableAtUtc: string;
+  streamAirDateUtc?: string;
+  delayedUntilUtc?: string;
   monitored: boolean;
   finaleType?: string;
   hasFile: boolean;
@@ -48,6 +52,9 @@ function CalendarEvent(props: CalendarEventProps) {
     episodeNumber,
     absoluteEpisodeNumber,
     airDateUtc,
+    availableAtUtc,
+    streamAirDateUtc,
+    delayedUntilUtc,
     monitored,
     finaleType,
     hasFile,
@@ -85,8 +92,8 @@ function CalendarEvent(props: CalendarEventProps) {
     return null;
   }
 
-  const startTime = moment(airDateUtc);
-  const endTime = moment(airDateUtc).add(series.runtime, 'minutes');
+  const startTime = moment(availableAtUtc);
+  const endTime = moment(availableAtUtc).add(series.runtime, 'minutes');
   const isDownloading = !!(queueItem || grabbed);
   const isMonitored = series.monitored && monitored;
   const statusStyle = getStatusStyle(
@@ -101,7 +108,7 @@ function CalendarEvent(props: CalendarEventProps) {
     series: series.title,
     episode: `${seasonNumber}x${padNumber(episodeNumber, 2)}`,
     title,
-    airDate: formatDateTime(airDateUtc, longDateFormat, timeFormat),
+    airDate: formatDateTime(availableAtUtc, longDateFormat, timeFormat),
     status: getCalendarStatusLabel(statusStyle),
   });
 
@@ -216,11 +223,39 @@ function CalendarEvent(props: CalendarEventProps) {
         ) : null}
 
         <div className={styles.airTime}>
-          {formatTime(airDateUtc, timeFormat)} -{' '}
+          {formatTime(availableAtUtc, timeFormat)} -{' '}
           {formatTime(endTime.toISOString(), timeFormat, {
             includeMinuteZero: true,
           })}
         </div>
+
+        {airDateUtc ? (
+          <div className={styles.broadcastTime}>
+            {formatTime(moment.utc(airDateUtc).tz('Asia/Tokyo'), timeFormat, {
+              includeMinuteZero: true,
+            })}{' '}
+            {translate('Jst')}
+            {streamAirDateUtc ? (
+              <span>
+                {' '}
+                · {translate('Stream')}{' '}
+                {formatTime(streamAirDateUtc, timeFormat, {
+                  includeMinuteZero: true,
+                })}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {delayedUntilUtc && moment(delayedUntilUtc).isAfter(moment()) ? (
+          <Label
+            kind={kinds.WARNING}
+            size={sizes.SMALL}
+            title={formatDateTime(delayedUntilUtc, longDateFormat, timeFormat)}
+          >
+            {translate('Delayed')}
+          </Label>
+        ) : null}
       </div>
 
       <EpisodeDetailsModal

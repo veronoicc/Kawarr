@@ -55,6 +55,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
                                       .With(e => e.EpisodeNumber = _nextEpisodeNumber++)
                                       .With(e => e.Monitored = monitored)
                                       .With(e => e.AirDateUtc = airDateUtc)
+                                      .With(e => e.AvailableAtUtc = airDateUtc)
                                       .With(e => e.EpisodeFileId = episodeFileId)
                                       .BuildNew();
 

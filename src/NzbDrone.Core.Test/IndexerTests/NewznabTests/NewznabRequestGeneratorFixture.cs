@@ -216,11 +216,11 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             _animeSearchCriteria.AniDbEpisodeId = 126577;
             _animeSearchCriteria.AniDbId = 7525;
 
-            var tiers = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().ToList();
+            var chain = Subject.GetSearchRequests(_animeSearchCriteria);
 
-            tiers.Should().HaveCount(2);
-            tiers[0].First().Url.FullUri.Should().Contain("&eid=126577");
-            tiers[1].First().Url.FullUri.Should().Contain("&aid=7525").And.NotContain("eid=");
+            chain.Tiers.Should().Be(2);
+            chain.GetTier(0).First().First().Url.FullUri.Should().Contain("&eid=126577");
+            chain.GetTier(1).First().First().Url.FullUri.Should().Contain("&aid=7525").And.NotContain("eid=");
         }
 
         [Test]

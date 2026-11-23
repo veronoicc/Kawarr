@@ -53,9 +53,12 @@ function CalendarEventGroup({
 
   const firstEpisode = events[0];
   const lastEpisode = events[events.length - 1];
-  const airDateUtc = firstEpisode.airDateUtc;
-  const startTime = moment(airDateUtc);
-  const endTime = moment(lastEpisode.airDateUtc).add(series.runtime, 'minutes');
+  const availableAtUtc = firstEpisode.availableAtUtc;
+  const startTime = moment(availableAtUtc);
+  const endTime = moment(lastEpisode.availableAtUtc).add(
+    series.runtime,
+    'minutes'
+  );
   const seasonNumber = firstEpisode.seasonNumber;
 
   const { allDownloaded, anyGrabbed, anyMonitored, allAbsoluteEpisodeNumbers } =
@@ -228,7 +231,7 @@ function CalendarEventGroup({
 
       <div className={styles.airingInfo}>
         <div className={styles.airTime}>
-          {formatTime(airDateUtc, timeFormat)} -{' '}
+          {formatTime(availableAtUtc, timeFormat)} -{' '}
           {formatTime(endTime.toISOString(), timeFormat, {
             includeMinuteZero: true,
           })}

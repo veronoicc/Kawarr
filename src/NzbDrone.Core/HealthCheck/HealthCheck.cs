@@ -61,6 +61,7 @@ namespace NzbDrone.Core.HealthCheck
         AniDbTitlesOutdated,
         AnimeMappingsOutdated,
         CommunityDataOutdated,
+        AnimeScheduleNotConfigured,
         AppDataLocation,
         DownloadClientCheckNoneAvailable,
         DownloadClientCheckUnableToCommunicate,

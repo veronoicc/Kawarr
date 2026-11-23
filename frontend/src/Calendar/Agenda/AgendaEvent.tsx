@@ -30,7 +30,7 @@ interface AgendaEventProps {
   seasonNumber: number;
   episodeNumber: number;
   absoluteEpisodeNumber?: number;
-  airDateUtc: string;
+  availableAtUtc: string;
   monitored: boolean;
   finaleType?: string;
   hasFile: boolean;
@@ -46,7 +46,7 @@ function AgendaEvent(props: AgendaEventProps) {
     seasonNumber,
     episodeNumber,
     absoluteEpisodeNumber,
-    airDateUtc,
+    availableAtUtc,
     monitored,
     finaleType,
     hasFile,
@@ -68,8 +68,8 @@ function AgendaEvent(props: AgendaEventProps) {
 
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
-  const startTime = moment(airDateUtc);
-  const endTime = moment(airDateUtc).add(series.runtime, 'minutes');
+  const startTime = moment(availableAtUtc);
+  const endTime = moment(availableAtUtc).add(series.runtime, 'minutes');
   const downloading = !!(queueItem || grabbed);
   const isMonitored = series.monitored && monitored;
   const statusStyle = getStatusStyle(
@@ -84,7 +84,7 @@ function AgendaEvent(props: AgendaEventProps) {
     series: series.title,
     episode: `${seasonNumber}x${padNumber(episodeNumber, 2)}`,
     title,
-    airDate: formatDateTime(airDateUtc, longDateFormat, timeFormat),
+    airDate: formatDateTime(availableAtUtc, longDateFormat, timeFormat),
     status: getCalendarStatusLabel(statusStyle),
   });
 
@@ -117,7 +117,7 @@ function AgendaEvent(props: AgendaEventProps) {
       <div className={styles.overlay}>
         <div className={classNames(styles.eventWrapper, styles[statusStyle])}>
           <div className={styles.time}>
-            {formatTime(airDateUtc, timeFormat)} -{' '}
+            {formatTime(availableAtUtc, timeFormat)} -{' '}
             {formatTime(endTime.toISOString(), timeFormat, {
               includeMinuteZero: true,
             })}

@@ -33,6 +33,7 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeMonitoredServiceTests
                                         .All()
                                         .With(e => e.Monitored = true)
                                         .With(e => e.AirDateUtc = DateTime.UtcNow.AddDays(-7))
+                                        .With(e => e.AvailableAtUtc = DateTime.UtcNow.AddDays(-7))
 
                                         // Missing
                                         .TheFirst(1)
@@ -46,11 +47,13 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeMonitoredServiceTests
                                         .TheNext(1)
                                         .With(e => e.EpisodeFileId = 0)
                                         .With(e => e.AirDateUtc = DateTime.UtcNow.AddDays(7))
+                                        .With(e => e.AvailableAtUtc = DateTime.UtcNow.AddDays(7))
 
                                         // Future/TBA
                                         .TheNext(1)
                                         .With(e => e.EpisodeFileId = 0)
                                         .With(e => e.AirDateUtc = null)
+                                        .With(e => e.AvailableAtUtc = null)
                                         .Build()
                                         .ToList();
 
@@ -167,6 +170,7 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeMonitoredServiceTests
                                         .With(e => e.SeasonNumber = 1)
                                         .With(e => e.EpisodeFileId = 0)
                                         .With(e => e.AirDateUtc = DateTime.UtcNow.AddDays(-5))
+                                        .With(e => e.AvailableAtUtc = DateTime.UtcNow.AddDays(-5))
                                         .TheLast(1)
                                         .With(e => e.SeasonNumber = 2)
                                         .Build()
@@ -216,6 +220,7 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeMonitoredServiceTests
                                            .With(e => e.Monitored = true)
                                            .With(e => e.EpisodeFileId = 0)
                                            .With(e => e.AirDateUtc = DateTime.UtcNow.AddDays(-7))
+                                           .With(e => e.AvailableAtUtc = DateTime.UtcNow.AddDays(-7))
                                            .TheFirst(5)
                                            .With(e => e.SeasonNumber = 1)
                                            .TheLast(5)

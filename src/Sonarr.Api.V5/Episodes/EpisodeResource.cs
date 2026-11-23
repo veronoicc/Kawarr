@@ -41,6 +41,7 @@ namespace Sonarr.Api.V5.Episodes
         public DateTime? StreamAirDateUtc { get; set; }
         public DateTime? DubAirDateUtc { get; set; }
         public DateTime? DelayedUntilUtc { get; set; }
+        public DateTime? AvailableAtUtc { get; set; }
         public int? AiredAfterSeasonNumber { get; set; }
         public int? AiredBeforeSeasonNumber { get; set; }
         public int? AiredBeforeEpisodeNumber { get; set; }
@@ -96,6 +97,7 @@ namespace Sonarr.Api.V5.Episodes
                 StreamAirDateUtc = model.StreamAirDateUtc,
                 DubAirDateUtc = model.DubAirDateUtc,
                 DelayedUntilUtc = model.DelayedUntilUtc,
+                AvailableAtUtc = model.AvailableAtUtc,
                 AiredAfterSeasonNumber = model.AiredAfterSeasonNumber,
                 AiredBeforeSeasonNumber = model.AiredBeforeSeasonNumber,
                 AiredBeforeEpisodeNumber = model.AiredBeforeEpisodeNumber,

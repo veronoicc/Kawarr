@@ -67,7 +67,7 @@ namespace Sonarr.Api.V5.Calendar
 
             var resources = MapToResource(result, includeSeries, includeEpisodeFile, includeEpisodeImages);
 
-            return TypedResults.Ok(resources.OrderBy(e => e.AirDateUtc).ToList());
+            return TypedResults.Ok(resources.OrderBy(e => e.AvailableAtUtc).ToList());
         }
     }
 }

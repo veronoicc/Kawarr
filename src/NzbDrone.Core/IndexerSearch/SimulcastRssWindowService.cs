@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using NLog;
-using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Jobs;
 using NzbDrone.Core.Messaging.Commands;
@@ -21,19 +20,16 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly IEpisodeService _episodeService;
         private readonly ITaskManager _taskManager;
         private readonly IManageCommandQueue _commandQueue;
-        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public SimulcastRssWindowService(IEpisodeService episodeService,
                                          ITaskManager taskManager,
                                          IManageCommandQueue commandQueue,
-                                         IConfigService configService,
                                          Logger logger)
         {
             _episodeService = episodeService;
             _taskManager = taskManager;
             _commandQueue = commandQueue;
-            _configService = configService;
             _logger = logger;
         }
 
@@ -48,11 +44,11 @@ namespace NzbDrone.Core.IndexerSearch
             }
 
             var now = DateTime.UtcNow;
-            var delay = TimeSpan.FromMinutes(_configService.StreamingDelayMinutes);
+            var latest = TimeSpan.FromMinutes(WindowMinutes.Max() + 1);
 
-            // ponytail: candidates are episodes with a JST air date within ±1 day; stream times further away are ignored.
-            var due = _episodeService.EpisodesBetweenDates(now.AddDays(-1), now.AddDays(1), false, true)
-                                     .Any(e => IsInWindow(now - (e.StreamAirDateUtc ?? e.AirDateUtc + delay)));
+            // AvailableAtUtc already folds in stream/dub time and the streaming delay, so only the last half hour needs checking.
+            var due = _episodeService.EpisodesBetweenDates(now - latest, now, false, true)
+                                     .Any(e => IsInWindow(now - e.AvailableAtUtc));
 
             if (due)
             {

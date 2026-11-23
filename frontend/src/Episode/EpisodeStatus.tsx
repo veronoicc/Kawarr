@@ -27,10 +27,10 @@ function EpisodeStatus({
   const queueItem = useQueueItemForEpisode(episodeId);
   const episodeFile = useEpisodeFile(episodeFileId);
 
-  const { airDateUtc, grabbed, monitored } = episode || {};
+  const { airDateUtc, availableAtUtc, grabbed, monitored } = episode || {};
   const hasEpisodeFile = !!episodeFile;
   const isQueued = !!queueItem;
-  const hasAired = isBefore(airDateUtc);
+  const hasAired = isBefore(availableAtUtc);
 
   if (!episode) {
     return null;

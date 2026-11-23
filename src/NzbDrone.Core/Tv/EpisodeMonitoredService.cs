@@ -110,12 +110,12 @@ namespace NzbDrone.Core.Tv
             if (monitoringOptions.IgnoreEpisodesWithoutFiles)
             {
                 _logger.Debug("Unmonitoring Episodes without Files");
-                ToggleEpisodesMonitoredState(episodes.Where(e => !e.HasFile && e.AirDateUtc.HasValue && e.AirDateUtc.Value.Before(DateTime.UtcNow)), false);
+                ToggleEpisodesMonitoredState(episodes.Where(e => !e.HasFile && e.AvailableAtUtc.HasValue && e.AvailableAtUtc.Value.Before(DateTime.UtcNow)), false);
             }
             else
             {
                 _logger.Debug("Monitoring Episodes without Files");
-                ToggleEpisodesMonitoredState(episodes.Where(e => !e.HasFile && e.AirDateUtc.HasValue && e.AirDateUtc.Value.Before(DateTime.UtcNow)), true);
+                ToggleEpisodesMonitoredState(episodes.Where(e => !e.HasFile && e.AvailableAtUtc.HasValue && e.AvailableAtUtc.Value.Before(DateTime.UtcNow)), true);
             }
 
             var lastSeason = series.Seasons.Select(s => s.SeasonNumber).MaxOrDefault();

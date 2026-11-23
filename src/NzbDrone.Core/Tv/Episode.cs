@@ -50,6 +50,7 @@ namespace NzbDrone.Core.Tv
         public DateTime? StreamAirDateUtc { get; set; }
         public DateTime? DubAirDateUtc { get; set; }
         public DateTime? DelayedUntilUtc { get; set; }
+        public DateTime? AvailableAtUtc { get; set; }
 
         public string SeriesTitle { get; private set; }
 

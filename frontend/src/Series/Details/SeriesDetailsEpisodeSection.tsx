@@ -123,7 +123,7 @@ function SeriesDetailsEpisodeSection({
   // Upstream season semantics: has a file, or monitored and already aired.
   const episodeCount = items.filter(
     (item) =>
-      item.episodeFileId || (item.monitored && isBefore(item.airDateUtc))
+      item.episodeFileId || (item.monitored && isBefore(item.availableAtUtc))
   ).length;
   const series = useSingleSeries(seriesId)!;
   const episodeFiles = useContext(EpisodeFileContext);

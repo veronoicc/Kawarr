@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Tv
 
         public List<Episode> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials)
         {
-            var builder = Builder().Where<Episode>(rg => rg.AirDateUtc >= startDate && rg.AirDateUtc <= endDate)
+            var builder = Builder().Where<Episode>(rg => rg.AvailableAtUtc >= startDate && rg.AvailableAtUtc <= endDate)
                 .Join<Episode, Series>((l, r) => l.SeriesId == r.Id);
 
             if (!includeSpecials)
@@ -206,7 +206,7 @@ namespace NzbDrone.Core.Tv
             }
             else if (monitor == MonitorTypes.Future)
             {
-                predicate = "\"SeasonNumber\" > 0 AND (\"AirDateUtc\" IS NULL OR \"AirDateUtc\" >= @now)";
+                predicate = "\"SeasonNumber\" > 0 AND (\"AvailableAtUtc\" IS NULL OR \"AvailableAtUtc\" >= @now)";
                 parameters.Add("now", DateTime.UtcNow);
             }
             else if (monitor == MonitorTypes.Missing)
@@ -293,11 +293,11 @@ namespace NzbDrone.Core.Tv
         {
             if (_database.DatabaseType == DatabaseType.PostgreSQL)
             {
-                return string.Format("\"Episodes\".\"AirDateUtc\" + make_interval(mins => \"Series\".\"Runtime\") <= '{0}'",
+                return string.Format("\"Episodes\".\"AvailableAtUtc\" + make_interval(mins => \"Series\".\"Runtime\") <= '{0}'",
                                      currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
             }
 
-            return string.Format("datetime(strftime('%s', \"Episodes\".\"AirDateUtc\") + \"Series\".\"Runtime\" * 60,  'unixepoch') <= '{0}'",
+            return string.Format("datetime(strftime('%s', \"Episodes\".\"AvailableAtUtc\") + \"Series\".\"Runtime\" * 60,  'unixepoch') <= '{0}'",
                                  currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
         }
 

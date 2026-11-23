@@ -35,6 +35,7 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
                                           .With(e => e.EpisodeNumber = episodeNumber)
                                           .With(e => e.EpisodeFileId = hasFile ? 1 : 0)
                                           .With(e => e.AirDateUtc = airDateUtc)
+                                          .With(e => e.AvailableAtUtc = airDateUtc)
                                           .With(e => e.Monitored = monitored)
                                           .With(e => e.EpisodeType = seasonNumber == 0 ? AniDbEpisodeType.Special : AniDbEpisodeType.Regular)
                                           .Build();

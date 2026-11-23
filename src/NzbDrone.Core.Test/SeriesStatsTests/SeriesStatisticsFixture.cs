@@ -35,6 +35,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
                                           .With(e => e.Monitored = false)
                                           .With(e => e.SeriesId = _series.Id)
                                           .With(e => e.AirDateUtc = DateTime.Today.AddDays(5))
+                                          .With(e => e.AvailableAtUtc = DateTime.Today.AddDays(5))
                                           .BuildNew();
 
             _episodeFile = Builder<EpisodeFile>.CreateNew()
@@ -52,6 +53,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
         private void GivenOldEpisode()
         {
             _episode.AirDateUtc = DateTime.Now.AddSeconds(-10);
+            _episode.AvailableAtUtc = _episode.AirDateUtc;
         }
 
         private void GivenMonitoredEpisode()

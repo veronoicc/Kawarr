@@ -16,12 +16,14 @@ namespace NzbDrone.Core.Tv
     public class RefreshEpisodeService : IRefreshEpisodeService
     {
         private readonly IEpisodeService _episodeService;
+        private readonly IEpisodeAvailabilityService _availabilityService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public RefreshEpisodeService(IEpisodeService episodeService, IEventAggregator eventAggregator, Logger logger)
+        public RefreshEpisodeService(IEpisodeService episodeService, IEpisodeAvailabilityService availabilityService, IEventAggregator eventAggregator, Logger logger)
         {
             _episodeService = episodeService;
+            _availabilityService = availabilityService;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
@@ -112,6 +114,7 @@ namespace NzbDrone.Core.Tv
 
             AdjustMultiEpisodeAirTime(series, allEpisodes);
             AdjustDirectToDvdAirDate(series, allEpisodes);
+            _availabilityService.Stamp(series, allEpisodes);
 
             _episodeService.DeleteMany(existingEpisodes);
             _episodeService.UpdateMany(updateList);

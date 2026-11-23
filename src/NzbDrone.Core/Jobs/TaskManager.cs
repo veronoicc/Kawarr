@@ -19,6 +19,7 @@ using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
+using NzbDrone.Core.MetadataSource.AniList;
 using NzbDrone.Core.Tv.Commands;
 
 namespace NzbDrone.Core.Jobs
@@ -145,6 +146,12 @@ namespace NzbDrone.Core.Jobs
                     {
                         Interval = 1,
                         TypeName = typeof(SimulcastRssWindowCommand).FullName
+                    },
+
+                    new ScheduledTask
+                    {
+                        Interval = 6 * 60,
+                        TypeName = typeof(RefreshAiringScheduleCommand).FullName
                     }
                 };
 

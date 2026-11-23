@@ -25,7 +25,7 @@ namespace NzbDrone.Core.MetadataSource
         private static readonly Regex UrlBbCodeRegex = new Regex(@"\[url=[^\]]*\]([^\[]*)\[/url\]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex AniDbLinkRegex = new Regex(@"https?://anidb\.net/\S+ \[([^\]]+)\]", RegexOptions.Compiled);
         private static readonly Regex FractionalNumberRegex = new Regex(@"(?:^|\s)(\d{1,4}\.\d)(?:\s|$)", RegexOptions.Compiled);
-        private static readonly TimeZoneInfo Jst = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
+        internal static readonly TimeZoneInfo Jst = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
 
         public static (Series Series, List<Episode> Episodes) Map(AniDbAnime anime, AniListMedia aniList, AnimeIdMapping mapping, TitleLanguage pref)
         {

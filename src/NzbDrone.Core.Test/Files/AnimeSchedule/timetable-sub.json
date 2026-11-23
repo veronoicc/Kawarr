@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Test Anime",
+    "route": "test-anime",
+    "episodeDate": "2025-01-05T15:30:00Z",
+    "episodeNumber": 1,
+    "delayedFrom": "0001-01-01T00:00:00Z",
+    "delayedUntil": "0001-01-01T00:00:00Z",
+    "status": "Aired",
+    "airingStatus": "aired"
+  },
+  {
+    "title": "Test Anime",
+    "route": "test-anime",
+    "episodeDate": "2025-01-12T15:30:00Z",
+    "episodeNumber": 2,
+    "delayedFrom": "2025-01-12T15:30:00Z",
+    "delayedUntil": "2025-01-19T15:30:00Z",
+    "status": "Delayed",
+    "airingStatus": "delayed-air"
+  },
+  {
+    "title": "Another Anime",
+    "route": "another-anime",
+    "episodeDate": "2025-01-06T12:00:00Z",
+    "episodeNumber": 1,
+    "delayedFrom": "0001-01-01T00:00:00Z",
+    "delayedUntil": "0001-01-01T00:00:00Z",
+    "status": "Aired",
+    "airingStatus": "aired"
+  }
+]

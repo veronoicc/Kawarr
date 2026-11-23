@@ -43,6 +43,7 @@ interface Episode extends ModelBase {
   streamAirDateUtc?: string;
   dubAirDateUtc?: string;
   delayedUntilUtc?: string;
+  availableAtUtc?: string;
 }
 
 export default Episode;

@@ -1,0 +1,12 @@
+[
+  {
+    "title": "Test Anime",
+    "route": "test-anime",
+    "episodeDate": "2025-01-12T17:00:00Z",
+    "episodeNumber": 1,
+    "delayedFrom": "0001-01-01T00:00:00Z",
+    "delayedUntil": "0001-01-01T00:00:00Z",
+    "status": "Aired",
+    "airingStatus": "aired"
+  }
+]

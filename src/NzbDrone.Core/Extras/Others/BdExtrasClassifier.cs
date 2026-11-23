@@ -11,9 +11,9 @@ namespace NzbDrone.Core.Extras.Others
         Trailers
     }
 
-    // BD extras (creditless OP/ED, menus, commercials, previews, PVs). A token followed by a number (NCOP1, NCED 02, PV02, Menu_01) is an
-    // extra whatever the parser makes of it; a bare token only on a file that does not parse as an episode, so
-    // "Title - 05 - Preview of the Finale" and "S01E05 - Today's Menu" stay episodes.
+    // BD extras (creditless OP/ED, menus, commercials, previews, PVs): a name token, optionally numbered (NCOP1, NCED 02, PV02, Menu_01),
+    // on a file that is not an episode once the token and its number are taken out of the name. So "Title - 05 - Menu 2",
+    // "Title - 05 - Preview of the Finale" and "S01E05 - Today's Menu" stay episodes, "Title - NCOP 01" does not.
     public static class BdExtrasClassifier
     {
         private const string Tokens = "NCOP|NCED|Creditless|Menu|CM|Commercial|Preview|Yokoku|PV|Trailer|Teaser|Bonus";
@@ -24,16 +24,18 @@ namespace NzbDrone.Core.Extras.Others
         public static BdExtraKind Classify(string path)
         {
             var name = Path.GetFileNameWithoutExtension(path);
+            var extension = Path.GetExtension(path);
             var match = NumberedRegex.Match(name);
+            var remainder = match.Success ? name.Remove(match.Index, match.Length).Insert(match.Index, " ") : name;
 
             if (!match.Success)
             {
                 match = BareRegex.Match(name);
+            }
 
-                if (!match.Success || ParsesAsEpisode(path))
-                {
-                    return BdExtraKind.None;
-                }
+            if (!match.Success || ParsesAsEpisode(remainder + extension))
+            {
+                return BdExtraKind.None;
             }
 
             switch (match.Groups["token"].Value.ToLowerInvariant())
@@ -47,9 +49,9 @@ namespace NzbDrone.Core.Extras.Others
             }
         }
 
-        private static bool ParsesAsEpisode(string path)
+        private static bool ParsesAsEpisode(string fileName)
         {
-            var info = Parser.Parser.ParsePath(path);
+            var info = Parser.Parser.ParsePath(fileName);
 
             return info != null && (info.FullSeason ||
                                     info.EpisodeNumbers.Any() ||

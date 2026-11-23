@@ -11,6 +11,7 @@ using NzbDrone.Core.Http.CloudFlare;
 using NzbDrone.Core.ImportLists.Exceptions;
 using NzbDrone.Core.Indexers.Exceptions;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Validation;
@@ -19,15 +20,18 @@ namespace NzbDrone.Core.ImportLists.AniList.List
 {
     internal class AniListImport : AniListImportBase<AniListSettings>
     {
-        public AniListImport(IImportListRepository netImportRepository,
-                    IHttpClient httpClient,
+        private readonly IAnimeMappingService _animeMappingService;
+
+        public AniListImport(IHttpClient httpClient,
                     IImportListStatusService importListStatusService,
                     IConfigService configService,
                     IParsingService parsingService,
                     ILocalizationService localizationService,
+                    IAnimeMappingService animeMappingService,
                     Logger logger)
-        : base(netImportRepository, httpClient, importListStatusService, configService, parsingService, localizationService, logger)
+        : base(httpClient, importListStatusService, configService, parsingService, localizationService, logger)
         {
+            _animeMappingService = animeMappingService;
         }
 
         public override string Name => _localizationService.GetLocalizedString("TypeOfList", new Dictionary<string, object> { { "typeOfList", "AniList" } });
@@ -36,14 +40,13 @@ namespace NzbDrone.Core.ImportLists.AniList.List
         {
             return new AniListRequestGenerator()
             {
-                Settings = Settings,
-                ClientId = ClientId
+                Settings = Settings
             };
         }
 
         public override AniListParser GetParser()
         {
-            return new AniListParser(Settings);
+            return new AniListParser(Settings, _animeMappingService);
         }
 
         protected override ImportListFetchResult FetchItems(Func<IImportListRequestGenerator, ImportListPageableRequestChain> pageableRequestChainSelector, bool isRecent = false)

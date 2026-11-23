@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Net.Http;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 
 namespace NzbDrone.Core.ImportLists.AniList.List
@@ -8,7 +7,6 @@ namespace NzbDrone.Core.ImportLists.AniList.List
     public class AniListRequestGenerator : IImportListRequestGenerator
     {
         public AniListSettings Settings { get; set; }
-        public string ClientId { get; set; }
 
         public ImportListPageableRequestChain GetListItems()
         {
@@ -35,11 +33,6 @@ namespace NzbDrone.Core.ImportLists.AniList.List
                 statusType = BuildStatusFilter(),
                 page
             }));
-
-            if (Settings.AccessToken.IsNotNullOrWhiteSpace())
-            {
-                request.HttpRequest.Headers.Add("Authorization", "Bearer " + Settings.AccessToken);
-            }
 
             return request;
         }

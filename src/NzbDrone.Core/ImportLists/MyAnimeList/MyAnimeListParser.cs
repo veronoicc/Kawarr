@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using NLog;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
 using NzbDrone.Common.Serializer;
+using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.ImportLists.MyAnimeList
 {
-    public class MyAnimeListParser(MyAnimeListSettings settings) : IParseImportListResponse
+    public class MyAnimeListParser(MyAnimeListSettings settings, IAnimeMappingService mappings) : IParseImportListResponse
     {
         private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(MyAnimeListParser));
         private readonly MyAnimeListSettings _settings = settings;
+        private readonly IAnimeMappingService _mappings = mappings;
 
         public IList<ImportListItemInfo> ParseResponse(ImportListResponse importListResponse)
         {
@@ -25,11 +26,22 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
                     continue;
                 }
 
-                series.AddIfNotNull(new ImportListItemInfo
+                var item = new ImportListItemInfo
                 {
                     Title = show.AnimeListInfo.Title,
                     MalId = show.AnimeListInfo.Id
-                });
+                };
+
+                // Entries without an AniDB mapping stay on the list (so list-sync cleaning still matches them) but cannot be added.
+                var mapping = _mappings.FindByMalId(show.AnimeListInfo.Id);
+
+                if (mapping != null)
+                {
+                    item.AniDbId = mapping.AniDbId;
+                    item.AniListId = mapping.AniListId ?? 0;
+                }
+
+                series.Add(item);
             }
 
             return series;

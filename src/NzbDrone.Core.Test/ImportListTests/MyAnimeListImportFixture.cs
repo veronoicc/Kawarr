@@ -1,0 +1,58 @@
+using System.Linq;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Common.Http;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.ImportLists;
+using NzbDrone.Core.ImportLists.MyAnimeList;
+using NzbDrone.Core.MetadataSource.Mappings;
+using NzbDrone.Core.Test.Framework;
+
+namespace NzbDrone.Core.Test.ImportListTests
+{
+    [TestFixture]
+    public class MyAnimeListImportFixture : CoreTest<MyAnimeListImport>
+    {
+        private const string Body = "{\"data\":[{\"node\":{\"id\":8769,\"title\":\"Oreimo\"},\"list_status\":{\"status\":\"watching\",\"score\":8}}]}";
+
+        [SetUp]
+        public void Setup()
+        {
+            Subject.Definition = new ImportListDefinition
+            {
+                Id = 1,
+                Name = "MAL",
+                Settings = new MyAnimeListSettings { Username = "veronoi", ListStatus = (int)MyAnimeListStatus.Watching }
+            };
+
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.MalClientId).Returns("client-123");
+            Mocker.GetMock<IAnimeMappingService>()
+                  .Setup(m => m.FindByMalId(8769))
+                  .Returns(new AnimeIdMapping { AniDbId = 7525, AniListId = 8769, MalId = 8769 });
+        }
+
+        [Test]
+        public void should_send_client_id_header()
+        {
+            HttpRequest sent = null;
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Execute(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r =>
+                  {
+                      sent = r;
+                      return new HttpResponse(r, new HttpHeader(), Body);
+                  });
+
+            var result = Subject.Fetch();
+
+            sent.Headers["X-MAL-CLIENT-ID"].Should().Be("client-123");
+            sent.Headers.ContainsKey("Authorization").Should().BeFalse();
+            sent.Url.ToString().Should().StartWith("https://api.myanimelist.net/v2/users/veronoi/animelist");
+            sent.Url.ToString().Should().Contain("status=watching");
+
+            result.Series.Single().AniDbId.Should().Be(7525);
+        }
+    }
+}

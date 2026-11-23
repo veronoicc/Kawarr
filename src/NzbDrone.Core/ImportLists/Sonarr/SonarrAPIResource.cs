@@ -6,7 +6,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
     {
         public string Title { get; set; }
         public string SortTitle { get; set; }
-        public int TvdbId { get; set; }
+        public int AniDbId { get; set; }
         public string Overview { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
         public bool Monitored { get; set; }

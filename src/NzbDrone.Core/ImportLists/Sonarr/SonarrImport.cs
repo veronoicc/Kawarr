@@ -16,7 +16,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
     public class SonarrImport : ImportListBase<SonarrSettings>
     {
         private readonly ISonarrV3Proxy _sonarrV3Proxy;
-        public override string Name => "Sonarr";
+        public override string Name => "Kawarr";
 
         public override ImportListType ListType => ImportListType.Program;
         public override TimeSpan MinRefreshInterval => TimeSpan.FromMinutes(5);
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
                     var info = new ImportListItemInfo
                     {
-                        TvdbId = item.TvdbId,
+                        AniDbId = item.AniDbId,
                         Title = item.Title
                     };
 

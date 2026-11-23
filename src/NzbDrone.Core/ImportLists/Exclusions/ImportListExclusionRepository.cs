@@ -6,7 +6,7 @@ namespace NzbDrone.Core.ImportLists.Exclusions
 {
     public interface IImportListExclusionRepository : IBasicRepository<ImportListExclusion>
     {
-        ImportListExclusion FindByTvdbId(int tvdbId);
+        ImportListExclusion FindByAniDbId(int aniDbId);
     }
 
     public class ImportListExclusionRepository : BasicRepository<ImportListExclusion>, IImportListExclusionRepository
@@ -16,9 +16,9 @@ namespace NzbDrone.Core.ImportLists.Exclusions
         {
         }
 
-        public ImportListExclusion FindByTvdbId(int tvdbId)
+        public ImportListExclusion FindByAniDbId(int aniDbId)
         {
-            return Query(m => m.TvdbId == tvdbId).SingleOrDefault();
+            return Query(m => m.AniDbId == aniDbId).SingleOrDefault();
         }
     }
 }

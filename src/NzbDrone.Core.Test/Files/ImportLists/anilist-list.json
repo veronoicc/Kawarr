@@ -1,0 +1,35 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": { "currentPage": 1, "lastPage": 1, "hasNextPage": false },
+      "mediaList": [
+        {
+          "status": "CURRENT",
+          "progress": 3,
+          "media": {
+            "id": 8769,
+            "format": "TV",
+            "title": { "userPreferred": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai", "romaji": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" },
+            "status": "FINISHED",
+            "episodes": 12,
+            "startDate": { "year": 2010, "month": 10, "day": 3 },
+            "endDate": { "year": 2010, "month": 12, "day": 19 }
+          }
+        },
+        {
+          "status": "PLANNING",
+          "progress": 0,
+          "media": {
+            "id": 99999999,
+            "format": "TV",
+            "title": { "userPreferred": "Unmapped Show", "romaji": "Unmapped Show" },
+            "status": "FINISHED",
+            "episodes": 12,
+            "startDate": { "year": 2020, "month": 1, "day": 1 },
+            "endDate": { "year": 2020, "month": 3, "day": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

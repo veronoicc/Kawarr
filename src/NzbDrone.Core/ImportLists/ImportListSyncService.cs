@@ -9,7 +9,6 @@ using NzbDrone.Core.ImportLists.ImportListItems;
 using NzbDrone.Core.Jobs;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.ThingiProvider.Events;
 using NzbDrone.Core.Tv;
@@ -23,7 +22,6 @@ namespace NzbDrone.Core.ImportLists
         private readonly IImportListExclusionService _importListExclusionService;
         private readonly IImportListItemService _importListItemService;
         private readonly IFetchAndParseImportList _listFetcherAndParser;
-        private readonly ISearchForNewSeries _seriesSearchService;
         private readonly ISeriesService _seriesService;
         private readonly IAddSeriesService _addSeriesService;
         private readonly IConfigService _configService;
@@ -35,7 +33,6 @@ namespace NzbDrone.Core.ImportLists
             IImportListExclusionService importListExclusionService,
             IImportListItemService importListItemService,
             IFetchAndParseImportList listFetcherAndParser,
-            ISearchForNewSeries seriesSearchService,
             ISeriesService seriesService,
             IAddSeriesService addSeriesService,
             IConfigService configService,
@@ -47,7 +44,6 @@ namespace NzbDrone.Core.ImportLists
             _importListExclusionService = importListExclusionService;
             _importListItemService = importListItemService;
             _listFetcherAndParser = listFetcherAndParser;
-            _seriesSearchService = seriesSearchService;
             _seriesService = seriesService;
             _addSeriesService = addSeriesService;
             _configService = configService;
@@ -134,11 +130,11 @@ namespace NzbDrone.Core.ImportLists
 
             var reportNumber = 1;
 
-            var excludedTvdbIds = _importListExclusionService.All().Select(e => e.TvdbId).ToHashSet();
+            var excludedAniDbIds = _importListExclusionService.All().Select(e => e.AniDbId).ToHashSet();
             var importLists = _importListFactory.All();
 
-            var existingSeriesIds = _seriesService.AllSeriesTvdbIds().ToDictionary(x => x.Value, x => x.Key);
-            var pendingSeriesByTvdbId = new Dictionary<int, Series>();
+            var existingSeriesIds = _seriesService.AllSeriesAniDbIds().ToDictionary(x => x.Value, x => x.Key);
+            var pendingSeriesByAniDbId = new Dictionary<int, Series>();
 
             var existingSeriesToUpdate = new Dictionary<int, HashSet<int>>();
 
@@ -155,96 +151,37 @@ namespace NzbDrone.Core.ImportLists
                     continue;
                 }
 
-                // Map by IMDb ID if we have it
-                if (item.TvdbId <= 0 && item.ImdbId.IsNotNullOrWhiteSpace())
+                // Lists resolve AniDB ids through the anime mappings while parsing; items without one cannot be added.
+                if (item.AniDbId <= 0)
                 {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByImdbId(item.ImdbId)
-                        .FirstOrDefault();
-
-                    if (mappedSeries != null)
-                    {
-                        item.TvdbId = mappedSeries.TvdbId;
-                        item.Title = mappedSeries?.Title;
-                    }
-                }
-
-                // Map by TMDb ID if we have it
-                if (item.TvdbId <= 0 && item.TmdbId > 0)
-                {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByTmdbId(item.TmdbId)
-                        .FirstOrDefault();
-
-                    if (mappedSeries != null)
-                    {
-                        item.TvdbId = mappedSeries.TvdbId;
-                        item.Title = mappedSeries?.Title;
-                    }
-                }
-
-                // Map by AniList ID if we have it
-                if (item.TvdbId <= 0 && item.AniListId > 0)
-                {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByAniListId(item.AniListId)
-                        .FirstOrDefault();
-
-                    if (mappedSeries == null)
-                    {
-                        _logger.Debug("Rejected, unable to find matching TVDB ID for Anilist ID: {0} [{1}]", item.AniListId, item.Title);
-
-                        continue;
-                    }
-
-                    item.TvdbId = mappedSeries.TvdbId;
-                    item.Title = mappedSeries.Title;
-                }
-
-                // Map by MyAniList ID if we have it
-                if (item.TvdbId <= 0 && item.MalId > 0)
-                {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByMyAnimeListId(item.MalId)
-                        .FirstOrDefault();
-
-                    if (mappedSeries == null)
-                    {
-                        _logger.Debug("Rejected, unable to find matching TVDB ID for MAL ID: {0} [{1}]", item.MalId, item.Title);
-
-                        continue;
-                    }
-
-                    item.TvdbId = mappedSeries.TvdbId;
-                    item.Title = mappedSeries.Title;
-                }
-
-                if (item.TvdbId == 0)
-                {
-                    _logger.Debug("[{0}] Rejected, unable to find TVDB ID", item.Title);
+                    _logger.Debug("[{0}] Rejected, unable to find AniDB ID", item.Title);
                     continue;
                 }
 
                 // Check to see if series excluded
-                if (excludedTvdbIds.Contains(item.TvdbId))
+                if (excludedAniDbIds.Contains(item.AniDbId))
                 {
-                    _logger.Debug("{0} [{1}] Rejected due to list exclusion", item.TvdbId, item.Title);
+                    _logger.Debug("{0} [{1}] Rejected due to list exclusion", item.AniDbId, item.Title);
                     continue;
                 }
 
                 // Break if Series Exists in DB, if it exists, update the tags with the tags in the import list and move to the next item
-                if (existingSeriesIds.TryGetValue(item.TvdbId, out var existingSeriesId))
+                if (existingSeriesIds.TryGetValue(item.AniDbId, out var existingSeriesId))
                 {
                     QueueTagsOnPendingSeries(importList, existingSeriesToUpdate, existingSeriesId);
 
-                    _logger.Debug("{0} [{1}] Rejected, series exists in database", item.TvdbId, item.Title);
+                    _logger.Debug("{0} [{1}] Rejected, series exists in database", item.AniDbId, item.Title);
                     continue;
                 }
 
                 // Append Series if not already in DB or already on add list
-                if (!pendingSeriesByTvdbId.TryGetValue(item.TvdbId, out var pendingSeries))
+                if (!pendingSeriesByAniDbId.TryGetValue(item.AniDbId, out var pendingSeries))
                 {
                     var monitored = importList.ShouldMonitor != MonitorTypes.None;
 
                     pendingSeries = new Series
                     {
-                        TvdbId = item.TvdbId,
+                        AniDbId = item.AniDbId,
                         Title = item.Title,
                         Year = item.Year,
                         Monitored = monitored,
@@ -264,7 +201,7 @@ namespace NzbDrone.Core.ImportLists
                         }
                     };
 
-                    pendingSeriesByTvdbId.Add(item.TvdbId, pendingSeries);
+                    pendingSeriesByAniDbId.Add(item.AniDbId, pendingSeries);
                     seriesToAdd.Add(pendingSeries);
                 }
                 else
@@ -325,7 +262,7 @@ namespace NzbDrone.Core.ImportLists
 
                 if (currentTagsCount != series.Tags.Count)
                 {
-                    _logger.Debug("{0} [{1}] tagged existing series", series.TvdbId, series.Title);
+                    _logger.Debug("{0} [{1}] tagged existing series", series.AniDbId, series.Title);
                     seriesWithUpdatedTags.Add(series);
                 }
             }
@@ -387,7 +324,7 @@ namespace NzbDrone.Core.ImportLists
 
                 series.Tags.ExceptWith(tagsToRemove);
 
-                _logger.Debug("{0} [{1}] no longer on import lists, removed tags", series.TvdbId, series.Title);
+                _logger.Debug("{0} [{1}] no longer on import lists, removed tags", series.AniDbId, series.Title);
                 seriesWithUpdatedTags.Add(series);
             }
 
@@ -403,9 +340,7 @@ namespace NzbDrone.Core.ImportLists
 
         private class ListItemIds
         {
-            private readonly HashSet<int> _tvdbIds;
-            private readonly HashSet<string> _imdbIds;
-            private readonly HashSet<int> _tmdbIds;
+            private readonly HashSet<int> _aniDbIds;
             private readonly HashSet<int> _malIds;
             private readonly HashSet<int> _aniListIds;
 
@@ -413,18 +348,14 @@ namespace NzbDrone.Core.ImportLists
             {
                 var items = listItems.ToList();
 
-                _tvdbIds = items.Select(l => l.TvdbId).ToHashSet();
-                _imdbIds = items.Where(l => l.ImdbId.IsNotNullOrWhiteSpace()).Select(l => l.ImdbId).ToHashSet();
-                _tmdbIds = items.Select(l => l.TmdbId).ToHashSet();
+                _aniDbIds = items.Select(l => l.AniDbId).ToHashSet();
                 _malIds = items.Select(l => l.MalId).ToHashSet();
                 _aniListIds = items.Select(l => l.AniListId).ToHashSet();
             }
 
             public bool Contains(Series series)
             {
-                return _tvdbIds.Contains(series.TvdbId) ||
-                       (series.ImdbId.IsNotNullOrWhiteSpace() && _imdbIds.Contains(series.ImdbId)) ||
-                       _tmdbIds.Contains(series.TmdbId) ||
+                return _aniDbIds.Contains(series.AniDbId) ||
                        series.MalIds.Overlaps(_malIds) ||
                        series.AniListIds.Overlaps(_aniListIds);
             }

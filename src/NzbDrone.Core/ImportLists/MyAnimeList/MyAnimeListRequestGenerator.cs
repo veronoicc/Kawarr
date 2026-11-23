@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NzbDrone.Common.Http;
 
@@ -6,6 +7,9 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
     public class MyAnimeListRequestGenerator : IImportListRequestGenerator
     {
         public MyAnimeListSettings Settings { get; set; }
+
+        // MalClientId from the metadata source settings; MAL answers public lists to any client id.
+        public string ClientId { get; set; }
 
         private static readonly Dictionary<MyAnimeListStatus, string> StatusMapping = new Dictionary<MyAnimeListStatus, string>
         {
@@ -30,7 +34,7 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
             var status = (MyAnimeListStatus)Settings.ListStatus;
             var requestBuilder = new HttpRequestBuilder(Settings.BaseUrl.Trim());
 
-            requestBuilder.Resource("users/@me/animelist");
+            requestBuilder.Resource($"users/{Uri.EscapeDataString(Settings.Username.Trim())}/animelist");
             requestBuilder.AddQueryParam("fields", "list_status");
             requestBuilder.AddQueryParam("limit", "1000");
             requestBuilder.Accept(HttpAccept.Json);
@@ -42,7 +46,7 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
             var httpReq = new ImportListRequest(requestBuilder.Build());
 
-            httpReq.HttpRequest.Headers.Add("Authorization", $"Bearer {Settings.AccessToken}");
+            httpReq.HttpRequest.Headers.Add("X-MAL-CLIENT-ID", ClientId);
 
             yield return httpReq;
         }

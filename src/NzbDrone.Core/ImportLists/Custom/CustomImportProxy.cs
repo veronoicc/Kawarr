@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Net;
 
 using FluentValidation.Results;
@@ -16,7 +18,7 @@ namespace NzbDrone.Core.ImportLists.Custom
 {
     public interface ICustomImportProxy
     {
-        List<CustomSeries> GetSeries(CustomSettings settings);
+        List<int> GetAniDbIds(CustomSettings settings);
         ValidationFailure Test(CustomSettings settings);
     }
 
@@ -33,16 +35,16 @@ namespace NzbDrone.Core.ImportLists.Custom
             _logger = logger;
         }
 
-        public List<CustomSeries> GetSeries(CustomSettings settings)
+        public List<int> GetAniDbIds(CustomSettings settings)
         {
-            return Execute<CustomSeries>(settings);
+            return Execute(settings);
         }
 
         public ValidationFailure Test(CustomSettings settings)
         {
             try
             {
-                GetSeries(settings);
+                GetAniDbIds(settings);
             }
             catch (HttpException ex)
             {
@@ -64,19 +66,35 @@ namespace NzbDrone.Core.ImportLists.Custom
             return null;
         }
 
-        private List<TResource> Execute<TResource>(CustomSettings settings)
+        // A JSON array of AniDB ids, or plain text with one AniDB id per line (blank lines and '#' comments ignored).
+        private static List<int> ParseAniDbIds(string content)
+        {
+            content = content.Trim();
+
+            if (content.StartsWith('['))
+            {
+                return JsonConvert.DeserializeObject<List<int>>(content);
+            }
+
+            return content.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                          .Select(l => l.Trim())
+                          .Where(l => l.Length > 0 && !l.StartsWith('#'))
+                          .Select(l => int.Parse(l, CultureInfo.InvariantCulture))
+                          .ToList();
+        }
+
+        private List<int> Execute(CustomSettings settings)
         {
             if (settings.BaseUrl.IsNullOrWhiteSpace())
             {
-                return new List<TResource>();
+                return new List<int>();
             }
 
             var baseUrl = settings.BaseUrl.TrimEnd('/');
-            var request = new HttpRequestBuilder(baseUrl).Accept(HttpAccept.Json).AllowRedirect().Build();
+            var request = new HttpRequestBuilder(baseUrl).AllowRedirect().Build();
             var response = _httpClient.Get(request);
-            var results = JsonConvert.DeserializeObject<List<TResource>>(response.Content);
 
-            return results;
+            return ParseAniDbIds(response.Content);
         }
     }
 }

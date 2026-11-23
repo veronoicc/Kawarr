@@ -22,7 +22,7 @@ namespace Sonarr.Api.V3.ImportLists
         {
             _importListExclusionService = importListExclusionService;
 
-            SharedValidator.RuleFor(c => c.TvdbId).Cascade(CascadeMode.Stop)
+            SharedValidator.RuleFor(c => c.AniDbId).Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .SetValidator(importListExclusionExistsValidator);
 

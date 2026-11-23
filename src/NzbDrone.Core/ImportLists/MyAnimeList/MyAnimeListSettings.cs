@@ -10,9 +10,7 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
         public MalSettingsValidator()
         {
             RuleFor(c => c.BaseUrl).ValidRootUrl();
-            RuleFor(c => c.AccessToken).NotEmpty()
-                                       .OverridePropertyName("SignIn")
-                                       .WithMessage("Must authenticate with MyAnimeList");
+            RuleFor(c => c.Username).NotEmpty();
 
             RuleFor(c => c.MinimumScore)
                 .InclusiveBetween(0, 10)
@@ -34,23 +32,14 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
         public override string BaseUrl { get; set; }  = "https://api.myanimelist.net/v2";
 
-        [FieldDefinition(0, Label = "ImportListsMyAnimeListSettingsListStatus", Type = FieldType.Select, SelectOptions = typeof(MyAnimeListStatus), HelpText = "ImportListsMyAnimeListSettingsListStatusHelpText")]
+        [FieldDefinition(0, Label = "Username", HelpText = "ImportListsMyAnimeListSettingsUsernameHelpText")]
+        public string Username { get; set; }
+
+        [FieldDefinition(1, Label = "ImportListsMyAnimeListSettingsListStatus", Type = FieldType.Select, SelectOptions = typeof(MyAnimeListStatus), HelpText = "ImportListsMyAnimeListSettingsListStatusHelpText")]
         public int ListStatus { get; set; }
 
-        [FieldDefinition(1, Label = "ImportListsMyAnimeListSettingsScore", HelpText = "ImportListsMyAnimeListSettingsScoreHelpText")]
+        [FieldDefinition(2, Label = "ImportListsMyAnimeListSettingsScore", HelpText = "ImportListsMyAnimeListSettingsScoreHelpText")]
         public int MinimumScore { get; set; } = 0;
-
-        [FieldDefinition(0, Label = "ImportListsSettingsAccessToken", Type = FieldType.Textbox, Hidden = HiddenType.Hidden)]
-        public string AccessToken { get; set; }
-
-        [FieldDefinition(0, Label = "ImportListsSettingsRefreshToken", Type = FieldType.Textbox, Hidden = HiddenType.Hidden)]
-        public string RefreshToken { get; set; }
-
-        [FieldDefinition(0, Label = "ImportListsSettingsExpires", Type = FieldType.Textbox, Hidden = HiddenType.Hidden)]
-        public DateTime Expires { get; set; }
-
-        [FieldDefinition(99, Label = "ImportListsMyAnimeListSettingsAuthenticateWithMyAnimeList", Type = FieldType.OAuth)]
-        public string SignIn { get; set; }
 
         public override NzbDroneValidationResult Validate()
         {

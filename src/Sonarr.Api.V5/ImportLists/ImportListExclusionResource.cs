@@ -5,7 +5,7 @@ namespace Sonarr.Api.V5.ImportLists;
 
 public class ImportListExclusionResource : RestResource
 {
-    public int TvdbId { get; set; }
+    public int AniDbId { get; set; }
     public string? Title { get; set; }
 }
 
@@ -16,7 +16,7 @@ public static class ImportListExclusionResourceMapper
         return new ImportListExclusionResource
         {
             Id = model.Id,
-            TvdbId = model.TvdbId,
+            AniDbId = model.AniDbId,
             Title = model.Title,
         };
     }
@@ -26,7 +26,7 @@ public static class ImportListExclusionResourceMapper
         return new ImportListExclusion
         {
             Id = resource.Id,
-            TvdbId = resource.TvdbId,
+            AniDbId = resource.AniDbId,
             Title = resource.Title
         };
     }

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Net;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.ImportLists.Exceptions;
+using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.ImportLists.AniList.List
@@ -10,10 +11,12 @@ namespace NzbDrone.Core.ImportLists.AniList.List
     public class AniListParser : IParseImportListResponse
     {
         private readonly AniListSettings _settings;
+        private readonly IAnimeMappingService _mappings;
 
-        public AniListParser(AniListSettings settings)
+        public AniListParser(AniListSettings settings, IAnimeMappingService mappings)
         {
             _settings = settings;
+            _mappings = mappings;
         }
 
         public virtual IList<ImportListItemInfo> ParseResponse(ImportListResponse importListResponse)
@@ -52,6 +55,15 @@ namespace NzbDrone.Core.ImportLists.AniList.List
                     AniListId = media.Id,
                     Title = media.Title.UserPreferred ?? media.Title.UserRomaji
                 };
+
+                // Entries without an AniDB mapping stay on the list (so list-sync cleaning still matches them) but cannot be added.
+                var mapping = _mappings.FindByAniListId(media.Id);
+
+                if (mapping != null)
+                {
+                    entry.AniDbId = mapping.AniDbId;
+                    entry.MalId = mapping.MalId ?? 0;
+                }
 
                 result.Add(entry);
             }

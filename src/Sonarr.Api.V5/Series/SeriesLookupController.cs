@@ -52,7 +52,7 @@ public class SeriesLookupController : Controller
             resource.Folder = _fileNameBuilder.GetSeriesFolder(currentSeries);
             resource.Folders = [];
             resource.Statistics = new SeriesStatistics().ToResource(resource.Seasons);
-            resource.IsExcluded = _importListExclusionService.FindByTvdbId(currentSeries.TvdbId) is not null;
+            resource.IsExcluded = _importListExclusionService.FindByAniDbId(currentSeries.AniDbId) is not null;
 
             foreach (var translation in currentSeries.Translations)
             {

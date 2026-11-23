@@ -84,7 +84,7 @@ namespace NzbDrone.Core.ImportLists
 
         protected virtual IList<ImportListItemInfo> CleanupListItems(IEnumerable<ImportListItemInfo> releases)
         {
-            var result = releases.DistinctBy(r => new { r.Title, r.TvdbId, r.TmdbId, r.ImdbId }).ToList();
+            var result = releases.DistinctBy(r => new { r.Title, r.AniDbId, r.MalId, r.AniListId }).ToList();
 
             result.ForEach(c =>
             {

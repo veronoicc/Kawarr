@@ -7,7 +7,6 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.ImportLists.ImportListItems;
-using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
 
@@ -30,10 +29,6 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             _listSeries = Builder<ImportListItemInfo>.CreateListOfSize(5)
                 .Build().ToList();
-
-            Mocker.GetMock<ISearchForNewSeries>()
-                .Setup(v => v.SearchForNewSeriesByImdbId(It.IsAny<string>()))
-                .Returns((string value) => new List<Tv.Series>() { new Tv.Series() { ImdbId = value } });
         }
 
         private Mock<IImportList> WithList(int id, bool enabled, bool enabledAuto, ImportListFetchResult fetchResult, TimeSpan? minRefresh = null, int? lastSyncOffset = null, int? syncDeletedCount = null)
@@ -121,13 +116,13 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
-        public void should_not_deduplicate_items_with_same_title_but_different_tmdb_id()
+        public void should_not_deduplicate_items_with_same_title_but_different_anidb_id()
         {
             var series = new List<ImportListItemInfo>
             {
-                new() { Title = "Doctor Who", TvdbId = 0, TmdbId = 1 },
-                new() { Title = "Doctor Who", TvdbId = 0, TmdbId = 2 },
-                new() { Title = "Doctor Who", TvdbId = 0, TmdbId = 3 }
+                new() { Title = "Doctor Who", AniDbId = 1 },
+                new() { Title = "Doctor Who", AniDbId = 2 },
+                new() { Title = "Doctor Who", AniDbId = 3 }
             };
 
             WithList(1, true, true, new ImportListFetchResult { Series = series });
@@ -136,12 +131,12 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
-        public void should_deduplicate_items_with_same_tmdb_id_and_title()
+        public void should_deduplicate_items_with_same_anidb_id_and_title()
         {
             var series = new List<ImportListItemInfo>
             {
-                new() { Title = "Doctor Who", TvdbId = 0, TmdbId = 1 },
-                new() { Title = "Doctor Who", TvdbId = 0, TmdbId = 1 }
+                new() { Title = "Doctor Who", AniDbId = 1 },
+                new() { Title = "Doctor Who", AniDbId = 1 }
             };
 
             WithList(1, true, true, new ImportListFetchResult { Series = series });

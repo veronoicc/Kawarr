@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Common.Http;
+using NzbDrone.Core.ImportLists;
+using NzbDrone.Core.ImportLists.Kitsu;
+using NzbDrone.Core.MetadataSource.Mappings;
+using NzbDrone.Core.Test.Framework;
+
+namespace NzbDrone.Core.Test.ImportListTests
+{
+    [TestFixture]
+    public class KitsuImportFixture : CoreTest<KitsuImport>
+    {
+        private readonly List<HttpRequest> _requests = new();
+
+        [SetUp]
+        public void Setup()
+        {
+            Subject.Definition = new ImportListDefinition
+            {
+                Id = 1,
+                Name = "Kitsu",
+                Settings = new KitsuSettings { Username = "veronoi", ListStatus = (int)KitsuStatus.Current }
+            };
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Get(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r =>
+                  {
+                      _requests.Add(r);
+
+                      var body = r.Url.Path.EndsWith("/users")
+                          ? ReadAllText("Files/ImportLists/kitsu-users.json")
+                          : ReadAllText("Files/ImportLists/kitsu-library-entries.json");
+
+                      return new HttpResponse(r, new HttpHeader(), body);
+                  });
+        }
+
+        [Test]
+        public void should_resolve_user_and_map_anidb_from_mappings()
+        {
+            Mocker.GetMock<IAnimeMappingService>()
+                  .Setup(m => m.FindByKitsuId(12))
+                  .Returns(new AnimeIdMapping { AniDbId = 4242, MalId = 7, AniListId = 8 });
+
+            var items = Subject.GetListItems();
+
+            System.Uri.UnescapeDataString(_requests[0].Url.ToString()).Should().Contain("filter[slug]=veronoi");
+            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[user_id]=55555");
+            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[status]=current");
+            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("include=anime.mappings");
+
+            items.Should().HaveCount(2);
+            items[0].Title.Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
+            items[0].AniDbId.Should().Be(7525);
+            items[1].AniDbId.Should().Be(4242);
+            items[1].MalId.Should().Be(7);
+        }
+
+        [Test]
+        public void should_leave_anidb_id_unset_when_no_mapping_exists()
+        {
+            var items = Subject.GetListItems();
+
+            items[1].AniDbId.Should().Be(0);
+        }
+    }
+}

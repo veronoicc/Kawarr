@@ -14,7 +14,7 @@ namespace NzbDrone.Core.ImportLists.Exclusions
         void Delete(int id);
         void Delete(List<int> ids);
         ImportListExclusion Get(int id);
-        ImportListExclusion FindByTvdbId(int tvdbId);
+        ImportListExclusion FindByAniDbId(int aniDbId);
         ImportListExclusion Update(ImportListExclusion importListExclusion);
     }
 
@@ -52,9 +52,9 @@ namespace NzbDrone.Core.ImportLists.Exclusions
             return _repo.Get(id);
         }
 
-        public ImportListExclusion FindByTvdbId(int tvdbId)
+        public ImportListExclusion FindByAniDbId(int aniDbId)
         {
-            return _repo.FindByTvdbId(tvdbId);
+            return _repo.FindByAniDbId(aniDbId);
         }
 
         public List<ImportListExclusion> All()
@@ -76,9 +76,9 @@ namespace NzbDrone.Core.ImportLists.Exclusions
 
             var exclusionsToAdd = new List<ImportListExclusion>();
 
-            foreach (var series in message.Series.DistinctBy(s => s.TvdbId))
+            foreach (var series in message.Series.DistinctBy(s => s.AniDbId))
             {
-                var existingExclusion = _repo.FindByTvdbId(series.TvdbId);
+                var existingExclusion = _repo.FindByAniDbId(series.AniDbId);
 
                 if (existingExclusion != null)
                 {
@@ -87,7 +87,7 @@ namespace NzbDrone.Core.ImportLists.Exclusions
 
                 exclusionsToAdd.Add(new ImportListExclusion
                 {
-                    TvdbId = series.TvdbId,
+                    AniDbId = series.AniDbId,
                     Title = series.Title
                 });
             }

@@ -1,22 +1,28 @@
 using System;
+using System.Collections.Generic;
+using FluentValidation.Results;
 using NLog;
+using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.ImportLists.MyAnimeList
 {
     public class MyAnimeListImport : HttpImportListBase<MyAnimeListSettings>
     {
+        private readonly IAnimeMappingService _animeMappingService;
+
         public override string Name => "MyAnimeList";
         public override ImportListType ListType => ImportListType.Other;
         public override TimeSpan MinRefreshInterval => TimeSpan.FromHours(6);
 
-        // The Sonarr-hosted OAuth relay is gone; the client-id based list is adapted in P5.5.
-        public MyAnimeListImport(IHttpClient httpClient, IImportListStatusService importListStatusService, IConfigService configService, IParsingService parsingService, ILocalizationService localizationService, Logger logger)
+        public MyAnimeListImport(IHttpClient httpClient, IImportListStatusService importListStatusService, IConfigService configService, IParsingService parsingService, ILocalizationService localizationService, IAnimeMappingService animeMappingService, Logger logger)
             : base(httpClient, importListStatusService, configService, parsingService, localizationService, logger)
         {
+            _animeMappingService = animeMappingService;
         }
 
         public override ImportListFetchResult Fetch()
@@ -26,7 +32,7 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
         public override IParseImportListResponse GetParser()
         {
-            return new MyAnimeListParser(Settings);
+            return new MyAnimeListParser(Settings, _animeMappingService);
         }
 
         public override IImportListRequestGenerator GetRequestGenerator()
@@ -34,7 +40,19 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
             return new MyAnimeListRequestGenerator()
             {
                 Settings = Settings,
+                ClientId = _configService.MalClientId
             };
+        }
+
+        protected override void Test(List<ValidationFailure> failures)
+        {
+            if (_configService.MalClientId.IsNullOrWhiteSpace())
+            {
+                failures.Add(new ValidationFailure(string.Empty, "MyAnimeList client id is not set, add it under Settings > Metadata Sources."));
+                return;
+            }
+
+            base.Test(failures);
         }
     }
 }

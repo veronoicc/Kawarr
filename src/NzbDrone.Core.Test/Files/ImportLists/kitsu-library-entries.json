@@ -1,0 +1,33 @@
+{
+  "data": [
+    {
+      "id": "1001",
+      "type": "libraryEntries",
+      "attributes": { "status": "current" },
+      "relationships": { "anime": { "data": { "type": "anime", "id": "7442" } } }
+    },
+    {
+      "id": "1002",
+      "type": "libraryEntries",
+      "attributes": { "status": "planned" },
+      "relationships": { "anime": { "data": { "type": "anime", "id": "12" } } }
+    }
+  ],
+  "included": [
+    {
+      "id": "7442",
+      "type": "anime",
+      "attributes": { "canonicalTitle": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" },
+      "relationships": { "mappings": { "data": [ { "type": "mappings", "id": "9001" }, { "type": "mappings", "id": "9002" } ] } }
+    },
+    { "id": "9001", "type": "mappings", "attributes": { "externalSite": "myanimelist/anime", "externalId": "8769" } },
+    { "id": "9002", "type": "mappings", "attributes": { "externalSite": "anidb", "externalId": "7525" } },
+    {
+      "id": "12",
+      "type": "anime",
+      "attributes": { "canonicalTitle": "Mapped Only By Id Table" },
+      "relationships": { "mappings": { "data": [] } }
+    }
+  ],
+  "links": {}
+}

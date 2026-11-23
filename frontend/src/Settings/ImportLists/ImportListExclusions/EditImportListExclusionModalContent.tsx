@@ -20,7 +20,7 @@ import styles from './EditImportListExclusionModalContent.module.css';
 interface EditImportListExclusionModalContentProps {
   id?: number;
   title?: string;
-  tvdbId?: number;
+  aniDbId?: number;
   onModalClose: () => void;
   onDeleteImportListExclusionPress?: () => void;
 }
@@ -28,7 +28,7 @@ interface EditImportListExclusionModalContentProps {
 function EditImportListExclusionModalContent({
   id,
   title: existingTitle,
-  tvdbId: existingTvdbId,
+  aniDbId: existingAniDbId,
   onModalClose,
   onDeleteImportListExclusionPress,
 }: EditImportListExclusionModalContentProps) {
@@ -43,10 +43,10 @@ function EditImportListExclusionModalContent({
   } = useManageImportListExclusion({
     id,
     title: existingTitle,
-    tvdbId: existingTvdbId,
+    aniDbId: existingAniDbId,
   });
 
-  const { title, tvdbId } = item;
+  const { title, aniDbId } = item;
   const wasSaving = usePrevious(isSaving);
 
   useEffect(() => {
@@ -95,14 +95,14 @@ function EditImportListExclusionModalContent({
           </FormRow>
 
           <FormRow>
-            <FormLabel>{translate('TvdbId')}</FormLabel>
+            <FormLabel>{translate('AniDbId')}</FormLabel>
 
-            <FormInputHelpText text={translate('TvdbIdExcludeHelpText')} />
+            <FormInputHelpText text={translate('AniDbIdExcludeHelpText')} />
 
             <FormInput
               type={inputTypes.NUMBER}
-              name="tvdbId"
-              {...tvdbId}
+              name="aniDbId"
+              {...aniDbId}
               onChange={handleInputChange}
             />
           </FormRow>

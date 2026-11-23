@@ -9,7 +9,7 @@ import selectSettings from 'Utilities/selectSettings';
 import { useImportListExclusionOptions } from './importListExclusionOptionsStore';
 
 export interface ImportListExclusion extends ModelBase {
-  tvdbId: number;
+  aniDbId: number;
   title: string;
 }
 
@@ -17,7 +17,7 @@ const PATH = '/importlistexclusion';
 
 const NEW_IMPORT_LIST_EXCLUSION = {
   title: '',
-  tvdbId: 0,
+  aniDbId: 0,
 };
 
 interface BulkImportListExclusionData {
@@ -52,21 +52,21 @@ export default useImportListExclusions;
 interface ManageImportListExclusionOptions {
   id?: number;
   title?: string;
-  tvdbId?: number;
+  aniDbId?: number;
 }
 
 export const useManageImportListExclusion = ({
   id,
   title,
-  tvdbId,
+  aniDbId,
 }: ManageImportListExclusionOptions) => {
   const queryClient = useQueryClient();
 
   const item = useMemo(() => {
     return id
-      ? { title: title ?? '', tvdbId: tvdbId ?? 0 }
+      ? { title: title ?? '', aniDbId: aniDbId ?? 0 }
       : NEW_IMPORT_LIST_EXCLUSION;
-  }, [id, title, tvdbId]);
+  }, [id, title, aniDbId]);
 
   const { pendingChanges, setPendingChange } =
     usePendingChangesStore<ImportListExclusion>({});

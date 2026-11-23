@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FluentValidation.Results;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 
@@ -13,6 +15,7 @@ namespace NzbDrone.Core.ImportLists.Custom
     public class CustomImport : ImportListBase<CustomSettings>
     {
         private readonly ICustomImportProxy _customProxy;
+        private readonly IAniDbTitlesService _titles;
         public override string Name => _localizationService.GetLocalizedString("ImportListsCustomListSettingsName");
 
         public override TimeSpan MinRefreshInterval => TimeSpan.FromHours(6);
@@ -20,6 +23,7 @@ namespace NzbDrone.Core.ImportLists.Custom
         public override ImportListType ListType => ImportListType.Advanced;
 
         public CustomImport(ICustomImportProxy customProxy,
+                            IAniDbTitlesService titles,
                             IImportListStatusService importListStatusService,
                             IConfigService configService,
                             IParsingService parsingService,
@@ -28,6 +32,7 @@ namespace NzbDrone.Core.ImportLists.Custom
             : base(importListStatusService, configService, parsingService, localizationService, logger)
         {
             _customProxy = customProxy;
+            _titles = titles;
         }
 
         public override ImportListFetchResult Fetch()
@@ -37,16 +42,15 @@ namespace NzbDrone.Core.ImportLists.Custom
 
             try
             {
-                var remoteSeries = _customProxy.GetSeries(Settings);
-
-                foreach (var item in remoteSeries)
+                foreach (var aniDbId in _customProxy.GetAniDbIds(Settings))
                 {
+                    var titles = _titles.GetTitles(aniDbId);
+                    var main = titles.Find(t => t.Type == "main") ?? titles.FirstOrDefault();
+
                     series.Add(new ImportListItemInfo
                     {
-                        Title = item.Title.IsNullOrWhiteSpace() ? $"TvdbId: {item.TvdbId}" : item.Title,
-                        TvdbId = item.TvdbId,
-                        TmdbId = item.TmdbId,
-                        ImdbId = item.ImdbId
+                        Title = main?.Title ?? $"AniDbId: {aniDbId}",
+                        AniDbId = aniDbId
                     });
                 }
 

@@ -1,5 +1,3 @@
-using Newtonsoft.Json;
-
 namespace NzbDrone.Core.ImportLists.AniList
 {
     public static class MediaListStatus
@@ -28,15 +26,5 @@ namespace NzbDrone.Core.ImportLists.AniList
         public const string Cancelled = "CANCELLED";
 
         public const string Hiatus = "HIATUS";
-    }
-
-    public class RefreshRequestResponse
-    {
-        [JsonProperty("access_token")]
-        public string AccessToken { get; set; }
-        [JsonProperty("expires_in")]
-        public int ExpiresIn { get; set; }
-        [JsonProperty("refresh_token")]
-        public string RefreshToken { get; set; }
     }
 }

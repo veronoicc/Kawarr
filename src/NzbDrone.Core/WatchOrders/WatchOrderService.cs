@@ -26,8 +26,8 @@ namespace NzbDrone.Core.WatchOrders
         // episodeId -> names of the routes that contain it while the default order does not
         Dictionary<int, List<string>> GetAlternateEpisodes(int franchiseId);
 
-        // Franchise episodes monitored = exactly the order's in-library episodes
-        void MonitorOrder(int id);
+        // Franchise episodes monitored = exactly the order's in-library episodes; reports what changed so the caller can notify
+        MonitorOrderResult MonitorOrder(int id);
 
         // Franchise merge: moves the orders of `fromFranchiseId` to `toFranchiseId` and returns the ids of the moved ones.
         // The release order of the merged franchise is dropped, the kept one is recomputed.
@@ -44,6 +44,15 @@ namespace NzbDrone.Core.WatchOrders
 
         // Creates or replaces (same group id) the franchise's Tmdb order; TMDB episodes without a franchise counterpart are counted, not stored
         TmdbImportResult ImportTmdbGroup(int franchiseId, string groupId);
+    }
+
+    public class MonitorOrderResult
+    {
+        // Episodes whose monitored flag was flipped
+        public List<int> ChangedEpisodeIds { get; set; } = new List<int>();
+
+        // Series (entries) holding at least one episode of the order
+        public List<int> SeriesIds { get; set; } = new List<int>();
     }
 
     public class TmdbImportResult
@@ -239,7 +248,7 @@ namespace NzbDrone.Core.WatchOrders
             return result;
         }
 
-        public void MonitorOrder(int id)
+        public MonitorOrderResult MonitorOrder(int id)
         {
             var order = Get(id);
             var wanted = order.Items.Select(Key).ToHashSet();
@@ -259,6 +268,12 @@ namespace NzbDrone.Core.WatchOrders
             {
                 _episodeService.SetMonitored(unmonitor, false);
             }
+
+            return new MonitorOrderResult
+            {
+                ChangedEpisodeIds = monitor.Concat(unmonitor).ToList(),
+                SeriesIds = inOrder.Select(e => e.SeriesId).Distinct().ToList()
+            };
         }
 
         public List<int> MoveToFranchise(int fromFranchiseId, int toFranchiseId)

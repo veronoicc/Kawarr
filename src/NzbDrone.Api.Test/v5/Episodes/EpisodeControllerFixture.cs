@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using NzbDrone.Test.Common;
 using Sonarr.Api.V5.Episodes;
 
@@ -14,18 +17,24 @@ namespace NzbDrone.Api.Test.v5.Episodes
     public class EpisodeControllerFixture : TestBase<EpisodeController>
     {
         private Episode _episode;
+        private Series _series;
 
         [SetUp]
         public void Setup()
         {
+            _series = new Series { Id = 1 };
             _episode = new Episode
             {
                 Id = 1,
                 SeriesId = 1,
                 EpisodeFileId = 2,
                 EpisodeFile = new LazyLoaded<EpisodeFile>(null),
-                Series = new Series { Id = 1 }
+                Series = _series
             };
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.GetSeries(It.IsAny<IEnumerable<int>>()))
+                  .Returns(new List<Series> { _series });
         }
 
         [Test]
@@ -39,6 +48,26 @@ namespace NzbDrone.Api.Test.v5.Episodes
 
             var episodes = result.Result.Should().BeOfType<Ok<List<EpisodeResource>>>().Subject.Value;
             episodes.Should().ContainSingle().Which.EpisodeFile.Should().BeNull();
+        }
+
+        [Test]
+        public void should_fill_alternate_routes_from_the_franchise_watch_orders()
+        {
+            _series.FranchiseId = 7;
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(1))
+                  .Returns(new List<Episode> { _episode, new Episode { Id = 3, SeriesId = 1, Series = _series, EpisodeFile = new LazyLoaded<EpisodeFile>(null) } });
+
+            Mocker.GetMock<IWatchOrderService>()
+                  .Setup(w => w.GetAlternateEpisodes(7))
+                  .Returns(new Dictionary<int, List<string>> { { 3, new List<string> { "True Route" } } });
+
+            var result = Subject.GetEpisodes(1, null, new List<int>(), null, null);
+
+            var episodes = result.Result.Should().BeOfType<Ok<List<EpisodeResource>>>().Subject.Value;
+            episodes.Single(e => e.Id == 1).AlternateRoutes.Should().BeNull();
+            episodes.Single(e => e.Id == 3).AlternateRoutes.Should().Equal("True Route");
         }
 
         [Test]

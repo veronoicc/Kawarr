@@ -1,0 +1,59 @@
+.items {
+  margin-bottom: 20px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+}
+
+.itemContainer {
+  border-bottom: 1px solid var(--hairline);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.item,
+.addRow {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  gap: 11px;
+
+  &:hover {
+    background-color: var(--paperWarm);
+  }
+}
+
+.position {
+  flex: 0 0 32px;
+  color: var(--inkMuted);
+}
+
+.itemTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.seriesTitle {
+  font-weight: bold;
+}
+
+.dragHandle {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--inkFaint);
+  cursor: grab;
+  touch-action: none;
+}
+
+.isDragging {
+  opacity: 0.25;
+}
+
+.addList {
+  overflow-y: auto;
+  max-height: 300px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+}

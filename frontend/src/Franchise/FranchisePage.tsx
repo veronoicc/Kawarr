@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
+import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 import Alert from 'Components/Alert';
 import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
@@ -31,6 +32,8 @@ import EditFranchiseModal from './EditFranchiseModal';
 import Franchise, { FranchiseEntry } from './Franchise';
 import FranchiseRelationGraph from './FranchiseRelationGraph';
 import { useFranchise } from './useFranchise';
+import WatchOrdersTab from './WatchOrdersTab';
+import styles from './FranchisePage.module.css';
 
 const columns: Column[] = [
   { name: 'title', label: () => translate('Title'), isVisible: true },
@@ -203,29 +206,56 @@ function FranchisePage() {
         <FranchiseHeader franchise={franchise} />
 
         <div className={detailsStyles.contentContainer}>
-          <div className={settingsStyles.pageSection}>
-            <SectionHeading title={translate('FranchiseEntries')} />
+          <Tabs>
+            <TabList className={styles.tabList}>
+              <Tab
+                className={styles.tab}
+                selectedClassName={styles.selectedTab}
+              >
+                {translate('Details')}
+              </Tab>
 
-            {entries.length ? (
-              <Table columns={columns}>
-                <TableBody>
-                  {entries.map((entry) => (
-                    <FranchiseEntryRow key={entry.aniDbId} entry={entry} />
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <Alert kind={kinds.WARNING}>
-                {translate('FranchiseNoEntries')}
-              </Alert>
-            )}
-          </div>
+              <Tab
+                className={styles.tab}
+                selectedClassName={styles.selectedTab}
+              >
+                {translate('WatchOrders')}
+              </Tab>
+            </TabList>
 
-          <div className={settingsStyles.pageSection}>
-            <SectionHeading title={translate('FranchiseRelations')} />
+            <TabPanel>
+              <div className={settingsStyles.pageSection}>
+                <SectionHeading title={translate('FranchiseEntries')} />
 
-            <FranchiseRelationGraph entries={entries} relations={relations} />
-          </div>
+                {entries.length ? (
+                  <Table columns={columns}>
+                    <TableBody>
+                      {entries.map((entry) => (
+                        <FranchiseEntryRow key={entry.aniDbId} entry={entry} />
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <Alert kind={kinds.WARNING}>
+                    {translate('FranchiseNoEntries')}
+                  </Alert>
+                )}
+              </div>
+
+              <div className={settingsStyles.pageSection}>
+                <SectionHeading title={translate('FranchiseRelations')} />
+
+                <FranchiseRelationGraph
+                  entries={entries}
+                  relations={relations}
+                />
+              </div>
+            </TabPanel>
+
+            <TabPanel>
+              <WatchOrdersTab franchise={franchise} />
+            </TabPanel>
+          </Tabs>
         </div>
       </PageContentBody>
 

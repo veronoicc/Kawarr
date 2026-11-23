@@ -50,6 +50,9 @@ namespace Sonarr.Api.V5.Episodes
         public SeriesResource? Series { get; set; }
         public List<MediaCover>? Images { get; set; }
 
+        // Names of the route watch orders that contain this episode while the franchise's default order does not
+        public List<string>? AlternateRoutes { get; set; }
+
         // Hiding this so people don't think its usable (only used to set the initial state)
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [SwaggerIgnore]

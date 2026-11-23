@@ -44,6 +44,7 @@ interface Episode extends ModelBase {
   dubAirDateUtc?: string;
   delayedUntilUtc?: string;
   availableAtUtc?: string;
+  alternateRoutes?: string[];
 }
 
 export default Episode;

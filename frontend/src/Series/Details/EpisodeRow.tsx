@@ -49,6 +49,7 @@ interface EpisodeRowProps {
   tvdbEpisodeNumber?: number;
   isFiller?: boolean;
   isRecap?: boolean;
+  alternateRoutes?: string[];
   isSaving?: boolean;
   // episodeFilePath?: string;
   // episodeFileRelativePath?: string;
@@ -85,6 +86,7 @@ function EpisodeRow({
   tvdbEpisodeNumber,
   isFiller,
   isRecap,
+  alternateRoutes,
   isSaving,
   // episodeFilePath,
   // episodeFileRelativePath,
@@ -194,6 +196,14 @@ function EpisodeRow({
               {isRecap ? (
                 <Label className={styles.badge} kind={kinds.INFO}>
                   {translate('Recap')}
+                </Label>
+              ) : null}
+
+              {alternateRoutes?.length ? (
+                <Label className={styles.badge} kind={kinds.PURPLE}>
+                  {translate('AlternateRoutes', {
+                    routes: alternateRoutes.join(', '),
+                  })}
                 </Label>
               ) : null}
             </TableRowCell>

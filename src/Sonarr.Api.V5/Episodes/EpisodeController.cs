@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using NzbDrone.SignalR;
 using Sonarr.Http;
 using Sonarr.Http.REST;
@@ -14,13 +15,17 @@ namespace Sonarr.Api.V5.Episodes;
 [V5ApiController]
 public class EpisodeController : EpisodeControllerWithSignalR
 {
+    private readonly IWatchOrderService _watchOrderService;
+
     public EpisodeController(ISeriesService seriesService,
                          IEpisodeService episodeService,
                          IUpgradableSpecification upgradableSpecification,
                          ICustomFormatCalculationService formatCalculator,
-                         IBroadcastSignalRMessage signalRBroadcaster)
+                         IBroadcastSignalRMessage signalRBroadcaster,
+                         IWatchOrderService watchOrderService)
         : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
     {
+        _watchOrderService = watchOrderService;
     }
 
     [HttpGet]
@@ -35,18 +40,18 @@ public class EpisodeController : EpisodeControllerWithSignalR
         {
             if (seasonNumber.HasValue)
             {
-                return TypedResults.Ok(MapToResource(_episodeService.GetEpisodesBySeason(seriesId.Value, seasonNumber.Value), includeSeries, includeEpisodeFile, includeImages));
+                return TypedResults.Ok(WithAlternateRoutes(MapToResource(_episodeService.GetEpisodesBySeason(seriesId.Value, seasonNumber.Value), includeSeries, includeEpisodeFile, includeImages)));
             }
 
-            return TypedResults.Ok(MapToResource(_episodeService.GetEpisodeBySeries(seriesId.Value), includeSeries, includeEpisodeFile, includeImages));
+            return TypedResults.Ok(WithAlternateRoutes(MapToResource(_episodeService.GetEpisodeBySeries(seriesId.Value), includeSeries, includeEpisodeFile, includeImages)));
         }
         else if (episodeIds.Any())
         {
-            return TypedResults.Ok(MapToResource(_episodeService.GetEpisodes(episodeIds), includeSeries, includeEpisodeFile, includeImages));
+            return TypedResults.Ok(WithAlternateRoutes(MapToResource(_episodeService.GetEpisodes(episodeIds), includeSeries, includeEpisodeFile, includeImages)));
         }
         else if (episodeFileId.HasValue)
         {
-            return TypedResults.Ok(MapToResource(_episodeService.GetEpisodesByFileId(episodeFileId.Value), includeSeries, includeEpisodeFile, includeImages));
+            return TypedResults.Ok(WithAlternateRoutes(MapToResource(_episodeService.GetEpisodesByFileId(episodeFileId.Value), includeSeries, includeEpisodeFile, includeImages)));
         }
 
         throw new BadRequestException("seriesId or episodeIds must be provided");
@@ -90,5 +95,25 @@ public class EpisodeController : EpisodeControllerWithSignalR
         var resources = MapToResource(_episodeService.GetEpisodes(resource.EpisodeIds), false, false, includeImages);
 
         return TypedResults.Ok(resources);
+    }
+
+    private List<EpisodeResource> WithAlternateRoutes(List<EpisodeResource> resources)
+    {
+        var franchiseIds = _seriesService.GetSeries(resources.Select(r => r.SeriesId).Distinct())
+                                         .Select(s => s.FranchiseId)
+                                         .Where(id => id > 0)
+                                         .Distinct();
+
+        foreach (var franchiseId in franchiseIds)
+        {
+            var alternates = _watchOrderService.GetAlternateEpisodes(franchiseId);
+
+            foreach (var resource in resources.Where(r => alternates.ContainsKey(r.Id)))
+            {
+                resource.AlternateRoutes = alternates[resource.Id];
+            }
+        }
+
+        return resources;
     }
 }

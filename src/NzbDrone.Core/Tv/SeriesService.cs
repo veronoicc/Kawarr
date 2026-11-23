@@ -45,6 +45,7 @@ namespace NzbDrone.Core.Tv
         Series UpdateSeries(Series series, string sourcePath, string destinationPath, bool moveFiles);
         bool SeriesPathExists(string folder);
         void RemoveAddOptions(Series series);
+        void SetFranchiseId(Series series);
         bool UpdateAutoTaggingTags(Series series);
         void UpdateTags(List<Series> series);
     }
@@ -468,6 +469,12 @@ namespace NzbDrone.Core.Tv
         public void RemoveAddOptions(Series series)
         {
             _seriesRepository.SetFields(series, s => s.AddOptions);
+        }
+
+        // FranchiseId only: a whole-row write from a stale copy is what leaves ids pointing at merged-away franchises.
+        public void SetFranchiseId(Series series)
+        {
+            _seriesRepository.SetFields(series, s => s.FranchiseId);
         }
 
         public bool UpdateAutoTaggingTags(Series series)

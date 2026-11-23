@@ -169,7 +169,7 @@ namespace NzbDrone.Core.Test.Franchises
             franchise.Id.Should().Be(1);
             second.FranchiseId.Should().Be(1);
             _franchises.Should().ContainSingle(f => f.Id == 1);
-            Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(second, false, false), Times.Once());
+            Mocker.GetMock<ISeriesService>().Verify(s => s.SetFranchiseId(second), Times.Once());
         }
 
         [Test]
@@ -234,6 +234,37 @@ namespace NzbDrone.Core.Test.Franchises
 
             b.Id.Should().Be(a.Id);
             _franchises.Should().ContainSingle();
+        }
+
+        [Test]
+        public void should_repoint_entry_with_stale_franchise_id_to_the_surviving_franchise_on_recompute()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
+            GivenLibrarySeries(7525, 1);
+            var stale = GivenLibrarySeries(9134, 2);
+
+            Subject.Recompute(2);
+
+            stale.FranchiseId.Should().Be(1);
+            Mocker.GetMock<ISeriesService>().Verify(s => s.SetFranchiseId(stale), Times.Once());
+            _franchises.Should().ContainSingle(f => f.Id == 1);
+        }
+
+        [Test]
+        public void should_create_a_franchise_for_entries_whose_franchise_no_longer_exists()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            var stale = GivenLibrarySeries(7525, 99);
+
+            Subject.Recompute(99);
+
+            _franchises.Should().ContainSingle();
+            stale.FranchiseId.Should().Be(_franchises.Single().Id);
         }
 
         [Test]

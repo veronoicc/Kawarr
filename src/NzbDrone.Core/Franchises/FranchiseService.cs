@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Franchises
                 // Not yet inserted (Id 0) when called from the add flow; the insert persists it.
                 if (series.Id > 0)
                 {
-                    _seriesService.UpdateSeries(series, false, false);
+                    _seriesService.SetFranchiseId(series);
                     _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
                 }
             }
@@ -111,7 +111,14 @@ namespace NzbDrone.Core.Franchises
 
             if (entries.Any())
             {
-                Resolve(entries.Select(s => s.AniDbId), entries.First());
+                var franchise = Resolve(entries.Select(s => s.AniDbId), entries.First());
+
+                // A concurrent merge or a stale whole-row write can leave an entry on a deleted franchise: repoint every member.
+                foreach (var entry in entries.Where(s => s.FranchiseId != franchise.Id))
+                {
+                    entry.FranchiseId = franchise.Id;
+                    _seriesService.SetFranchiseId(entry);
+                }
             }
         }
 
@@ -379,7 +386,7 @@ namespace NzbDrone.Core.Franchises
             foreach (var entry in _seriesService.FindByFranchiseId(merged.Id))
             {
                 entry.FranchiseId = keep.Id;
-                _seriesService.UpdateSeries(entry, false, false);
+                _seriesService.SetFranchiseId(entry);
             }
 
             // The merged franchise's custom/imported/community orders follow its entries; a user-chosen default survives when the kept franchise has none.

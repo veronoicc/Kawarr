@@ -45,7 +45,7 @@ const kindLabels: Record<
   { label: string; kind: Exclude<Kind, 'pink'> }
 > = {
   release: { label: 'WatchOrderKindRelease', kind: kinds.DEFAULT },
-  tmdb: { label: 'WatchOrderKindTmdb', kind: kinds.PRIMARY },
+  tmdb: { label: 'WatchOrderKindTmdb', kind: kinds.INFO },
   community: { label: 'WatchOrderKindCommunity', kind: kinds.INFO },
   custom: { label: 'WatchOrderKindCustom', kind: kinds.PURPLE },
 };

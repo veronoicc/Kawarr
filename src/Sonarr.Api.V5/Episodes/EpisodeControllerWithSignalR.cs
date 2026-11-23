@@ -24,6 +24,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
     protected readonly IUpgradableSpecification _upgradableSpecification;
     protected readonly ICustomFormatCalculationService _formatCalculator;
     protected readonly IWatchOrderService _watchOrderService;
+    private readonly IBroadcastSignalRMessage _broadcaster;
 
     protected EpisodeControllerWithSignalR(IEpisodeService episodeService,
                                        ISeriesService seriesService,
@@ -38,6 +39,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
         _upgradableSpecification = upgradableSpecification;
         _formatCalculator = formatCalculator;
         _watchOrderService = watchOrderService;
+        _broadcaster = signalRBroadcaster;
     }
 
     protected EpisodeControllerWithSignalR(IEpisodeService episodeService,
@@ -54,6 +56,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
         _upgradableSpecification = upgradableSpecification;
         _formatCalculator = formatCalculator;
         _watchOrderService = watchOrderService;
+        _broadcaster = signalRBroadcaster;
     }
 
     protected override EpisodeResource GetResourceById(int id)
@@ -132,9 +135,14 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
     [NonAction]
     public void Handle(EpisodeGrabbedEvent message)
     {
-        foreach (var episode in message.Episode.Episodes)
+        if (!_broadcaster.IsConnected)
         {
-            var resource = MapToResource(episode, false, false, false);
+            return;
+        }
+
+        // Mapped as one batch so the watch orders are looked up once per franchise, not once per episode.
+        foreach (var resource in MapToResource(message.Episode.Episodes, false, false, false))
+        {
             resource.Grabbed = true;
 
             BroadcastResourceChange(ModelAction.Updated, resource);
@@ -144,18 +152,25 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
     [NonAction]
     public void Handle(EpisodeImportedEvent message)
     {
-        foreach (var episode in message.EpisodeInfo.Episodes)
-        {
-            BroadcastResourceChange(ModelAction.Updated, episode.Id);
-        }
+        BroadcastUpdated(message.EpisodeInfo.Episodes.Select(e => e.Id));
     }
 
     [NonAction]
     public void Handle(EpisodeFileDeletedEvent message)
     {
-        foreach (var episode in message.EpisodeFile.Episodes.Value)
+        BroadcastUpdated(message.EpisodeFile.Episodes.Value.Select(e => e.Id));
+    }
+
+    private void BroadcastUpdated(IEnumerable<int> episodeIds)
+    {
+        if (!_broadcaster.IsConnected)
         {
-            BroadcastResourceChange(ModelAction.Updated, episode.Id);
+            return;
+        }
+
+        foreach (var resource in MapToResource(_episodeService.GetEpisodes(episodeIds), true, true, true))
+        {
+            BroadcastResourceChange(ModelAction.Updated, resource);
         }
     }
 }

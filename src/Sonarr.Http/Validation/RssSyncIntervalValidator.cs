@@ -4,7 +4,7 @@ namespace Sonarr.Http.Validation
 {
     public class RssSyncIntervalValidator : PropertyValidator
     {
-        protected override string GetDefaultMessageTemplate() => "Must be between 10 and 120 or 0 to disable";
+        protected override string GetDefaultMessageTemplate() => "Must be between 5 and 120 or 0 to disable";
 
         protected override bool IsValid(PropertyValidatorContext context)
         {
@@ -20,7 +20,7 @@ namespace Sonarr.Http.Validation
                 return true;
             }
 
-            return value is >= 10 and <= 120;
+            return value is >= 5 and <= 120;
         }
     }
 }

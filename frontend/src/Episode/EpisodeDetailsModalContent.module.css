@@ -56,7 +56,8 @@
   margin-top: 12px;
 }
 
-.monitoredToggle {
+.monitoredToggle,
+.flagToggle {
   display: inline-flex;
   border-radius: 999px;
 

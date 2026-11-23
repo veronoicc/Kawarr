@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Jikan
 
             _episodes.Select(e => e.IsFiller).Should().Equal(false, true, false, false);
             _episodes.Select(e => e.IsRecap).Should().Equal(false, false, true, false);
-            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateMany(It.Is<List<Episode>>(l => l.Select(e => e.Id).SequenceEqual(new[] { 2, 3 }))), Times.Once());
+            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateFlags(It.Is<List<Episode>>(l => l.Select(e => e.Id).SequenceEqual(new[] { 2, 3 }))), Times.Once());
             Mocker.GetMock<IEpisodeMonitoredService>().Verify(s => s.UnmonitorSkipped(_series, It.IsAny<IEnumerable<Episode>>()), Times.Once());
             Subject.LastUpdateError.Should().BeNull();
         }
@@ -83,7 +83,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Jikan
             Subject.Execute(new RefreshFillerDataCommand());
 
             _episodes[0].IsFiller.Should().BeTrue();
-            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateMany(It.IsAny<List<Episode>>()), Times.Never());
+            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateFlags(It.IsAny<List<Episode>>()), Times.Never());
             Subject.LastUpdateError.Should().Be("down");
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -122,6 +122,59 @@ namespace NzbDrone.Core.Test.MetadataSource.Jikan
             Subject.Execute(new RefreshFillerDataCommand());
 
             Mocker.GetMock<IJikanClient>().Verify(c => c.GetEpisodes(It.IsAny<int>(), It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_leave_flags_when_fields_absent()
+        {
+            _episodes[0].IsFiller = true;
+            var page = new JikanEpisodePage
+            {
+                Pagination = new JikanPagination { HasNextPage = false },
+                Data = new List<JikanEpisode> { new JikanEpisode { MalId = 1 }, new JikanEpisode { MalId = 2 } }
+            };
+
+            Mocker.GetMock<IJikanClient>().Setup(c => c.GetEpisodes(21, 1)).Returns(page);
+
+            Subject.Execute(new RefreshFillerDataCommand());
+
+            _episodes[0].IsFiller.Should().BeTrue();
+            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateFlags(It.IsAny<List<Episode>>()), Times.Never());
+            Subject.LastUpdateError.Should().NotBeNull();
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
+        public void should_skip_null_flags_on_individual_episodes()
+        {
+            _episodes[0].IsFiller = true;
+            var page = new JikanEpisodePage
+            {
+                Pagination = new JikanPagination { HasNextPage = false },
+                Data = new List<JikanEpisode> { new JikanEpisode { MalId = 1 }, new JikanEpisode { MalId = 2, Filler = true } }
+            };
+
+            Mocker.GetMock<IJikanClient>().Setup(c => c.GetEpisodes(21, 1)).Returns(page);
+
+            Subject.Execute(new RefreshFillerDataCommand());
+
+            _episodes[0].IsFiller.Should().BeTrue();
+            _episodes[1].IsFiller.Should().BeTrue();
+            Subject.LastUpdateError.Should().BeNull();
+        }
+
+        [Test]
+        public void should_stop_paginating_at_50_pages()
+        {
+            Mocker.GetMock<IJikanClient>().Setup(c => c.GetEpisodes(21, It.IsAny<int>())).Returns(new JikanEpisodePage
+            {
+                Pagination = new JikanPagination { HasNextPage = true },
+                Data = new List<JikanEpisode> { new JikanEpisode { MalId = 1, Filler = false } }
+            });
+
+            Subject.Execute(new RefreshFillerDataCommand());
+
+            Mocker.GetMock<IJikanClient>().Verify(c => c.GetEpisodes(21, It.IsAny<int>()), Times.Exactly(50));
         }
     }
 }

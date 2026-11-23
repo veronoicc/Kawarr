@@ -62,8 +62,11 @@ namespace NzbDrone.Core.MetadataSource.Jikan
 
             try
             {
-                return JsonSerializer.Deserialize<JikanEpisodePage>(response.ResponseData, SerializerOptions)
-                       ?? throw new JikanException($"Jikan returned an empty response for {path}");
+                var result = JsonSerializer.Deserialize<JikanEpisodePage>(response.ResponseData, SerializerOptions);
+
+                return result?.Data == null
+                    ? throw new JikanException($"Jikan returned no episode data for {path}")
+                    : result;
             }
             catch (JsonException)
             {
@@ -98,7 +101,8 @@ namespace NzbDrone.Core.MetadataSource.Jikan
         [JsonPropertyName("mal_id")]
         public int MalId { get; set; }
 
-        public bool Filler { get; set; }
-        public bool Recap { get; set; }
+        // Null when Jikan omits the field; callers must not treat that as false.
+        public bool? Filler { get; set; }
+        public bool? Recap { get; set; }
     }
 }

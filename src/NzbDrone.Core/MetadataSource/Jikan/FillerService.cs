@@ -19,9 +19,11 @@ namespace NzbDrone.Core.MetadataSource.Jikan
         string LastUpdateError { get; }
     }
 
-    // Weekly: flags filler/recap regular episodes from Jikan. Failures leave existing flags untouched.
+    // Weekly: flags filler/recap regular episodes from Jikan. Failures and missing fields leave existing flags untouched.
     public class FillerService : IFillerService, IExecute<RefreshFillerDataCommand>
     {
+        private const int MaxPages = 50;
+
         private readonly IJikanClient _jikanClient;
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
@@ -88,6 +90,7 @@ namespace NzbDrone.Core.MetadataSource.Jikan
             var page = 1;
             JikanEpisodePage result;
 
+            // ponytail: 50-page cap (~5000 episodes at Jikan's 100/page) guards against a pagination loop; raise if a real series exceeds it
             do
             {
                 result = _jikanClient.GetEpisodes(malId, page++);
@@ -97,7 +100,12 @@ namespace NzbDrone.Core.MetadataSource.Jikan
                     flags[episode.MalId] = episode;
                 }
             }
-            while (result.Pagination?.HasNextPage == true);
+            while (result.Pagination?.HasNextPage == true && page <= MaxPages);
+
+            if (flags.Any() && flags.Values.All(f => f.Filler == null && f.Recap == null))
+            {
+                throw new JikanException("Jikan returned no filler or recap fields");
+            }
 
             return flags;
         }
@@ -110,18 +118,20 @@ namespace NzbDrone.Core.MetadataSource.Jikan
             foreach (var episode in episodes.Where(e => flags.ContainsKey(e.EpisodeNumber)))
             {
                 var flag = flags[episode.EpisodeNumber];
+                var filler = flag.Filler ?? episode.IsFiller;
+                var recap = flag.Recap ?? episode.IsRecap;
 
-                if (episode.IsFiller != flag.Filler || episode.IsRecap != flag.Recap)
+                if (episode.IsFiller != filler || episode.IsRecap != recap)
                 {
-                    episode.IsFiller = flag.Filler;
-                    episode.IsRecap = flag.Recap;
+                    episode.IsFiller = filler;
+                    episode.IsRecap = recap;
                     changed.Add(episode);
                 }
             }
 
             if (changed.Any())
             {
-                _episodeService.UpdateMany(changed);
+                _episodeService.UpdateFlags(changed);
                 _episodeMonitoredService.UnmonitorSkipped(series, changed);
             }
         }

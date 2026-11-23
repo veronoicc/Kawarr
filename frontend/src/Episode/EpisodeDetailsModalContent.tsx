@@ -192,7 +192,8 @@ function EpisodeDetailsModalContent({
           </Link>
 
           <Link
-            className={styles.monitoredToggle}
+            className={styles.flagToggle}
+            title={translate('FillerFlagToggleHelpText')}
             isDisabled={isSettingFlags}
             onPress={handleFillerPress}
           >
@@ -207,7 +208,8 @@ function EpisodeDetailsModalContent({
           </Link>
 
           <Link
-            className={styles.monitoredToggle}
+            className={styles.flagToggle}
+            title={translate('FillerFlagToggleHelpText')}
             isDisabled={isSettingFlags}
             onPress={handleRecapPress}
           >

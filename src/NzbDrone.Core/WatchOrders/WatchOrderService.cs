@@ -122,10 +122,13 @@ namespace NzbDrone.Core.WatchOrders
             // Throws when the franchise does not exist
             _franchiseRepository.Get(franchiseId);
 
+            var requiredName = RequireName(name);
+            ValidateCustomItems(franchiseId, items);
+
             var order = _orderRepository.Insert(new WatchOrder
             {
                 FranchiseId = franchiseId,
-                Name = RequireName(name),
+                Name = requiredName,
                 Kind = WatchOrderKind.Custom,
                 IsRoute = isRoute,
                 UpdatedAt = DateTime.UtcNow
@@ -143,7 +146,10 @@ namespace NzbDrone.Core.WatchOrders
                 throw new BadRequestException("Only custom watch orders can be edited");
             }
 
-            stored.Name = RequireName(order.Name);
+            var requiredName = RequireName(order.Name);
+            ValidateCustomItems(stored.FranchiseId, items);
+
+            stored.Name = requiredName;
             stored.IsRoute = order.IsRoute;
             stored.UpdatedAt = DateTime.UtcNow;
             _orderRepository.Update(stored);
@@ -470,6 +476,36 @@ namespace NzbDrone.Core.WatchOrders
             var aniDbIds = _seriesService.FindByFranchiseId(franchiseId).ToDictionary(s => s.Id, s => s.AniDbId);
 
             return _episodeService.GetEpisodesBySeries(aniDbIds.Keys.ToList()).Select(e => (e, aniDbIds[e.SeriesId])).ToList();
+        }
+
+        // Custom items must be well formed and point at an entry of the franchise: a library entry, or an AniDB id that
+        // one of the franchise's orders already lists (community orders can include entries that are not in the library).
+        private void ValidateCustomItems(int franchiseId, List<WatchOrderItem> items)
+        {
+            if (items == null || items.Count == 0)
+            {
+                return;
+            }
+
+            if (items.Any(i => i.AniDbId <= 0 || i.AniDbEpisodeNumber.IsNullOrWhiteSpace()))
+            {
+                throw new BadRequestException("Every watch order item needs an AniDB id and an episode number");
+            }
+
+            var allowed = _seriesService.FindByFranchiseId(franchiseId).Select(s => s.AniDbId).ToHashSet();
+            var unknown = items.Select(i => i.AniDbId).Distinct().Where(aid => !allowed.Contains(aid)).ToList();
+
+            if (unknown.Any())
+            {
+                var listed = _orderRepository.FindByFranchiseId(franchiseId).Select(o => o.Id).ToList();
+                allowed.UnionWith(_itemRepository.FindByOrderIds(listed).Select(i => i.AniDbId));
+                unknown = unknown.Where(aid => !allowed.Contains(aid)).ToList();
+            }
+
+            if (unknown.Any())
+            {
+                throw new BadRequestException($"AniDB id {unknown.First()} does not belong to this franchise");
+            }
         }
 
         private WatchOrder SetItems(WatchOrder order, List<WatchOrderItem> items)

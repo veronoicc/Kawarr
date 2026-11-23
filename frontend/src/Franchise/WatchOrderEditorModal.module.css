@@ -38,6 +38,15 @@
   font-weight: bold;
 }
 
+.notInLibrary {
+  color: var(--inkMuted);
+}
+
+.addEntry {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
 .dragHandle {
   display: flex;
   align-items: center;

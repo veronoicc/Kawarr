@@ -6,6 +6,7 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using NzbDrone.SignalR;
 using Sonarr.Api.V5.EpisodeFiles;
 using Sonarr.Api.V5.Series;
@@ -22,18 +23,21 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
     protected readonly ISeriesService _seriesService;
     protected readonly IUpgradableSpecification _upgradableSpecification;
     protected readonly ICustomFormatCalculationService _formatCalculator;
+    protected readonly IWatchOrderService _watchOrderService;
 
     protected EpisodeControllerWithSignalR(IEpisodeService episodeService,
                                        ISeriesService seriesService,
                                        IUpgradableSpecification upgradableSpecification,
                                        ICustomFormatCalculationService formatCalculator,
-                                       IBroadcastSignalRMessage signalRBroadcaster)
+                                       IBroadcastSignalRMessage signalRBroadcaster,
+                                       IWatchOrderService watchOrderService)
         : base(signalRBroadcaster)
     {
         _episodeService = episodeService;
         _seriesService = seriesService;
         _upgradableSpecification = upgradableSpecification;
         _formatCalculator = formatCalculator;
+        _watchOrderService = watchOrderService;
     }
 
     protected EpisodeControllerWithSignalR(IEpisodeService episodeService,
@@ -41,6 +45,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
                                        IUpgradableSpecification upgradableSpecification,
                                        ICustomFormatCalculationService formatCalculator,
                                        IBroadcastSignalRMessage signalRBroadcaster,
+                                       IWatchOrderService watchOrderService,
                                        string resource)
         : base(signalRBroadcaster)
     {
@@ -48,6 +53,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
         _seriesService = seriesService;
         _upgradableSpecification = upgradableSpecification;
         _formatCalculator = formatCalculator;
+        _watchOrderService = watchOrderService;
     }
 
     protected override EpisodeResource GetResourceById(int id)
@@ -80,6 +86,8 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
                 resource.Images = episode.Images;
             }
         }
+
+        EpisodeAlternateRoutes.Fill([resource], _seriesService, _watchOrderService);
 
         return resource;
     }
@@ -116,6 +124,8 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
             }
         }
 
+        EpisodeAlternateRoutes.Fill(result, _seriesService, _watchOrderService);
+
         return result;
     }
 
@@ -124,7 +134,7 @@ public abstract class EpisodeControllerWithSignalR : RestControllerWithSignalR<E
     {
         foreach (var episode in message.Episode.Episodes)
         {
-            var resource = episode.ToResource();
+            var resource = MapToResource(episode, false, false, false);
             resource.Grabbed = true;
 
             BroadcastResourceChange(ModelAction.Updated, resource);

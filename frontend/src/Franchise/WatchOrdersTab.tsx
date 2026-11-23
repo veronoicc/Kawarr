@@ -24,6 +24,7 @@ import { useUpdateFranchise } from './useFranchise';
 import {
   useCopyWatchOrder,
   useDeleteWatchOrder,
+  useInvalidateWatchOrders,
   useMonitorWatchOrder,
   useWatchOrders,
 } from './useWatchOrders';
@@ -44,8 +45,8 @@ const kindLabels: Record<
   { label: string; kind: Exclude<Kind, 'pink'> }
 > = {
   release: { label: 'WatchOrderKindRelease', kind: kinds.DEFAULT },
-  tmdb: { label: 'WatchOrderKindTmdb', kind: kinds.INFO },
-  community: { label: 'WatchOrderKindCommunity', kind: kinds.PRIMARY },
+  tmdb: { label: 'WatchOrderKindTmdb', kind: kinds.PRIMARY },
+  community: { label: 'WatchOrderKindCommunity', kind: kinds.INFO },
   custom: { label: 'WatchOrderKindCustom', kind: kinds.PURPLE },
 };
 
@@ -68,8 +69,13 @@ function WatchOrderRow({ order, onEditPress }: WatchOrderRowProps) {
   );
 
   const handleCopyPress = useCallback(() => {
-    copyWatchOrder(undefined, { onSuccess: (copy) => onEditPress(copy.id) });
-  }, [copyWatchOrder, onEditPress]);
+    copyWatchOrder(
+      translate('DefaultNameCopiedProfile', { name: order.name }),
+      {
+        onSuccess: (copy) => onEditPress(copy.id),
+      }
+    );
+  }, [copyWatchOrder, onEditPress, order.name]);
 
   const handleMonitorConfirm = useCallback(() => {
     monitorWatchOrder(undefined, { onSuccess: () => setIsMonitorOpen(false) });
@@ -161,14 +167,18 @@ interface WatchOrdersTabProps {
 function WatchOrdersTab({ franchise }: WatchOrdersTabProps) {
   const { data: orders, isFetched, error } = useWatchOrders(franchise.id);
   const { updateFranchise } = useUpdateFranchise(franchise.id);
+  const invalidate = useInvalidateWatchOrders();
   const [editor, setEditor] = useState<{ orderId?: number } | null>(null);
   const [isTmdbOpen, setIsTmdbOpen] = useState(false);
 
   const handleDefaultChange = useCallback(
     ({ value }: InputChanged<number>) => {
-      updateFranchise({ ...franchise, defaultWatchOrderId: Number(value) });
+      updateFranchise(
+        { ...franchise, defaultWatchOrderId: Number(value) || null },
+        { onSuccess: invalidate }
+      );
     },
-    [franchise, updateFranchise]
+    [franchise, updateFranchise, invalidate]
   );
 
   const handleEditPress = useCallback(
@@ -207,11 +217,14 @@ function WatchOrdersTab({ franchise }: WatchOrdersTabProps) {
             <FormInput
               type={inputTypes.SELECT}
               name="defaultWatchOrderId"
-              value={orders.find((order) => order.isDefault)?.id ?? 0}
-              values={orders.map((order) => ({
-                key: order.id,
-                value: order.name,
-              }))}
+              value={franchise.defaultWatchOrderId ?? 0}
+              values={[
+                { key: 0, value: translate('Automatic') },
+                ...orders.map((order) => ({
+                  key: order.id,
+                  value: order.name,
+                })),
+              ]}
               onChange={handleDefaultChange}
             />
           </FormRow>

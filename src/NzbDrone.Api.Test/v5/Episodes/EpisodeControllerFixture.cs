@@ -71,6 +71,22 @@ namespace NzbDrone.Api.Test.v5.Episodes
         }
 
         [Test]
+        public void should_look_up_watch_orders_once_per_franchise_for_a_list()
+        {
+            _series.FranchiseId = 7;
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(1))
+                  .Returns(new List<Episode> { _episode, new Episode { Id = 3, SeriesId = 1, Series = _series, EpisodeFile = new LazyLoaded<EpisodeFile>(null) } });
+            Mocker.GetMock<IWatchOrderService>()
+                  .Setup(w => w.GetAlternateEpisodes(7))
+                  .Returns(new Dictionary<int, List<string>>());
+
+            Subject.GetEpisodes(1, null, new List<int>(), null, null);
+
+            Mocker.GetMock<IWatchOrderService>().Verify(w => w.GetAlternateEpisodes(7), Times.Once());
+        }
+
+        [Test]
         public void should_return_episode_without_file_when_episode_file_was_deleted()
         {
             Mocker.GetMock<IEpisodeService>()
@@ -80,6 +96,20 @@ namespace NzbDrone.Api.Test.v5.Episodes
             var result = Subject.GetResourceByIdWithErrorHandler(1);
 
             result.Result.Should().BeOfType<Ok<EpisodeResource>>().Subject.Value.EpisodeFile.Should().BeNull();
+        }
+
+        [Test]
+        public void should_fill_alternate_routes_when_fetching_by_id()
+        {
+            _series.FranchiseId = 7;
+            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(1)).Returns(_episode);
+            Mocker.GetMock<IWatchOrderService>()
+                  .Setup(w => w.GetAlternateEpisodes(7))
+                  .Returns(new Dictionary<int, List<string>> { { 1, new List<string> { "TV Ending" } } });
+
+            var result = Subject.GetResourceByIdWithErrorHandler(1);
+
+            result.Result.Should().BeOfType<Ok<EpisodeResource>>().Subject.Value.AlternateRoutes.Should().Equal("TV Ending");
         }
     }
 }

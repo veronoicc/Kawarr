@@ -43,7 +43,7 @@ interface Franchise extends ModelBase {
   qualityProfileId: number;
   rootFolderPath?: string;
   tags?: number[];
-  defaultWatchOrderId?: number;
+  defaultWatchOrderId?: number | null;
   path?: string;
   entries?: FranchiseEntry[];
   relations?: FranchiseRelation[];

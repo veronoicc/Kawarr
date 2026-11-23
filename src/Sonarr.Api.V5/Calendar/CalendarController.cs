@@ -6,6 +6,7 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Tags;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using NzbDrone.SignalR;
 using Sonarr.Api.V5.Episodes;
 using Sonarr.Http;
@@ -22,8 +23,9 @@ namespace Sonarr.Api.V5.Calendar
                             ISeriesService seriesService,
                             IUpgradableSpecification qualityUpgradableSpecification,
                             ITagService tagService,
-                            ICustomFormatCalculationService formatCalculator)
-            : base(episodeService, seriesService, qualityUpgradableSpecification, formatCalculator, signalR)
+                            ICustomFormatCalculationService formatCalculator,
+                            IWatchOrderService watchOrderService)
+            : base(episodeService, seriesService, qualityUpgradableSpecification, formatCalculator, signalR, watchOrderService)
         {
             _tagService = tagService;
         }

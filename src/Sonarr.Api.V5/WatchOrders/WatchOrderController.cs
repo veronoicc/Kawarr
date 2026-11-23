@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.MetadataSource.Tmdb;
 using NzbDrone.Core.Tv;
@@ -19,21 +18,18 @@ namespace Sonarr.Api.V5.WatchOrders;
 public class WatchOrderController : Controller
 {
     private readonly IWatchOrderService _watchOrderService;
-    private readonly IFranchiseService _franchiseService;
     private readonly ISeriesService _seriesService;
     private readonly IEpisodeService _episodeService;
     private readonly IAniDbTitlesService _titles;
     private readonly IBroadcastSignalRMessage _signalRBroadcaster;
 
     public WatchOrderController(IWatchOrderService watchOrderService,
-        IFranchiseService franchiseService,
         ISeriesService seriesService,
         IEpisodeService episodeService,
         IAniDbTitlesService titles,
         IBroadcastSignalRMessage signalRBroadcaster)
     {
         _watchOrderService = watchOrderService;
-        _franchiseService = franchiseService;
         _seriesService = seriesService;
         _episodeService = episodeService;
         _titles = titles;
@@ -91,9 +87,7 @@ public class WatchOrderController : Controller
     [Produces("application/json")]
     public Ok<WatchOrderResource> Copy(int id, [FromBody] WatchOrderCopyResource resource)
     {
-        var name = string.IsNullOrWhiteSpace(resource.Name) ? $"{_watchOrderService.Get(id).Name} (copy)" : resource.Name;
-
-        return TypedResults.Ok(MapWithItems(_watchOrderService.CopyAsCustom(id, name)));
+        return TypedResults.Ok(MapWithItems(_watchOrderService.CopyAsCustom(id, resource.Name ?? string.Empty)));
     }
 
     // Makes the franchise's monitored episodes exactly this order's episodes and monitors every entry holding at least one of them (other entries stay as they are).
@@ -110,6 +104,7 @@ public class WatchOrderController : Controller
         }
 
         var episodes = _episodeService.GetEpisodes(result.ChangedEpisodeIds).ToResource();
+        EpisodeAlternateRoutes.Fill(episodes, _seriesService, _watchOrderService);
 
         // The episode repository's bulk SetMonitored raises no model events, so the clients are told here.
         if (_signalRBroadcaster.IsConnected)
@@ -183,17 +178,14 @@ public class WatchOrderController : Controller
     private WatchOrderResource MapWithItems(WatchOrder order)
     {
         var resource = order.ToResource(_watchOrderService.GetDefault(order.FranchiseId)?.Id);
-        var entries = _seriesService.FindByFranchiseId(order.FranchiseId).ToDictionary(s => s.AniDbId);
-        var episodes = _episodeService.GetEpisodesBySeries(entries.Values.Select(s => s.Id).ToList())
-            .GroupBy(e => e.SeriesId)
-            .ToDictionary(g => g.Key, g => g.ToDictionary(EpisodeKey, e => e, StringComparer.OrdinalIgnoreCase));
+        var entries = _seriesService.FindByFranchiseId(order.FranchiseId).ToLookup(s => s.AniDbId);
+        var episodes = _episodeService.GetEpisodesBySeries(entries.SelectMany(g => g).Select(s => s.Id).ToList())
+            .ToLookup(e => EpisodeKey(e.SeriesId, e.AniDbEpisodeNumber, e.EpisodeNumber));
 
         resource.Items = order.Items.Select(item =>
         {
-            var entry = entries.GetValueOrDefault(item.AniDbId);
-            var episode = entry != null && episodes.TryGetValue(entry.Id, out var byNumber)
-                ? byNumber.GetValueOrDefault(item.AniDbEpisodeNumber)
-                : null;
+            var entry = entries[item.AniDbId].FirstOrDefault();
+            var episode = entry == null ? null : episodes[EpisodeKey(entry.Id, item.AniDbEpisodeNumber, 0)].FirstOrDefault();
 
             return new WatchOrderItemResource
             {
@@ -216,8 +208,8 @@ public class WatchOrderController : Controller
         return resource;
     }
 
-    private static string EpisodeKey(Episode episode)
+    private static string EpisodeKey(int seriesId, string? aniDbEpisodeNumber, int episodeNumber)
     {
-        return string.IsNullOrWhiteSpace(episode.AniDbEpisodeNumber) ? episode.EpisodeNumber.ToString() : episode.AniDbEpisodeNumber;
+        return $"{seriesId}:{(string.IsNullOrWhiteSpace(aniDbEpisodeNumber) ? episodeNumber.ToString() : aniDbEpisodeNumber).ToUpperInvariant()}";
     }
 }

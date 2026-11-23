@@ -5,6 +5,7 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using NzbDrone.SignalR;
 using Sonarr.Api.V5.Episodes;
 using Sonarr.Http;
@@ -22,8 +23,9 @@ public class CutoffController : EpisodeControllerWithSignalR
                         ISeriesService seriesService,
                         IUpgradableSpecification upgradableSpecification,
                         ICustomFormatCalculationService formatCalculator,
-                        IBroadcastSignalRMessage signalRBroadcaster)
-        : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
+                        IBroadcastSignalRMessage signalRBroadcaster,
+                        IWatchOrderService watchOrderService)
+        : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster, watchOrderService)
     {
         _episodeCutoffService = episodeCutoffService;
     }

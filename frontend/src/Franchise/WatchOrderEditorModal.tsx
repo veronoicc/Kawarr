@@ -10,6 +10,7 @@ import FormRow from 'Components/Form/FormRow';
 import Label from 'Components/Label';
 import Button from 'Components/Link/Button';
 import IconButton from 'Components/Link/IconButton';
+import Link from 'Components/Link/Link';
 import SpinnerButton from 'Components/Link/SpinnerButton';
 import SpinnerErrorButton from 'Components/Link/SpinnerErrorButton';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
@@ -39,12 +40,6 @@ type EditorItem = WatchOrderItem & { uid: number };
 
 const itemKey = (aniDbId: number, epno: string) =>
   `${aniDbId}:${epno.toUpperCase()}`;
-
-function formatItemNumbers(item: WatchOrderItem) {
-  return item.seasonNumber == null || item.episodeNumber == null
-    ? item.aniDbEpisodeNumber
-    : `S${item.seasonNumber}E${item.episodeNumber} (${item.aniDbEpisodeNumber})`;
-}
 
 interface WatchOrderEditorRowProps {
   item: EditorItem;
@@ -98,16 +93,30 @@ function WatchOrderEditorRow({
       <div className={classNames(styles.item, isDragging && styles.isDragging)}>
         <div className={styles.position}>{index + 1}</div>
 
-        <div className={styles.itemTitle}>
+        <div
+          className={classNames(
+            styles.itemTitle,
+            !item.inLibrary && styles.notInLibrary
+          )}
+        >
           <span className={styles.seriesTitle}>
             {item.seriesTitle ?? item.aniDbId}
           </span>{' '}
-          {formatItemNumbers(item)}
+          {item.aniDbEpisodeNumber}
           {item.episodeTitle ? ` - ${item.episodeTitle}` : null}
         </div>
 
         {item.inLibrary ? null : (
           <Label kind={kinds.WARNING}>{translate('NotInLibrary')}</Label>
+        )}
+
+        {item.seriesId ? null : (
+          <Link
+            className={styles.addEntry}
+            to={`/add/new?term=${encodeURIComponent(`anidb:${item.aniDbId}`)}`}
+          >
+            {translate('AddEntry')}
+          </Link>
         )}
 
         {isEditable ? (
@@ -166,8 +175,7 @@ function AddEpisodeRow({ entry, episode, present, onAdd }: AddEpisodeRowProps) {
   return (
     <div className={styles.addRow}>
       <div className={styles.itemTitle}>
-        S{episode.seasonNumber}E{episode.episodeNumber} ({epno}) -{' '}
-        {episode.title}
+        {epno} - {episode.title}
       </div>
 
       <IconButton
@@ -357,10 +365,11 @@ function WatchOrderEditorContent({
   ]);
 
   const handleCopyPress = useCallback(() => {
-    copyWatchOrder(undefined, {
-      onSuccess: (copy) => onOpenOrder(copy.id),
-    });
-  }, [copyWatchOrder, onOpenOrder]);
+    copyWatchOrder(
+      translate('DefaultNameCopiedProfile', { name: order?.name ?? '' }),
+      { onSuccess: (copy) => onOpenOrder(copy.id) }
+    );
+  }, [copyWatchOrder, onOpenOrder, order?.name]);
 
   const present = new Set(
     items.map((item) => itemKey(item.aniDbId, item.aniDbEpisodeNumber))

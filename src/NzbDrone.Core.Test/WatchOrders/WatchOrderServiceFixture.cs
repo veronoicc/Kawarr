@@ -304,6 +304,38 @@ namespace NzbDrone.Core.Test.WatchOrders
         }
 
         [Test]
+        public void should_reject_custom_items_outside_the_franchise_without_storing_the_order()
+        {
+            Action create = () => _service.CreateCustom(_franchise.Id, "Bad", false, Items(55555, "1"));
+
+            create.Should().Throw<BadRequestException>();
+            _service.GetForFranchise(_franchise.Id).Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_reject_updating_a_custom_order_with_items_outside_the_franchise()
+        {
+            var order = _service.CreateCustom(_franchise.Id, "Mine", false, Items(Tv, "1"));
+
+            Action update = () => _service.UpdateCustom(order, Items(55555, "1"));
+
+            update.Should().Throw<BadRequestException>();
+            Keys(_service.Get(order.Id)).Should().Equal($"{Tv}:1");
+        }
+
+        [Test]
+        public void should_allow_copying_an_order_with_entries_that_are_not_in_the_library()
+        {
+            _community = new List<CommunityWatchOrder> { Community("route", true, false, new[] { Tv }, (Tv, "1"), (11111, "1")) };
+            _service.SyncCommunityOrders(_franchise.Id);
+            var source = _service.GetForFranchise(_franchise.Id).Single(o => o.Kind == WatchOrderKind.Community);
+
+            var copy = _service.CopyAsCustom(source.Id, "Copy");
+
+            Keys(_service.Get(copy.Id)).Should().Equal($"{Tv}:1", "11111:1");
+        }
+
+        [Test]
         public void should_clear_franchise_default_when_default_order_is_deleted()
         {
             var order = _service.CreateCustom(_franchise.Id, "Mine", false, Items(Tv, "1"));
@@ -320,9 +352,9 @@ namespace NzbDrone.Core.Test.WatchOrders
         public void should_move_non_release_orders_on_merge_and_drop_the_merged_release_order()
         {
             _service.RecomputeReleaseOrder(_franchise.Id);
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series> { new Series { Id = 3, AniDbId = 1, FranchiseId = _other.Id } });
             var custom = _service.CreateCustom(_other.Id, "Route", true, Items(1, "1"));
             Subject.Insert(new WatchOrder { FranchiseId = _other.Id, Name = "Old release", Kind = WatchOrderKind.Release, UpdatedAt = DateTime.UtcNow });
-            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
 
             var moved = _service.MoveToFranchise(_other.Id, _franchise.Id);
 

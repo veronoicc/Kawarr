@@ -36,12 +36,16 @@ export interface WatchOrderBody {
   items: Pick<WatchOrderItem, 'aniDbId' | 'aniDbEpisodeNumber' | 'note'>[];
 }
 
-function useInvalidateWatchOrders() {
+// Alternate-route badges on episodes depend on the orders, so any change refreshes both.
+export function useInvalidateWatchOrders() {
   const queryClient = useQueryClient();
 
   return () =>
     queryClient.invalidateQueries({
-      predicate: (query) => String(query.queryKey[0]).startsWith('/watchorder'),
+      predicate: ({ queryKey }) =>
+        ['/watchorder', '/episode'].some((path) =>
+          String(queryKey[0]).startsWith(path)
+        ),
     });
 }
 
@@ -99,10 +103,14 @@ export const useDeleteWatchOrder = (id: number) => {
 export const useCopyWatchOrder = (id: number) => {
   const invalidate = useInvalidateWatchOrders();
 
-  const { mutate, isPending } = useApiMutation<WatchOrder, object, void>({
+  const { mutate, isPending } = useApiMutation<
+    WatchOrder,
+    { name: string },
+    string
+  >({
     path: `/watchorder/${id}/copy`,
     method: 'POST',
-    getRequest: () => ({ body: {} }),
+    getRequest: (name) => ({ body: { name } }),
     mutationOptions: { onSuccess: invalidate },
   });
 
@@ -111,6 +119,7 @@ export const useCopyWatchOrder = (id: number) => {
 
 export const useMonitorWatchOrder = (id: number) => {
   const queryClient = useQueryClient();
+  const invalidate = useInvalidateWatchOrders();
 
   const { mutate, isPending } = useApiMutation<unknown, undefined, void>({
     path: `/watchorder/${id}/monitor`,
@@ -118,13 +127,9 @@ export const useMonitorWatchOrder = (id: number) => {
     getRequest: () => ({}),
     mutationOptions: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
+        invalidate();
         queryClient.invalidateQueries({ queryKey: ['/series'] });
-        queryClient.invalidateQueries({
-          predicate: (query) =>
-            String(query.queryKey[0]).startsWith('/watchorder') ||
-            String(query.queryKey[0]).startsWith('/franchise'),
-        });
+        queryClient.invalidateQueries({ queryKey: ['/franchise'] });
       },
     },
   });

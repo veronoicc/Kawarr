@@ -42,6 +42,30 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
+        public void should_use_delayed_until_when_later_than_computed_time()
+        {
+            var episode = new Episode { AirDateUtc = Air, StreamAirDateUtc = Stream, DelayedUntilUtc = Air.AddDays(7) };
+
+            EpisodeAvailability.GetAvailableAtUtc(episode, new Series(), 60).Should().Be(Air.AddDays(7));
+        }
+
+        [Test]
+        public void should_ignore_delayed_until_when_earlier_than_computed_time()
+        {
+            var episode = new Episode { AirDateUtc = Air, StreamAirDateUtc = Stream, DelayedUntilUtc = Air.AddMinutes(10) };
+
+            EpisodeAvailability.GetAvailableAtUtc(episode, new Series(), 60).Should().Be(Stream);
+        }
+
+        [Test]
+        public void should_use_delayed_until_without_any_other_time()
+        {
+            var episode = new Episode { DelayedUntilUtc = Air };
+
+            EpisodeAvailability.GetAvailableAtUtc(episode, new Series(), 60).Should().Be(Air);
+        }
+
+        [Test]
         public void should_not_add_delay_when_delay_is_zero()
         {
             Available(AudioPreference.Default, Air, null, null, 0).Should().Be(Air);

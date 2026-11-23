@@ -230,7 +230,7 @@ function CalendarEvent(props: CalendarEventProps) {
         </div>
 
         {airDateUtc ? (
-          <div className={styles.broadcastTime}>
+          <div className={styles.airTime}>
             {formatTime(moment.utc(airDateUtc).tz('Asia/Tokyo'), timeFormat, {
               includeMinuteZero: true,
             })}{' '}

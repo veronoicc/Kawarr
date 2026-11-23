@@ -47,12 +47,15 @@ namespace NzbDrone.Core.MetadataSource.AniList
             {
                 RefreshAniList();
             }
-            catch (AniListException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                // Any AniList failure (HTTP, parse, ...) must not skip AnimeSchedule.
                 _logger.Warn(ex, "Could not refresh the AniList airing schedule");
             }
-
-            _animeScheduleService.Refresh();
+            finally
+            {
+                _animeScheduleService.Refresh();
+            }
         }
 
         private void RefreshAniList()
@@ -116,6 +119,11 @@ namespace NzbDrone.Core.MetadataSource.AniList
                 if (episode.AirDateUtc.HasValue && airDate - episode.AirDateUtc.Value >= DelayThreshold)
                 {
                     episode.DelayedUntilUtc = airDate;
+                }
+                else if (episode.DelayedUntilUtc.HasValue && airDate <= episode.DelayedUntilUtc.Value)
+                {
+                    // Back on time, or earlier than the recorded delay.
+                    episode.DelayedUntilUtc = null;
                 }
 
                 episode.AirDateUtc = airDate;

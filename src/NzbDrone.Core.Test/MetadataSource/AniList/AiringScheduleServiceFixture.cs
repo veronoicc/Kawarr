@@ -117,6 +117,30 @@ namespace NzbDrone.Core.Test.MetadataSource.AniList
         }
 
         [Test]
+        public void should_still_refresh_animeschedule_on_network_failure()
+        {
+            Mocker.GetMock<IAniListClient>().Setup(c => c.GetMediaBatch(It.IsAny<IEnumerable<int>>())).Throws(new System.Net.Http.HttpRequestException("network down"));
+
+            Subject.Invoking(s => s.Execute(new RefreshAiringScheduleCommand())).Should().NotThrow();
+
+            ExceptionVerification.ExpectedWarns(1);
+            Mocker.GetMock<IAnimeScheduleService>().Verify(s => s.Refresh(), Times.Once());
+        }
+
+        [Test]
+        public void should_clear_delay_when_air_date_moves_back_to_on_time()
+        {
+            _episode2.AirDateUtc = Ep2.AddDays(7);
+            _episode2.DelayedUntilUtc = Ep2.AddDays(7);
+
+            Subject.Execute(new RefreshAiringScheduleCommand());
+
+            _episode2.AirDateUtc.Should().Be(Ep2);
+            _episode2.DelayedUntilUtc.Should().BeNull();
+            VerifyUpdated(_episode2);
+        }
+
+        [Test]
         public void should_skip_entries_without_anilist_id()
         {
             _series.AniListIds = new HashSet<int>();

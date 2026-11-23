@@ -20,6 +20,7 @@ namespace Sonarr.Api.V3.Episodes
         public string Title { get; set; }
         public string AirDate { get; set; }
         public DateTime? AirDateUtc { get; set; }
+        public DateTime? AvailableAtUtc { get; set; }
         public DateTime? LastSearchTime { get; set; }
         public int Runtime { get; set; }
         public string FinaleType { get; set; }
@@ -64,6 +65,7 @@ namespace Sonarr.Api.V3.Episodes
                 Title = model.Title,
                 AirDate = model.AirDate,
                 AirDateUtc = model.AirDateUtc,
+                AvailableAtUtc = model.AvailableAtUtc,
                 Runtime = model.Runtime,
                 FinaleType = model.FinaleType,
                 Overview = model.Overview,

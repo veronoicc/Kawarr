@@ -12,14 +12,16 @@ namespace NzbDrone.Core.Tv
     {
         // When an episode can be expected to exist for the entry's audio preference.
         // Dub entries: dub time, else stream time, else JST broadcast; everyone else: stream time, else JST broadcast plus the streaming delay.
+        // A delay that is still later than that (DelayedUntilUtc) pushes availability out to it.
         public static DateTime? GetAvailableAtUtc(Episode episode, Series series, int streamingDelayMinutes)
         {
-            if (series.AudioPreference == AudioPreference.Dub)
-            {
-                return episode.DubAirDateUtc ?? episode.StreamAirDateUtc ?? episode.AirDateUtc;
-            }
+            var available = series.AudioPreference == AudioPreference.Dub
+                ? episode.DubAirDateUtc ?? episode.StreamAirDateUtc ?? episode.AirDateUtc
+                : episode.StreamAirDateUtc ?? episode.AirDateUtc?.AddMinutes(streamingDelayMinutes);
 
-            return episode.StreamAirDateUtc ?? episode.AirDateUtc?.AddMinutes(streamingDelayMinutes);
+            return episode.DelayedUntilUtc.HasValue && (!available.HasValue || episode.DelayedUntilUtc.Value > available.Value)
+                ? episode.DelayedUntilUtc
+                : available;
         }
     }
 

@@ -102,14 +102,6 @@
   font-family: var(--monoSpaceFontFamily);
 }
 
-.broadcastTime {
-  margin-top: 3px;
-  color: var(--inkMuted);
-  letter-spacing: 0.02em;
-  font-size: 11px;
-  font-family: var(--monoSpaceFontFamily);
-}
-
 .downloaded {
   &::before {
     background-color: var(--calendarDownloadedColor);

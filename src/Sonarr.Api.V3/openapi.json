@@ -8882,6 +8882,11 @@
             "format": "date-time",
             "nullable": true
           },
+          "availableAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "lastSearchTime": {
             "type": "string",
             "format": "date-time",

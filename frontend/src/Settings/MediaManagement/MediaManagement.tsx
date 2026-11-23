@@ -48,6 +48,21 @@ const episodeTitleRequiredOptions: EnhancedSelectInputValue<string>[] = [
   },
 ];
 
+const bdExtrasHandlingOptions: EnhancedSelectInputValue<string>[] = [
+  {
+    key: 'import',
+    get value() {
+      return translate('BdExtrasImport');
+    },
+  },
+  {
+    key: 'ignore',
+    get value() {
+      return translate('BdExtrasIgnore');
+    },
+  },
+];
+
 const rescanAfterRefreshOptions: EnhancedSelectInputValue<string>[] = [
   {
     key: 'always',
@@ -412,6 +427,33 @@ function MediaManagement() {
                     name="importExtraFiles"
                     onChange={handleInputChange}
                     {...settings.importExtraFiles}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>{translate('BdExtrasHandling')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('BdExtrasHandlingHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="bdExtrasHandling"
+                    values={bdExtrasHandlingOptions}
+                    onChange={handleInputChange}
+                    {...settings.bdExtrasHandling}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>{translate('VerifyCrc32OnImport')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('VerifyCrc32OnImportHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="verifyCrc32OnImport"
+                    onChange={handleInputChange}
+                    {...settings.verifyCrc32OnImport}
                   />
                 </FormRow>
 

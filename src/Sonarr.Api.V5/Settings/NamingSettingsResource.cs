@@ -9,10 +9,16 @@ public class NamingSettingsResource : RestResource
     public int ColonReplacementFormat { get; set; }
     public string? CustomColonReplacementFormat { get; set; }
     public int MultiEpisodeStyle { get; set; }
-    public string? StandardEpisodeFormat { get; set; }
-    public string? DailyEpisodeFormat { get; set; }
-    public string? AnimeEpisodeFormat { get; set; }
+    public string? EpisodeFormat { get; set; }
     public string? SeriesFolderFormat { get; set; }
+    public string? FranchiseFolderFormat { get; set; }
+    public string? EntryFolderFormat { get; set; }
+    public string? UnmappedFolderFormat { get; set; }
+    public string? MovieFormat { get; set; }
     public string? SeasonFolderFormat { get; set; }
     public string? SpecialsFolderFormat { get; set; }
+    public int FolderGrouping { get; set; }
+    public int OutputNumbering { get; set; }
+    public string? MovieRootFolder { get; set; }
+    public int MovieLayout { get; set; }
 }

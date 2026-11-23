@@ -11,8 +11,10 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.CustomFormats;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.MediaInfo;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv;
 
@@ -26,6 +28,10 @@ namespace NzbDrone.Core.Organizer
         string GetSeriesFolder(Series series, NamingConfig namingConfig = null);
         string GetSeriesFolder(Series series, string title, NamingConfig namingConfig = null);
         string GetSeasonFolder(Series series, int seasonNumber, NamingConfig namingConfig = null);
+        string GetFranchiseFolder(Series series, NamingConfig namingConfig = null);
+        string GetEntryFolder(Series series, NamingConfig namingConfig = null);
+        string GetUnmappedFolder(Series series, NamingConfig namingConfig = null);
+        string GetMovieName(Series series, NamingConfig namingConfig = null);
         bool RequiresEpisodeTitle(Series series, List<Episode> episodes);
         bool RequiresAbsoluteEpisodeNumber();
     }
@@ -44,27 +50,30 @@ namespace NzbDrone.Core.Organizer
         private readonly ICached<bool> _requiresEpisodeTitleCache;
         private readonly ICached<bool> _requiresAbsoluteEpisodeNumberCache;
         private readonly ICached<bool> _patternHasEpisodeIdentifierCache;
+        private readonly IFranchiseRepository _franchiseRepository;
         private readonly Logger _logger;
 
-        private static readonly Regex TitleRegex = new Regex(@"(?<escaped>\{\{|\}\})|\{(?<prefix>[- ._\[(]*)(?<token>(?:[a-z0-9]+)(?:(?<separator>[- ._]+)(?:[a-z0-9]+))?)(?::(?<customFormat>[ ,a-z0-9+-]+(?<![- ])))?(?<suffix>[- ._)\]]*)\}",
+        private static readonly Regex TitleRegex = new Regex(@"(?<escaped>\{\{|\}\})|\{(?<prefix>[- ._\[(]*)(?<token>(?:[a-z0-9]+)(?:(?<separator>[- ._]+)(?:[a-z0-9]+)){0,2})(?::(?<customFormat>[ ,a-z0-9+-]+(?<![- ])))?(?<suffix>[- ._)\]]*)\}",
                                                              RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        public static readonly Regex EpisodeRegex = new Regex(@"(?<episode>\{episode(?:\:0+)?})",
+        public static readonly Regex EpisodeRegex = new Regex(@"(?<episode>\{(?:output[- ._])?episode(?:\:0+)?})",
                                                                RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public static readonly Regex SeasonRegex = new Regex(@"(?<season>\{season(?:\:0+)?})",
+        public static readonly Regex SeasonRegex = new Regex(@"(?<season>\{(?:output[- ._])?season(?:\:0+)?})",
                                                               RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex AbsoluteEpisodeRegex = new Regex(@"(?<absolute>\{absolute(?:\:0+)?})",
                                                                RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public static readonly Regex SeasonEpisodePatternRegex = new Regex(@"(?<separator>(?<=})[- ._]+?)?(?<seasonEpisode>s?{season(?:\:0+)?}(?<episodeSeparator>[- ._]?[ex])(?<episode>{episode(?:\:0+)?}))(?<separator>[- ._]+?(?={))?",
+        public static readonly Regex SeasonEpisodePatternRegex = new Regex(@"(?<separator>(?<=})[- ._]+?)?(?<seasonEpisode>s?{(?:output[- ._])?season(?:\:0+)?}(?<episodeSeparator>[- ._]?[ex])(?<episode>{(?:output[- ._])?episode(?:\:0+)?}))(?<separator>[- ._]+?(?={))?",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static readonly Regex AbsoluteEpisodePatternRegex = new Regex(@"(?<separator>(?<=})[- ._]+?)?(?<absolute>{absolute(?:\:0+)?})(?<separator>[- ._]+?(?={))?",
                                                                     RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static readonly Regex AirDateRegex = new Regex(@"\{Air(\s|\W|_)Date\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex OutputTokenRegex = new Regex(@"\{[- ._\[(]*output[- ._](?:season|episode)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static readonly Regex SeriesTitleRegex = new Regex(@"(?<token>\{(?:Series)(?<separator>[- ._])(Clean)?Title(The)?(Without)?(Year)?(?::(?<customFormat>[0-9-]+))?\})",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -120,12 +129,14 @@ namespace NzbDrone.Core.Organizer
                                ICacheManager cacheManager,
                                IUpdateMediaInfo mediaInfoUpdater,
                                ICustomFormatCalculationService formatCalculator,
+                               IFranchiseRepository franchiseRepository,
                                Logger logger)
         {
             _namingConfigService = namingConfigService;
             _qualityDefinitionService = qualityDefinitionService;
             _mediaInfoUpdater = mediaInfoUpdater;
             _formatCalculator = formatCalculator;
+            _franchiseRepository = franchiseRepository;
             _episodeFormatCache = cacheManager.GetCache<EpisodeFormat[]>(GetType(), "episodeFormat");
             _absoluteEpisodeFormatCache = cacheManager.GetCache<AbsoluteEpisodeFormat[]>(GetType(), "absoluteEpisodeFormat");
             _requiresEpisodeTitleCache = cacheManager.GetCache<bool>(GetType(), "requiresEpisodeTitle");
@@ -146,14 +157,17 @@ namespace NzbDrone.Core.Organizer
                 return GetOriginalTitle(episodeFile, true) + extension;
             }
 
-            if (namingConfig.AnimeEpisodeFormat.IsNullOrWhiteSpace())
+            if (namingConfig.EpisodeFormat.IsNullOrWhiteSpace())
             {
-                throw new NamingFormatException("Anime episode format cannot be empty");
+                throw new NamingFormatException("Episode format cannot be empty");
             }
 
-            var pattern = namingConfig.AnimeEpisodeFormat;
+            var pattern = namingConfig.EpisodeFormat;
 
             episodes = episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList();
+
+            // {Output Season}/{Output Episode} render the configured output numbering; {Season}/{Episode} keep the AniDB numbers.
+            var outputEpisodes = episodes.Select(e => ToOutputEpisode(e, namingConfig)).OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList();
 
             var splitPatterns = pattern.Split(new char[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
             var components = new List<string>();
@@ -164,14 +178,17 @@ namespace NzbDrone.Core.Organizer
                 var tokenHandlers = new Dictionary<string, Func<TokenMatch, string>>(FileNameBuilderTokenEqualityComparer.Instance);
                 var patternHasEpisodeIdentifier = GetPatternHasEpisodeIdentifier(splitPattern);
 
-                splitPattern = AddSeasonEpisodeNumberingTokens(splitPattern, tokenHandlers, episodes, namingConfig);
-                splitPattern = AddAbsoluteNumberingTokens(splitPattern, tokenHandlers, series, episodes, namingConfig);
+                var numberingEpisodes = OutputTokenRegex.IsMatch(splitPattern) ? outputEpisodes : episodes;
+
+                splitPattern = AddSeasonEpisodeNumberingTokens(splitPattern, tokenHandlers, numberingEpisodes, namingConfig);
+                splitPattern = AddAbsoluteNumberingTokens(splitPattern, tokenHandlers, series, numberingEpisodes, namingConfig);
                 splitPattern = splitPattern.Replace("...", "{{ellipsis}}");
 
                 UpdateMediaInfoIfNeeded(splitPattern, episodeFile, series);
 
                 AddSeriesTokens(tokenHandlers, series, series.Title);
                 AddIdTokens(tokenHandlers, series);
+                AddAnimeEpisodeTokens(tokenHandlers, episodes, episodeFile);
                 AddEpisodeTokens(tokenHandlers, episodes);
                 AddEpisodeTitlePlaceholderTokens(tokenHandlers);
                 AddEpisodeFileTokens(tokenHandlers, episodeFile, !patternHasEpisodeIdentifier || episodeFile.Id == 0);
@@ -211,7 +228,10 @@ namespace NzbDrone.Core.Organizer
         {
             Ensure.That(extension, () => extension).IsNotNullOrWhiteSpace();
 
-            var seasonPath = BuildSeasonPath(series, episodes.First().SeasonNumber);
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            var useOutput = OutputTokenRegex.IsMatch(namingConfig.SeasonFolderFormat ?? string.Empty);
+            var seasonPath = BuildSeasonPath(series, episodes.Min(e => useOutput ? GetOutputNumber(e, namingConfig).Season : e.SeasonNumber));
             var remainingPathLength = LongPathSupport.MaxFilePathLength - seasonPath.GetByteCount() - 1;
             var fileName = BuildFileName(episodes, series, episodeFile, extension, remainingPathLength, namingConfig, customFormats);
 
@@ -283,6 +303,49 @@ namespace NzbDrone.Core.Organizer
             folderName = folderName.Replace("{ellipsis}", "...");
 
             return folderName;
+        }
+
+        public string GetFranchiseFolder(Series series, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            return RenderFolder(namingConfig.FranchiseFolderFormat, series, namingConfig);
+        }
+
+        public string GetEntryFolder(Series series, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            return RenderFolder(namingConfig.EntryFolderFormat, series, namingConfig);
+        }
+
+        public string GetUnmappedFolder(Series series, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            return RenderFolder(namingConfig.UnmappedFolderFormat, series, namingConfig);
+        }
+
+        public string GetMovieName(Series series, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            return RenderFolder(namingConfig.MovieFormat, series, namingConfig);
+        }
+
+        private string RenderFolder(string format, Series series, NamingConfig namingConfig)
+        {
+            var tokenHandlers = new Dictionary<string, Func<TokenMatch, string>>(FileNameBuilderTokenEqualityComparer.Instance);
+
+            AddSeriesTokens(tokenHandlers, series, series.Title);
+            AddIdTokens(tokenHandlers, series);
+
+            var folderName = ReplaceTokens(format, tokenHandlers, namingConfig);
+
+            folderName = CleanFolderName(folderName);
+            folderName = ReplaceReservedDeviceNames(folderName);
+
+            return folderName.Replace("{ellipsis}", "...");
         }
 
         public static string CleanTitle(string title)
@@ -385,7 +448,7 @@ namespace NzbDrone.Core.Organizer
         public bool RequiresEpisodeTitle(Series series, List<Episode> episodes)
         {
             var namingConfig = _namingConfigService.GetConfig();
-            var pattern = namingConfig.AnimeEpisodeFormat;
+            var pattern = namingConfig.EpisodeFormat;
 
             if (!namingConfig.RenameEpisodes)
             {
@@ -414,7 +477,7 @@ namespace NzbDrone.Core.Organizer
         public bool RequiresAbsoluteEpisodeNumber()
         {
             var namingConfig = _namingConfigService.GetConfig();
-            var pattern = namingConfig.AnimeEpisodeFormat;
+            var pattern = namingConfig.EpisodeFormat;
 
             return _requiresAbsoluteEpisodeNumberCache.Get(pattern, () =>
             {
@@ -440,6 +503,137 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Series CleanTitleTheWithoutYear}"] = m => Truncate(CleanTitleThe(TitleWithoutYear(title)), m.CustomFormat);
             tokenHandlers["{Series TitleFirstCharacter}"] = m => Truncate(TitleFirstCharacter(TitleThe(title)), m.CustomFormat);
             tokenHandlers["{Series Year}"] = m => series.Year.ToString();
+        }
+
+        private static (int Season, int Episode) GetOutputNumber(Episode episode, NamingConfig namingConfig)
+        {
+            // Unmapped episodes fall back to AniDB addressing (season 1 regular, season 0 specials).
+            switch (namingConfig.OutputNumbering)
+            {
+                case OutputNumbering.Tmdb when episode.TmdbSeasonNumber.HasValue && episode.TmdbEpisodeNumber.HasValue:
+                    return (episode.TmdbSeasonNumber.Value, episode.TmdbEpisodeNumber.Value);
+                case OutputNumbering.Tvdb when episode.TvdbSeasonNumber.HasValue && episode.TvdbEpisodeNumber.HasValue:
+                    return (episode.TvdbSeasonNumber.Value, episode.TvdbEpisodeNumber.Value);
+                default:
+                    return (episode.SeasonNumber, episode.EpisodeNumber);
+            }
+        }
+
+        private static Episode ToOutputEpisode(Episode episode, NamingConfig namingConfig)
+        {
+            var (season, number) = GetOutputNumber(episode, namingConfig);
+
+            return new Episode
+            {
+                SeasonNumber = season,
+                EpisodeNumber = number,
+                AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber
+            };
+        }
+
+        private string GetFranchiseTitle(Series series)
+        {
+            // The repository, not IFranchiseService: FranchiseService -> SeriesService -> SeriesPathBuilder -> this builder.
+            return series.FranchiseId > 0 ? _franchiseRepository.Find(series.FranchiseId)?.Title ?? series.Title : series.Title;
+        }
+
+        private static string GetAudioInfo(EpisodeFile episodeFile)
+        {
+            var attributes = episodeFile.ReleaseAttributes;
+
+            if (attributes.HasFlag(ReleaseAttribute.DualAudio))
+            {
+                return "Dual Audio";
+            }
+
+            if (attributes.HasFlag(ReleaseAttribute.MultiAudio))
+            {
+                return "Multi Audio";
+            }
+
+            if (attributes.HasFlag(ReleaseAttribute.DubOnly))
+            {
+                return "English Dub";
+            }
+
+            if (attributes.HasFlag(ReleaseAttribute.JapaneseAudio))
+            {
+                return "Japanese";
+            }
+
+            var languages = episodeFile.MediaInfo?.AudioStreams?
+                .Select(s => s.Language?.Trim().ToLowerInvariant())
+                .Where(l => l.IsNotNullOrWhiteSpace() && l != "und")
+                .Select(l => l.StartsWith("ja") ? "ja" : l.StartsWith("en") ? "en" : l)
+                .Distinct()
+                .ToList() ?? [];
+
+            if (languages.Count > 2)
+            {
+                return "Multi Audio";
+            }
+
+            if (languages.Contains("ja") && languages.Contains("en"))
+            {
+                return "Dual Audio";
+            }
+
+            return languages.Count != 1 ? string.Empty : languages[0] == "en" ? "English Dub" : languages[0] == "ja" ? "Japanese" : string.Empty;
+        }
+
+        private static string GetSubtitleInfo(EpisodeFile episodeFile)
+        {
+            var attributes = episodeFile.ReleaseAttributes;
+            var parts = new List<string>();
+
+            if (attributes.HasFlag(ReleaseAttribute.AssSubs))
+            {
+                parts.Add("ASS");
+            }
+            else if (attributes.HasFlag(ReleaseAttribute.SrtSubs))
+            {
+                parts.Add("SRT");
+            }
+
+            if (attributes.HasFlag(ReleaseAttribute.Hardsubs))
+            {
+                parts.Add("Hardsub");
+            }
+            else if (attributes.HasFlag(ReleaseAttribute.MultiSubs))
+            {
+                parts.Add("Multi-Subs");
+            }
+
+            return string.Join(" ", parts);
+        }
+
+        private void AddEntryTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series)
+        {
+            tokenHandlers["{AniDB Id}"] = m => series.AniDbId.ToString();
+            tokenHandlers["{Entry Title}"] = m => Truncate(series.Title, m.CustomFormat);
+            tokenHandlers["{Title Romaji}"] = m => Truncate(series.TitleRomaji, m.CustomFormat);
+            tokenHandlers["{Title English}"] = m => Truncate(series.TitleEnglish, m.CustomFormat);
+            tokenHandlers["{Title Native}"] = m => Truncate(series.TitleNative, m.CustomFormat);
+            tokenHandlers["{Franchise Title}"] = m => Truncate(GetFranchiseTitle(series), m.CustomFormat);
+            tokenHandlers["{Year}"] = m => series.Year.ToString();
+        }
+
+        private void AddAnimeEpisodeTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Episode> episodes, EpisodeFile episodeFile)
+        {
+            var first = episodes.First();
+            var last = episodes.Last();
+
+            tokenHandlers["{AniDB Episode Id}"] = m => first.AniDbEpisodeId > 0 ? first.AniDbEpisodeId.ToString() : string.Empty;
+            tokenHandlers["{AniDB Episode}"] = m => episodes.Count > 1 && first.AniDbEpisodeNumber != last.AniDbEpisodeNumber
+                ? $"{first.AniDbEpisodeNumber}-{last.AniDbEpisodeNumber}"
+                : first.AniDbEpisodeNumber ?? string.Empty;
+            tokenHandlers["{Episode Type}"] = m => first.EpisodeType.ToString();
+            tokenHandlers["{Tvdb Season}"] = m => first.TvdbSeasonNumber?.ToString(m.CustomFormat) ?? string.Empty;
+            tokenHandlers["{Tvdb Episode}"] = m => first.TvdbEpisodeNumber?.ToString(m.CustomFormat) ?? string.Empty;
+            tokenHandlers["{Tmdb Season}"] = m => first.TmdbSeasonNumber?.ToString(m.CustomFormat) ?? string.Empty;
+            tokenHandlers["{Tmdb Episode}"] = m => first.TmdbEpisodeNumber?.ToString(m.CustomFormat) ?? string.Empty;
+            tokenHandlers["{Audio Info}"] = m => GetAudioInfo(episodeFile);
+            tokenHandlers["{Subtitle Info}"] = m => GetSubtitleInfo(episodeFile);
         }
 
         private string AddSeasonEpisodeNumberingTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Episode> episodes, NamingConfig namingConfig)
@@ -495,11 +689,11 @@ namespace NzbDrone.Core.Organizer
 
             if (episodes.Count > 1)
             {
-                tokenHandlers["{Episode}"] = m => episodes.First().EpisodeNumber.ToString(m.CustomFormat) + "-" + episodes.Last().EpisodeNumber.ToString(m.CustomFormat);
+                tokenHandlers["{Episode}"] = tokenHandlers["{Output Episode}"] = m => episodes.First().EpisodeNumber.ToString(m.CustomFormat) + "-" + episodes.Last().EpisodeNumber.ToString(m.CustomFormat);
             }
             else
             {
-                tokenHandlers["{Episode}"] = m => episodes.First().EpisodeNumber.ToString(m.CustomFormat);
+                tokenHandlers["{Episode}"] = tokenHandlers["{Output Episode}"] = m => episodes.First().EpisodeNumber.ToString(m.CustomFormat);
             }
 
             return pattern;
@@ -570,7 +764,7 @@ namespace NzbDrone.Core.Organizer
 
         private void AddSeasonNumberToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, int seasonNumber)
         {
-            tokenHandlers["{Season}"] = m => seasonNumber.ToString(m.CustomFormat);
+            tokenHandlers["{Season}"] = tokenHandlers["{Output Season}"] = m => seasonNumber.ToString(m.CustomFormat);
         }
 
         private void AddSeasonTitleToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, string title)
@@ -607,8 +801,8 @@ namespace NzbDrone.Core.Organizer
         {
             tokenHandlers["{Original Title}"] = m => GetOriginalTitle(episodeFile, useCurrentFilenameAsFallback);
             tokenHandlers["{Original Filename}"] = m => GetOriginalFileName(episodeFile, useCurrentFilenameAsFallback);
-            tokenHandlers["{Release Group}"] = m => episodeFile.ReleaseGroup.IsNullOrWhiteSpace() ? m.DefaultValue("Sonarr") : Truncate(episodeFile.ReleaseGroup, m.CustomFormat);
-            tokenHandlers["{Release Hash}"] = m => episodeFile.ReleaseHash ?? string.Empty;
+            tokenHandlers["{Release Group}"] = m => episodeFile.ReleaseGroup.IsNullOrWhiteSpace() ? m.DefaultValue("Kawarr") : Truncate(episodeFile.ReleaseGroup, m.CustomFormat);
+            tokenHandlers["{Release Hash}"] = tokenHandlers["{CRC32}"] = m => episodeFile.ReleaseHash ?? string.Empty;
         }
 
         private void AddQualityTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series, EpisodeFile episodeFile)
@@ -619,6 +813,7 @@ namespace NzbDrone.Core.Organizer
 
             tokenHandlers["{Quality Full}"] = m => string.Format("{0} {1} {2}", qualityTitle, qualityProper, qualityReal);
             tokenHandlers["{Quality Title}"] = m => qualityTitle;
+            tokenHandlers["{Version}"] = m => qualityProper;
             tokenHandlers["{Quality Proper}"] = m => qualityProper;
             tokenHandlers["{Quality Real}"] = m => qualityReal;
         }
@@ -697,6 +892,7 @@ namespace NzbDrone.Core.Organizer
 
         private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series)
         {
+            AddEntryTokens(tokenHandlers, series);
             tokenHandlers["{ImdbId}"] = m => series.ImdbId ?? string.Empty;
             tokenHandlers["{TvdbId}"] = m => series.TvdbId.ToString();
             tokenHandlers["{TmdbId}"] = m => series.TmdbId > 0 ? series.TmdbId.ToString() : string.Empty;

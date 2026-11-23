@@ -17,6 +17,8 @@ export interface MediaManagementSettingsModel {
   scriptImportPath: string;
   importExtraFiles: boolean;
   extraFileExtensions: string;
+  verifyCrc32OnImport: boolean;
+  bdExtrasHandling: string;
   userRejectedExtensions: string;
   autoUnmonitorPreviouslyDownloadedEpisodes: boolean;
   downloadPropersAndRepacks: string;

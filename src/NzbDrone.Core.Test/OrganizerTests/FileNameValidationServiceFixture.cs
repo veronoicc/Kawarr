@@ -30,9 +30,9 @@ namespace NzbDrone.Core.Test.OrganizerTests
         public void should_accept_absolute_only_anime_format()
         {
             var validator = new InlineValidator<NamingConfig>();
-            validator.RuleFor(c => c.AnimeEpisodeFormat).ValidAnimeEpisodeFormat();
+            validator.RuleFor(c => c.EpisodeFormat).ValidEpisodeFormat();
 
-            var config = new NamingConfig { AnimeEpisodeFormat = "{Series Title} - {absolute:000} - {Episode Title}" };
+            var config = new NamingConfig { EpisodeFormat = "{Series Title} - {absolute:000} - {Episode Title}" };
 
             validator.Validate(config).IsValid.Should().BeTrue();
         }

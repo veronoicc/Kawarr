@@ -90,7 +90,6 @@
     "AnalyseVideoFiles": "Videófájlok elemzése",
     "AnalyseVideoFilesHelpText": "Videóinformációk, például felbontás, játékidő és kodekinformációk kiolvasása a fájlokból. Ehhez a {appName} alkalmazásnak el kell olvasnia a fájl egyes részeit, ami a vizsgálatok során magas lemez- vagy hálózati aktivitást okozhat.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Anime epizód Formátum",
     "AnimeEpisodeTypeDescription": "Az abszolút epizódszámmal kiadott epizódok",
     "AnimeEpisodeTypeFormat": "Abszolút epizódszám ({format})",
     "Any": "Bármi",

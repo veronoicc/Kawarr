@@ -80,7 +80,6 @@
     "AnalyseVideoFiles": "Video Dosyalarını Analiz Et",
     "AnalyseVideoFilesHelpText": "Çözünürlük, çalışma zamanı ve kodek bilgileri gibi video bilgilerini dosyalardan çıkarın. Bu, {appName} uygulamasının taramalar sırasında yüksek disk veya ağ etkinliğine neden olabilecek dosyanın bölümlerini okumasını gerektirir.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Anime Bölüm Formatı",
     "AnimeEpisodeTypeDescription": "Kesin bölüm numarası kullanılarak yayınlanan bölümler",
     "AnimeEpisodeTypeFormat": "Kesin bölüm numarası ({format})",
     "Any": "Herhangi",

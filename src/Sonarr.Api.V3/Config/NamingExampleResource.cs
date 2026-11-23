@@ -7,6 +7,10 @@ namespace Sonarr.Api.V3.Config
         public string AnimeEpisodeExample { get; set; }
         public string AnimeMultiEpisodeExample { get; set; }
         public string SeriesFolderExample { get; set; }
+        public string FranchiseFolderExample { get; set; }
+        public string EntryFolderExample { get; set; }
+        public string UnmappedFolderExample { get; set; }
+        public string MovieExample { get; set; }
         public string SeasonFolderExample { get; set; }
         public string SpecialsFolderExample { get; set; }
     }
@@ -24,12 +28,20 @@ namespace Sonarr.Api.V3.Config
                 ColonReplacementFormat = (int)model.ColonReplacementFormat,
                 CustomColonReplacementFormat = model.CustomColonReplacementFormat,
                 MultiEpisodeStyle = (int)model.MultiEpisodeStyle,
-                StandardEpisodeFormat = model.StandardEpisodeFormat,
-                DailyEpisodeFormat = model.DailyEpisodeFormat,
-                AnimeEpisodeFormat = model.AnimeEpisodeFormat,
+                StandardEpisodeFormat = model.EpisodeFormat,
+                DailyEpisodeFormat = model.EpisodeFormat,
+                AnimeEpisodeFormat = model.EpisodeFormat,
                 SeriesFolderFormat = model.SeriesFolderFormat,
+                FranchiseFolderFormat = model.FranchiseFolderFormat,
+                EntryFolderFormat = model.EntryFolderFormat,
+                UnmappedFolderFormat = model.UnmappedFolderFormat,
+                MovieFormat = model.MovieFormat,
                 SeasonFolderFormat = model.SeasonFolderFormat,
-                SpecialsFolderFormat = model.SpecialsFolderFormat
+                SpecialsFolderFormat = model.SpecialsFolderFormat,
+                FolderGrouping = (int)model.FolderGrouping,
+                OutputNumbering = (int)model.OutputNumbering,
+                MovieRootFolder = model.MovieRootFolder,
+                MovieLayout = (int)model.MovieLayout
             };
         }
 
@@ -44,12 +56,18 @@ namespace Sonarr.Api.V3.Config
                 MultiEpisodeStyle = (MultiEpisodeStyle)resource.MultiEpisodeStyle,
                 ColonReplacementFormat = (ColonReplacementFormat)resource.ColonReplacementFormat,
                 CustomColonReplacementFormat = resource.CustomColonReplacementFormat ?? "",
-                StandardEpisodeFormat = resource.StandardEpisodeFormat,
-                DailyEpisodeFormat = resource.DailyEpisodeFormat,
-                AnimeEpisodeFormat = resource.AnimeEpisodeFormat,
+                EpisodeFormat = resource.AnimeEpisodeFormat ?? resource.StandardEpisodeFormat,
                 SeriesFolderFormat = resource.SeriesFolderFormat,
+                FranchiseFolderFormat = resource.FranchiseFolderFormat ?? NamingConfig.Default.FranchiseFolderFormat,
+                EntryFolderFormat = resource.EntryFolderFormat ?? NamingConfig.Default.EntryFolderFormat,
+                UnmappedFolderFormat = resource.UnmappedFolderFormat ?? NamingConfig.Default.UnmappedFolderFormat,
+                MovieFormat = resource.MovieFormat ?? NamingConfig.Default.MovieFormat,
                 SeasonFolderFormat = resource.SeasonFolderFormat,
-                SpecialsFolderFormat = resource.SpecialsFolderFormat
+                SpecialsFolderFormat = resource.SpecialsFolderFormat,
+                FolderGrouping = (FolderGrouping)resource.FolderGrouping,
+                OutputNumbering = (OutputNumbering)resource.OutputNumbering,
+                MovieRootFolder = resource.MovieRootFolder ?? "",
+                MovieLayout = (MovieLayout)resource.MovieLayout
             };
         }
     }

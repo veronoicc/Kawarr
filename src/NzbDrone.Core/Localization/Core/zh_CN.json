@@ -85,7 +85,6 @@
     "AnalyseVideoFiles": "分析视频文件",
     "AnalyseVideoFilesHelpText": "从文件中提取视频信息，如分辨率、时长和编解码器信息。这需要 {appName} 在扫描期间读取文件并可能导致高磁盘或网络占用。",
     "Anime": "动漫",
-    "AnimeEpisodeFormat": "动漫单集格式",
     "AnimeEpisodeTypeDescription": "使用绝对集数发布的集数",
     "AnimeEpisodeTypeFormat": "绝对集数 ({format})",
     "Any": "任何",

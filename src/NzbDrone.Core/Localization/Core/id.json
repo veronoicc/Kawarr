@@ -23,7 +23,6 @@
     "AnalyseVideoFiles": "Analisis file video",
     "AnalyseVideoFilesHelpText": "Peroleh informasi terkait video mengenai resolusi, durasi dan codec dari file. Hal ini memerlukan {appName} untuk membaca file, yang mungkin menyebabkan penggunaan disk dan jaringan tinggi ketika pemindaian.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Format Episode Anime",
     "AppDataDirectory": "Direktori AppData",
     "Apply": "Terapkan",
     "ApplyChanges": "Terapkan Perubahan",

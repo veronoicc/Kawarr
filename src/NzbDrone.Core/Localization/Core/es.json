@@ -90,7 +90,6 @@
     "AnalyseVideoFiles": "Analizar archivos de video",
     "AnalyseVideoFilesHelpText": "Extrae información de video como la resolución, el tiempo de ejecución y la información del códec de los archivos. Esto requiere que {appName} lea partes del archivo lo cual puede causar una alta actividad en el disco o en la red durante los escaneos.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Formato de Episodio de Anime",
     "AnimeEpisodeTypeDescription": "Episodios lanzados usando un número de episodio absoluto",
     "AnimeEpisodeTypeFormat": "Numero de episodio absoluto ({format})",
     "Any": "Cualquiera",

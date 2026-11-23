@@ -89,7 +89,6 @@
     "AnalyseVideoFiles": "Analyzovať video súbory",
     "AnalyseVideoFilesHelpText": "Extrahovať zo súborov informácie o videu, ako je rozlíšenie, dĺžka a kodek. Vyžaduje to, aby {appName} čítal časti súboru, čo môže počas skenovania spôsobiť vysokú aktivitu disku alebo siete.",
     "Anime": "Animované",
-    "AnimeEpisodeFormat": "Anime formát epizódy",
     "AnimeEpisodeTypeDescription": "Epizódy vydávané s absolútnym číslom epizódy",
     "AnimeEpisodeTypeFormat": "Absolútne číslo epizódy ({format})",
     "Any": "Akýkoľvek",

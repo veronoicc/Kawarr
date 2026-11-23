@@ -14,18 +14,28 @@ export interface NamingSettingsModel {
   colonReplacementFormat: number;
   customColonReplacementFormat: string;
   multiEpisodeStyle: number;
-  standardEpisodeFormat: string;
-  dailyEpisodeFormat: string;
-  animeEpisodeFormat: string;
+  episodeFormat: string;
   seriesFolderFormat: string;
+  franchiseFolderFormat: string;
+  entryFolderFormat: string;
+  unmappedFolderFormat: string;
+  movieFormat: string;
   seasonFolderFormat: string;
   specialsFolderFormat: string;
+  folderGrouping: number;
+  outputNumbering: number;
+  movieRootFolder: string;
+  movieLayout: number;
 }
 
 export interface NamingExamples {
   animeEpisodeExample: string;
   animeMultiEpisodeExample: string;
   seriesFolderExample: string;
+  franchiseFolderExample: string;
+  entryFolderExample: string;
+  unmappedFolderExample: string;
+  movieExample: string;
   seasonFolderExample: string;
   specialsFolderExample: string;
 }

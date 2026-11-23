@@ -82,7 +82,6 @@
     "AnalyseVideoFiles": "Analysoi videotiedostot",
     "AnalyseVideoFilesHelpText": "Pura videotiedostoista resoluution, keston ja koodekkien kaltaisia tietoja. Tätä varten {appName}in on luettava osia tiedostoista, joka saattaa kasvattaa levyn tai verkon kuormitusta tarkistusten aikana.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Animejaksojen kaava",
     "AnimeEpisodeTypeDescription": "Jaksot julkaistaan absoluuttisella numeroinnilla.",
     "AnimeEpisodeTypeFormat": "Absoluuttinen jaksonumerointi ({format})",
     "Any": "Mikä tahansa",

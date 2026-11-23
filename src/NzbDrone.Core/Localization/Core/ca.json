@@ -91,7 +91,6 @@
     "AnalyseVideoFiles": "Analitza els fitxers de vídeo",
     "AnalyseVideoFilesHelpText": "Extraieu informació de vídeo com ara la resolució, el temps d'execució i la informació del còdec dels fitxers. Això requereix que {appName} llegeixi parts del fitxer que poden provocar una activitat elevada al disc o a la xarxa durant les exploracions.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Format d'episodi d'Anime",
     "AnimeEpisodeTypeDescription": "Episodis publicats amb un número d'episodi absolut",
     "AnimeEpisodeTypeFormat": "Número absolut d'episodi ({format}}",
     "Any": "Qualsevol",

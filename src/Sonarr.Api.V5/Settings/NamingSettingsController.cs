@@ -27,10 +27,17 @@ public class NamingSettingsController : RestController<NamingSettingsResource>
         _filenameValidationService = filenameValidationService;
 
         SharedValidator.RuleFor(c => c.MultiEpisodeStyle).InclusiveBetween(0, 5);
-        SharedValidator.RuleFor(c => c.AnimeEpisodeFormat).ValidAnimeEpisodeFormat();
+        SharedValidator.RuleFor(c => c.EpisodeFormat).ValidEpisodeFormat();
         SharedValidator.RuleFor(c => c.SeriesFolderFormat).ValidSeriesFolderFormat();
+        SharedValidator.RuleFor(c => c.FranchiseFolderFormat).ValidFranchiseFolderFormat();
+        SharedValidator.RuleFor(c => c.EntryFolderFormat).ValidAnimeFolderFormat();
+        SharedValidator.RuleFor(c => c.UnmappedFolderFormat).ValidAnimeFolderFormat();
+        SharedValidator.RuleFor(c => c.MovieFormat).ValidAnimeFolderFormat();
         SharedValidator.RuleFor(c => c.SeasonFolderFormat).ValidSeasonFolderFormat();
         SharedValidator.RuleFor(c => c.SpecialsFolderFormat).ValidSpecialsFolderFormat();
+        SharedValidator.RuleFor(c => c.FolderGrouping).InclusiveBetween(0, 1);
+        SharedValidator.RuleFor(c => c.OutputNumbering).InclusiveBetween(0, 2);
+        SharedValidator.RuleFor(c => c.MovieLayout).InclusiveBetween(0, 1);
         SharedValidator.RuleFor(c => c.CustomColonReplacementFormat).ValidCustomColonReplacement().When(c => c.ColonReplacementFormat == (int)ColonReplacementFormat.Custom);
     }
 
@@ -84,6 +91,22 @@ public class NamingSettingsController : RestController<NamingSettingsResource>
         sampleResource.SeriesFolderExample = nameSpec.SeriesFolderFormat.IsNullOrWhiteSpace()
             ? null
             : _filenameSampleService.GetSeriesFolderSample(nameSpec);
+
+        sampleResource.FranchiseFolderExample = nameSpec.FranchiseFolderFormat.IsNullOrWhiteSpace()
+            ? null
+            : _filenameSampleService.GetFranchiseFolderSample(nameSpec);
+
+        sampleResource.EntryFolderExample = nameSpec.EntryFolderFormat.IsNullOrWhiteSpace()
+            ? null
+            : _filenameSampleService.GetEntryFolderSample(nameSpec);
+
+        sampleResource.UnmappedFolderExample = nameSpec.UnmappedFolderFormat.IsNullOrWhiteSpace()
+            ? null
+            : _filenameSampleService.GetUnmappedFolderSample(nameSpec);
+
+        sampleResource.MovieExample = nameSpec.MovieFormat.IsNullOrWhiteSpace()
+            ? null
+            : _filenameSampleService.GetMovieSample(nameSpec);
 
         sampleResource.SeasonFolderExample = nameSpec.SeasonFolderFormat.IsNullOrWhiteSpace()
             ? null

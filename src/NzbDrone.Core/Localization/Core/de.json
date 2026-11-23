@@ -91,7 +91,6 @@
     "AnalyseVideoFiles": "Videodateien analysieren",
     "AnalyseVideoFilesHelpText": "Videoinformationen wie Auflösung, Dauer und Codecinformationen aus Dateien extrahieren. Dazu ist es erforderlich, dass {appName} Teile der Datei liest, was zu hoher Festplatten- oder Netzwerkaktivität während des Scans führen kann.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Anime-Folgenformat",
     "AnimeEpisodeTypeDescription": "Veröffentlichte Folgen mit absoluter Folgennummer",
     "AnimeEpisodeTypeFormat": "Absolute Folgennummer ({format})",
     "Any": "Beliebig",

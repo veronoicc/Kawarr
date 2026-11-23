@@ -80,7 +80,6 @@
     "AnalyseVideoFiles": "נתח קבצי וידאו",
     "AnalyseVideoFilesHelpText": "חלץ מידע וידאו כגון רזולוציה, זמן ריצה ומידע קודק מהקבצים. זה דורש מ-{appName} לקרוא חלקים מהקובץ מה שעשוי לגרום לפעילות דיסק או רשת גבוהה במהלך סריקות.",
     "Anime": "אנימה",
-    "AnimeEpisodeFormat": "פורמט פרק אנימה",
     "AnimeEpisodeTypeDescription": "פרקים שהופצו תוך שימוש במספר פרק מוחלט",
     "AnimeEpisodeTypeFormat": "מספר פרק מוחלט ({format})",
     "Any": "כלשהו",

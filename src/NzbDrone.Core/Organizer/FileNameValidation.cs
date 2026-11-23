@@ -11,7 +11,13 @@ namespace NzbDrone.Core.Organizer
 {
     public static class FileNameValidation
     {
-        private static readonly Regex SeasonFolderRegex = new Regex(@"(\{season(\:\d+)?\})",
+        private static readonly Regex SeasonFolderRegex = new Regex(@"(\{(?:output[- ._])?season(\:\d+)?\})",
+                                                                            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        internal static readonly Regex AniDbEpisodeRegex = new Regex(@"(\{anidb[- ._]episode\})",
+                                                                            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex FranchiseTitleRegex = new Regex(@"(\{franchise[- ._]title(?::[0-9-]+)?\})",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         internal static readonly Regex OriginalTokenRegex = new Regex(@"(\{original[- ._](?:title|filename)\})",
@@ -22,23 +28,22 @@ namespace NzbDrone.Core.Organizer
             ruleBuilder.SetValidator(new NotEmptyValidator(null));
             ruleBuilder.SetValidator(new IllegalCharactersValidator());
 
-            return ruleBuilder.SetValidator(new ValidStandardEpisodeFormatValidator());
+            return ruleBuilder.SetValidator(new ValidEpisodeFormatValidator());
         }
 
-        public static IRuleBuilderOptions<T, string> ValidDailyEpisodeFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
+        public static IRuleBuilderOptions<T, string> ValidFranchiseFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
         {
             ruleBuilder.SetValidator(new NotEmptyValidator(null));
             ruleBuilder.SetValidator(new IllegalCharactersValidator());
 
-            return ruleBuilder.SetValidator(new ValidDailyEpisodeFormatValidator());
+            return ruleBuilder.SetValidator(new RegularExpressionValidator(FranchiseTitleRegex)).WithMessage("Must contain franchise title");
         }
 
-        public static IRuleBuilderOptions<T, string> ValidAnimeEpisodeFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
+        public static IRuleBuilderOptions<T, string> ValidAnimeFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
         {
             ruleBuilder.SetValidator(new NotEmptyValidator(null));
-            ruleBuilder.SetValidator(new IllegalCharactersValidator());
 
-            return ruleBuilder.SetValidator(new ValidAnimeEpisodeFormatValidator());
+            return ruleBuilder.SetValidator(new IllegalCharactersValidator());
         }
 
         public static IRuleBuilderOptions<T, string> ValidSeriesFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
@@ -73,45 +78,10 @@ namespace NzbDrone.Core.Organizer
         }
     }
 
-    public class ValidStandardEpisodeFormatValidator : PropertyValidator
-    {
-        protected override string GetDefaultMessageTemplate() => "Must contain season and episode numbers OR Original Title";
-
-        protected override bool IsValid(PropertyValidatorContext context)
-        {
-            if (context.PropertyValue is not string value)
-            {
-                return false;
-            }
-
-            return FileNameBuilder.SeasonEpisodePatternRegex.IsMatch(value) ||
-                   (FileNameBuilder.SeasonRegex.IsMatch(value) && FileNameBuilder.EpisodeRegex.IsMatch(value)) ||
-                   FileNameValidation.OriginalTokenRegex.IsMatch(value);
-        }
-    }
-
-    public class ValidDailyEpisodeFormatValidator : PropertyValidator
-    {
-        protected override string GetDefaultMessageTemplate() => "Must contain Air Date OR Season and Episode OR Original Title";
-
-        protected override bool IsValid(PropertyValidatorContext context)
-        {
-            if (context.PropertyValue is not string value)
-            {
-                return false;
-            }
-
-            return FileNameBuilder.SeasonEpisodePatternRegex.IsMatch(value) ||
-                   (FileNameBuilder.SeasonRegex.IsMatch(value) && FileNameBuilder.EpisodeRegex.IsMatch(value)) ||
-                   FileNameBuilder.AirDateRegex.IsMatch(value) ||
-                   FileNameValidation.OriginalTokenRegex.IsMatch(value);
-        }
-    }
-
-    public class ValidAnimeEpisodeFormatValidator : PropertyValidator
+    public class ValidEpisodeFormatValidator : PropertyValidator
     {
         protected override string GetDefaultMessageTemplate() =>
-            "Must contain Absolute Episode number OR Season and Episode OR Original Title";
+            "Must contain Output Episode OR Absolute Episode OR AniDB Episode OR Original Title";
 
         protected override bool IsValid(PropertyValidatorContext context)
         {
@@ -121,8 +91,9 @@ namespace NzbDrone.Core.Organizer
             }
 
             return FileNameBuilder.SeasonEpisodePatternRegex.IsMatch(value) ||
-                   (FileNameBuilder.SeasonRegex.IsMatch(value) && FileNameBuilder.EpisodeRegex.IsMatch(value)) ||
+                   FileNameBuilder.EpisodeRegex.IsMatch(value) ||
                    FileNameBuilder.AbsoluteEpisodePatternRegex.IsMatch(value) ||
+                   FileNameValidation.AniDbEpisodeRegex.IsMatch(value) ||
                    FileNameValidation.OriginalTokenRegex.IsMatch(value);
         }
     }

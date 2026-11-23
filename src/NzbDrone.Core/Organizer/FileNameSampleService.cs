@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.MediaInfo;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv;
 
@@ -12,6 +13,10 @@ namespace NzbDrone.Core.Organizer
         SampleResult GetAnimeSample(NamingConfig nameSpec);
         SampleResult GetAnimeMultiEpisodeSample(NamingConfig nameSpec);
         string GetSeriesFolderSample(NamingConfig nameSpec);
+        string GetFranchiseFolderSample(NamingConfig nameSpec);
+        string GetEntryFolderSample(NamingConfig nameSpec);
+        string GetUnmappedFolderSample(NamingConfig nameSpec);
+        string GetMovieSample(NamingConfig nameSpec);
         string GetSeasonFolderSample(NamingConfig nameSpec);
         string GetSpecialsFolderSample(NamingConfig nameSpec);
     }
@@ -19,7 +24,6 @@ namespace NzbDrone.Core.Organizer
     public class FileNameSampleService : IFilenameSampleService
     {
         private readonly IBuildFileNames _buildFileNames;
-        private static Series _standardSeries;
         private static Series _animeSeries;
         private static Episode _episode1;
         private static Episode _episode2;
@@ -34,26 +38,13 @@ namespace NzbDrone.Core.Organizer
         {
             _buildFileNames = buildFileNames;
 
-            _standardSeries = new Series
-            {
-                Title = "The Series Title's!",
-                Year = 2010,
-                ImdbId = "tt12345",
-                TvdbId = 12345,
-                TmdbId = 11223,
-                Seasons = new List<Season>
-                {
-                    new Season
-                    {
-                        SeasonNumber = 1,
-                        Title = "Part 1"
-                    }
-                }
-            };
-
             _animeSeries = new Series
             {
                 Title = "The Series Title's!",
+                TitleRomaji = "The Series Title's!",
+                TitleEnglish = "The Series Title's!",
+                TitleNative = "シリーズタイトル",
+                AniDbId = 7525,
                 Year = 2010,
                 ImdbId = "tt12345",
                 TvdbId = 12345,
@@ -75,6 +66,10 @@ namespace NzbDrone.Core.Organizer
                 Title = "Episode Title (1)",
                 AirDate = "2013-10-30",
                 AbsoluteEpisodeNumber = 1,
+                AniDbEpisodeId = 126566,
+                AniDbEpisodeNumber = "1",
+                TmdbSeasonNumber = 1,
+                TmdbEpisodeNumber = 1
             };
 
             _episode2 = new Episode
@@ -139,6 +134,7 @@ namespace NzbDrone.Core.Organizer
                 RelativePath = "[RlsGroup] The Series Title's! - 001 [1080P].mkv",
                 SceneName = "[RlsGroup] The Series Title's! - 001 [1080P]",
                 ReleaseGroup = "RlsGrp",
+                ReleaseAttributes = ReleaseAttribute.DualAudio | ReleaseAttribute.AssSubs,
                 MediaInfo = mediaInfoAnime
             };
 
@@ -148,6 +144,7 @@ namespace NzbDrone.Core.Organizer
                 RelativePath = "[RlsGroup] The Series Title's! - 001 - 103 [1080p].mkv",
                 SceneName = "[RlsGroup] The Series Title's! - 001 - 103 [1080p]",
                 ReleaseGroup = "RlsGrp",
+                ReleaseAttributes = ReleaseAttribute.DualAudio | ReleaseAttribute.AssSubs,
                 MediaInfo = mediaInfoAnime
             };
         }
@@ -180,17 +177,37 @@ namespace NzbDrone.Core.Organizer
 
         public string GetSeriesFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeriesFolder(_standardSeries, nameSpec);
+            return _buildFileNames.GetSeriesFolder(_animeSeries, nameSpec);
+        }
+
+        public string GetFranchiseFolderSample(NamingConfig nameSpec)
+        {
+            return _buildFileNames.GetFranchiseFolder(_animeSeries, nameSpec);
+        }
+
+        public string GetEntryFolderSample(NamingConfig nameSpec)
+        {
+            return _buildFileNames.GetEntryFolder(_animeSeries, nameSpec);
+        }
+
+        public string GetUnmappedFolderSample(NamingConfig nameSpec)
+        {
+            return _buildFileNames.GetUnmappedFolder(_animeSeries, nameSpec);
+        }
+
+        public string GetMovieSample(NamingConfig nameSpec)
+        {
+            return _buildFileNames.GetMovieName(_animeSeries, nameSpec);
         }
 
         public string GetSeasonFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_standardSeries, _episode1.SeasonNumber, nameSpec);
+            return _buildFileNames.GetSeasonFolder(_animeSeries, _episode1.SeasonNumber, nameSpec);
         }
 
         public string GetSpecialsFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_standardSeries, 0, nameSpec);
+            return _buildFileNames.GetSeasonFolder(_animeSeries, 0, nameSpec);
         }
 
         private string BuildSample(List<Episode> episodes, Series series, EpisodeFile episodeFile, NamingConfig nameSpec, List<CustomFormat> customFormats)

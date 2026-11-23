@@ -91,7 +91,6 @@
     "AnalyseVideoFiles": "Analyseer videobestanden",
     "AnalyseVideoFilesHelpText": "Video informatie extraheren zoals resolutie, speelduur en codec informatie van bestanden. Dit maakt het noodzakelijk dat {appName} delen van een bestand moet inlezen dewelke hoge schijf- of netwerkactiviteit kan veroorzaken tijdens het scannen.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Anime aflevering formaat",
     "AnimeEpisodeTypeDescription": "Afleveringen gereleased zonder afleveringnummers",
     "AnimeEpisodeTypeFormat": "Absoluut aflveringnummer ({format})",
     "Any": "Elke",

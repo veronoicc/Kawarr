@@ -254,6 +254,20 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("ExtraFileExtensions", value); }
         }
 
+        public bool VerifyCrc32OnImport
+        {
+            get { return GetValueBoolean("VerifyCrc32OnImport", true); }
+
+            set { SetValue("VerifyCrc32OnImport", value); }
+        }
+
+        public BdExtrasHandling BdExtrasHandling
+        {
+            get { return GetValueEnum("BdExtrasHandling", BdExtrasHandling.Import); }
+
+            set { SetValue("BdExtrasHandling", value); }
+        }
+
         public RescanAfterRefreshType RescanAfterRefresh
         {
             get { return GetValueEnum("RescanAfterRefresh", RescanAfterRefreshType.Always); }

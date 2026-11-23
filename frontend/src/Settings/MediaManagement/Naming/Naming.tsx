@@ -30,6 +30,24 @@ interface NamingProps {
   }) => void;
 }
 
+type FolderFormatName =
+  | 'franchiseFolderFormat'
+  | 'entryFolderFormat'
+  | 'unmappedFolderFormat'
+  | 'movieFormat';
+
+function FolderFormatButton({
+  name,
+  onPress,
+}: {
+  name: FolderFormatName;
+  onPress: (name: FolderFormatName) => void;
+}) {
+  const handlePress = useCallback(() => onPress(name), [name, onPress]);
+
+  return <FormInputButton onPress={handlePress}>?</FormInputButton>;
+}
+
 function Naming({ setChildSave, onChildStateChange }: NamingProps) {
   const {
     settings,
@@ -64,13 +82,21 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
     setNamingModalOpen();
 
     setNamingModalOptions({
-      name: 'animeEpisodeFormat',
+      name: 'episodeFormat',
       season: true,
       episode: true,
-      anime: true,
       additional: true,
     });
   }, [setNamingModalOpen, setNamingModalOptions]);
+
+  const handleFolderNamingModalOpenClick = useCallback(
+    (name: FolderFormatName) => {
+      setNamingModalOpen();
+
+      setNamingModalOptions({ name });
+    },
+    [setNamingModalOpen, setNamingModalOptions]
+  );
 
   const handleSeriesFolderNamingModalOpenClick = useCallback(() => {
     setNamingModalOpen();
@@ -129,6 +155,45 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
       hint: translate('CustomColonReplacementFormatHint'),
     },
   ];
+
+  const movieLayoutOptions: EnhancedSelectInputValue<number>[] = [
+    { key: 0, value: translate('InFranchiseFolder') },
+    { key: 1, value: translate('SeparateMovieFolder') },
+  ];
+
+  const outputNumberingOptions: EnhancedSelectInputValue<number>[] = [
+    { key: 0, value: 'TMDB' },
+    { key: 1, value: 'TVDB' },
+    { key: 2, value: 'AniDB' },
+  ];
+
+  const folderGroupingOptions: EnhancedSelectInputValue<number>[] = [
+    { key: 0, value: translate('FolderGroupingFranchise') },
+    { key: 1, value: translate('FolderGroupingEntry') },
+  ];
+
+  const animeFolderRows = [
+    {
+      name: 'franchiseFolderFormat',
+      label: 'FranchiseFolderFormat',
+      example: examples?.franchiseFolderExample,
+    },
+    {
+      name: 'entryFolderFormat',
+      label: 'EntryFolderFormat',
+      example: examples?.entryFolderExample,
+    },
+    {
+      name: 'unmappedFolderFormat',
+      label: 'UnmappedFolderFormat',
+      example: examples?.unmappedFolderExample,
+    },
+    {
+      name: 'movieFormat',
+      label: 'MovieFormat',
+      example: examples?.movieExample,
+    },
+  ] as const;
 
   const animeEpisodeFormatHelpTexts = [];
   const animeEpisodeFormatErrors = [];
@@ -267,7 +332,7 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
 
           {renameEpisodes ? (
             <FormRow size={sizes.LARGE}>
-              <FormLabel>{translate('AnimeEpisodeFormat')}</FormLabel>
+              <FormLabel>{translate('EpisodeFormat')}</FormLabel>
 
               {animeEpisodeFormatHelpTexts.map((text, index) => (
                 <FormInputHelpText key={index} text={text} />
@@ -276,21 +341,77 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
               <FormInput
                 inputClassName={styles.namingInput}
                 type={inputTypes.TEXT}
-                name="animeEpisodeFormat"
+                name="episodeFormat"
                 buttons={
                   <FormInputButton onPress={handleAnimeNamingModalOpenClick}>
                     ?
                   </FormInputButton>
                 }
                 onChange={handleInputChange}
-                {...settings.animeEpisodeFormat}
+                {...settings.episodeFormat}
                 errors={[
                   ...animeEpisodeFormatErrors,
-                  ...settings.animeEpisodeFormat.errors,
+                  ...settings.episodeFormat.errors,
                 ]}
               />
             </FormRow>
           ) : null}
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('OutputNumbering')}</FormLabel>
+            <FormInputHelpText text={translate('OutputNumberingHelpText')} />
+            <FormInput
+              type={inputTypes.SELECT}
+              name="outputNumbering"
+              values={outputNumberingOptions}
+              onChange={handleInputChange}
+              {...settings.outputNumbering}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('FolderGrouping')}</FormLabel>
+            <FormInputHelpText text={translate('FolderGroupingHelpText')} />
+            <FormInput
+              type={inputTypes.SELECT}
+              name="folderGrouping"
+              values={folderGroupingOptions}
+              onChange={handleInputChange}
+              {...settings.folderGrouping}
+            />
+          </FormRow>
+
+          {animeFolderRows.map(({ name, label, example }) => (
+            <FormRow key={name} size={sizes.MEDIUM}>
+              <FormLabel>{translate(label)}</FormLabel>
+
+              {examplesPopulated && example ? (
+                <FormInputHelpText
+                  text={`${translate('Example')}: ${example}`}
+                />
+              ) : null}
+
+              <FormInput
+                inputClassName={styles.namingInput}
+                type={inputTypes.TEXT}
+                name={name}
+                buttons={
+                  <FolderFormatButton
+                    name={name}
+                    onPress={handleFolderNamingModalOpenClick}
+                  />
+                }
+                onChange={handleInputChange}
+                {...settings[name]}
+                errors={[
+                  ...(examplesPopulated && !example
+                    ? [{ message: translate('InvalidFormat') }]
+                    : []),
+                  ...settings[name].errors,
+                ]}
+              />
+            </FormRow>
+          ))}
 
           <FormRow size={sizes.MEDIUM}>
             <FormLabel>{translate('SeriesFolderFormat')}</FormLabel>
@@ -372,6 +493,30 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
                 ...specialsFolderFormatErrors,
                 ...settings.specialsFolderFormat.errors,
               ]}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('MovieLayout')}</FormLabel>
+            <FormInputHelpText text={translate('MovieLayoutHelpText')} />
+            <FormInput
+              type={inputTypes.SELECT}
+              name="movieLayout"
+              values={movieLayoutOptions}
+              onChange={handleInputChange}
+              {...settings.movieLayout}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('MovieRootFolder')}</FormLabel>
+            <FormInputHelpText text={translate('MovieRootFolderHelpText')} />
+            <FormInput
+              type={inputTypes.PATH}
+              includeFiles={false}
+              name="movieRootFolder"
+              onChange={handleInputChange}
+              {...settings.movieRootFolder}
             />
           </FormRow>
 

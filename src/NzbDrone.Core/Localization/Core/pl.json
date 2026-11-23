@@ -91,7 +91,6 @@
     "AnalyseVideoFiles": "Analizuj pliki wideo",
     "AnalyseVideoFilesHelpText": "Wyodrębnij z plików informacje wideo, takie jak rozdzielczość, czas trwania i kodeki. Wymaga to odczytu przez {appName} części pliku, co może powodować dużą aktywność dysku lub sieci podczas skanowania.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Format odcinka anime",
     "AnimeEpisodeTypeDescription": "Odcinki wydane z użyciem bezwzględnego numeru odcinka",
     "AnimeEpisodeTypeFormat": "Bezwzględny numer odcinka ({format})",
     "Any": "Dowolny",

@@ -54,8 +54,6 @@ interface TokenFlags {
   season: boolean;
   seasonTitle: boolean;
   episode: boolean;
-  daily: boolean;
-  anime: boolean;
   additional: boolean;
 }
 
@@ -118,56 +116,20 @@ const caseOptions: CaseInputOption[] = [
 const fileNameTokens = [
   {
     token:
-      '{Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} {Quality Full}',
+      '{Franchise Title} - S{Output Season:00}E{Output Episode:00} - {Episode Title} {[Quality Full]}{[Audio Info]}{[Release Group]}',
     example:
-      "The Series Title's! (2010) - S01E01 - Episode Title WEBDL-1080p Proper",
+      "The Series Title's! - S01E01 - Episode Title (1) [WEBDL-1080p v2][Dual Audio][RlsGrp]",
   },
   {
     token:
-      '{Series TitleYear} - {season:0}x{episode:00} - {Episode CleanTitle} {Quality Full}',
+      '{Franchise Title} - S{Output Season:00}E{Output Episode:00} - {absolute:000} - {Episode CleanTitle} {Quality Full}',
     example:
-      "The Series Title's! (2010) - 1x01 - Episode Title WEBDL-1080p Proper",
+      "The Series Title's! - S01E01 - 001 - Episode Title (1) WEBDL-1080p v2",
   },
   {
     token:
-      '{Series.CleanTitleYear}.S{season:00}E{episode:00}.{Episode.CleanTitle}.{Quality.Full}',
-    example: "The.Series.Title's!.2010.S01E01.Episode.Title.WEBDL-1080p.Proper",
-  },
-];
-
-const fileNameDailyTokens = [
-  {
-    token:
-      '{Series TitleYear} - {Air-Date} - {Episode CleanTitle} {Quality Full}',
-    example:
-      "The Series Title's! (2010) - 2013-10-30 - Episode Title WEBDL-1080p Proper",
-  },
-  {
-    token:
-      '{Series.CleanTitleYear}.{Air.Date}.{Episode.CleanTitle}.{Quality.Full}',
-    example:
-      "The.Series.Title's!.2010.2013.10.30.Episode.Title.WEBDL-1080p.Proper",
-  },
-];
-
-const fileNameAnimeTokens = [
-  {
-    token:
-      '{Series TitleYear} - S{season:00}E{episode:00} - {absolute:000} - {Episode CleanTitle} {Quality Full}',
-    example:
-      "The Series Title's! (2010) - S01E01 - 001- Episode Title WEBDL-1080p Proper",
-  },
-  {
-    token:
-      '{Series TitleYear} - {season:0}x{episode:00} - {absolute:000} - {Episode CleanTitle} {Quality Full}',
-    example:
-      "The Series Title's! (2010) - 1x01 - 001 - Episode Title WEBDL-1080p Proper",
-  },
-  {
-    token:
-      '{Series.CleanTitleYear}.S{season:00}E{episode:00}.{absolute:000}.{Episode.CleanTitle}.{Quality.Full}',
-    example:
-      "The.Series.Title's!.2010.S01E01.001.Episode.Title.WEBDL-1080p.Proper",
+      '{Franchise.Title}.S{Output.Season:00}E{Output.Episode:00}.{Episode.CleanTitle}.{Quality.Full}',
+    example: "The.Series.Title's!.S01E01.Episode.Title.1.WEBDL-1080p.v2",
   },
 ];
 
@@ -232,6 +194,20 @@ const seriesTokens = [
   { token: '{Series Year}', example: '2010' },
 ];
 
+const entryTokens = [
+  { token: '{Entry Title}', example: "The Series Title's!", footNotes: '1' },
+  { token: '{Title Romaji}', example: "The Series Title's!", footNotes: '1' },
+  { token: '{Title English}', example: "The Series Title's!", footNotes: '1' },
+  { token: '{Title Native}', example: 'シリーズタイトル', footNotes: '1' },
+  {
+    token: '{Franchise Title}',
+    example: "The Series Title's!",
+    footNotes: '1',
+  },
+  { token: '{AniDB Id}', example: '7525' },
+  { token: '{Year}', example: '2010' },
+];
+
 const seriesIdTokens = [
   { token: '{ImdbId}', example: 'tt12345' },
   { token: '{TvdbId}', example: '12345' },
@@ -239,6 +215,8 @@ const seriesIdTokens = [
 ];
 
 const seasonTokens = [
+  { token: '{Output Season:0}', example: '1' },
+  { token: '{Output Season:00}', example: '01' },
   { token: '{season:0}', example: '1' },
   { token: '{season:00}', example: '01' },
 ];
@@ -249,13 +227,20 @@ const seasonTitleTokens = [
 ];
 
 const episodeTokens = [
+  { token: '{Output Episode:0}', example: '1' },
+  { token: '{Output Episode:00}', example: '01' },
   { token: '{episode:0}', example: '1' },
   { token: '{episode:00}', example: '01' },
 ];
 
-const airDateTokens = [
-  { token: '{Air-Date}', example: '2016-03-20' },
-  { token: '{Air Date}', example: '2016 03 20' },
+const anidbEpisodeTokens = [
+  { token: '{AniDB Episode}', example: '1' },
+  { token: '{AniDB Episode Id}', example: '126566' },
+  { token: '{Episode Type}', example: 'Regular' },
+  { token: '{Tvdb Season:00}', example: '01' },
+  { token: '{Tvdb Episode:00}', example: '01' },
+  { token: '{Tmdb Season:00}', example: '01' },
+  { token: '{Tmdb Episode:00}', example: '01' },
 ];
 
 const absoluteTokens = [
@@ -270,8 +255,9 @@ const episodeTitleTokens = [
 ];
 
 const qualityTokens = [
-  { token: '{Quality Full}', example: 'WEBDL-1080p Proper' },
+  { token: '{Quality Full}', example: 'WEBDL-1080p v2' },
   { token: '{Quality Title}', example: 'WEBDL-1080p' },
+  { token: '{Version}', example: 'v2' },
 ];
 
 const mediaInfoTokens = [
@@ -300,6 +286,9 @@ const mediaInfoTokens = [
 
 const otherTokens = [
   { token: '{Release Group}', example: 'Rls Grp', footNotes: '1' },
+  { token: '{Audio Info}', example: 'Dual Audio' },
+  { token: '{Subtitle Info}', example: 'ASS Multi-Subs' },
+  { token: '{CRC32}', example: 'ABCDEFGH' },
   { token: '{Custom Formats}', example: 'iNTERNAL' },
   {
     token: '{Custom Format:FormatName}',
@@ -307,8 +296,6 @@ const otherTokens = [
     footNotes: '2',
   },
 ];
-
-const otherAnimeTokens = [{ token: '{Release Hash}', example: 'ABCDEFGH' }];
 
 const originalTokens = [
   {
@@ -325,33 +312,24 @@ function getNamingTokenGroups({
   season,
   seasonTitle,
   episode,
-  daily,
-  anime,
   additional,
 }: TokenFlags): TokenGroup[] {
   const groups: TokenGroup[] = [];
 
   if (episode) {
-    const presets: Token[] = [];
-
-    if (daily) {
-      presets.push(...fileNameDailyTokens);
-    }
-
-    if (anime) {
-      presets.push(...fileNameAnimeTokens);
-    }
-
-    presets.push(...fileNameTokens);
-
     groups.push({
       legend: translate('Presets'),
       caption: translate('NamingPresetsHelpText'),
-      tokens: presets,
+      tokens: fileNameTokens,
       size: sizes.LARGE,
       isFullFilename: true,
     });
   }
+
+  groups.push({
+    legend: translate('AnimeSingular'),
+    tokens: withFootNotes(entryTokens, { 1: translate('AnimeTitleFootNote') }),
+  });
 
   groups.push({
     legend: translate('SeriesSingular'),
@@ -372,14 +350,14 @@ function getNamingTokenGroups({
 
   if (episode) {
     groups.push({ legend: translate('Episode'), tokens: episodeTokens });
-    groups.push({ legend: translate('AirDate'), tokens: airDateTokens });
-
-    if (anime) {
-      groups.push({
-        legend: translate('AbsoluteEpisodeNumber'),
-        tokens: absoluteTokens,
-      });
-    }
+    groups.push({
+      legend: translate('AniDbNumbering'),
+      tokens: anidbEpisodeTokens,
+    });
+    groups.push({
+      legend: translate('AbsoluteEpisodeNumber'),
+      tokens: absoluteTokens,
+    });
   }
 
   if (additional) {
@@ -402,13 +380,10 @@ function getNamingTokenGroups({
 
     groups.push({
       legend: translate('Other'),
-      tokens: withFootNotes(
-        anime ? [...otherTokens, ...otherAnimeTokens] : otherTokens,
-        {
-          1: translate('ReleaseGroupFootNote'),
-          2: translate('CustomFormatFootNote'),
-        }
-      ),
+      tokens: withFootNotes(otherTokens, {
+        1: translate('ReleaseGroupFootNote'),
+        2: translate('CustomFormatFootNote'),
+      }),
     });
 
     groups.push({
@@ -424,18 +399,18 @@ function getNamingTokenGroups({
 export interface NamingModalOptions {
   name: keyof Pick<
     NamingSettingsModel,
-    | 'standardEpisodeFormat'
-    | 'dailyEpisodeFormat'
-    | 'animeEpisodeFormat'
+    | 'episodeFormat'
     | 'seriesFolderFormat'
+    | 'franchiseFolderFormat'
+    | 'entryFolderFormat'
+    | 'unmappedFolderFormat'
+    | 'movieFormat'
     | 'seasonFolderFormat'
     | 'specialsFolderFormat'
   >;
   season?: boolean;
   seasonTitle?: boolean;
   episode?: boolean;
-  daily?: boolean;
-  anime?: boolean;
   additional?: boolean;
 }
 
@@ -454,8 +429,6 @@ function NamingModal(props: NamingModalProps) {
     season = false,
     seasonTitle = false,
     episode = false,
-    daily = false,
-    anime = false,
     additional = false,
     onInputChange,
     onModalClose,
@@ -522,8 +495,6 @@ function NamingModal(props: NamingModalProps) {
     season,
     seasonTitle,
     episode,
-    daily,
-    anime,
     additional,
   });
 

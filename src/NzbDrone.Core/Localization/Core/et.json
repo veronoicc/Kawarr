@@ -85,7 +85,6 @@
     "AnalyseVideoFiles": "Analüüsi videofaile",
     "AnalyseVideoFilesHelpText": "Eralda failidest videoteave, nagu eraldusvõime, kestus ja koodeki andmed. See nõuab rakenduselt {appName} failiosade lugemist, mis võib skannimise ajal põhjustada suurt ketta- või võrgukoormust.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Anime episoodide vorming",
     "AnimeEpisodeTypeDescription": "Episoodid avaldatakse absoluutse numeratsiooniga",
     "AnimeEpisodeTypeFormat": "Absoluutne episoodinumber ({format})",
     "Any": "Mistahes",

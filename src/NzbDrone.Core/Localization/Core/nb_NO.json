@@ -83,7 +83,6 @@
     "AnalyseVideoFiles": "Analyser videofiler",
     "AnalyseVideoFilesHelpText": "Trekk ut informasjon som oppløsning, kjøretid og kodekinformasjon fra filer. Dette forutsetter at {appName} leser deler av filen. Dette kan forutsake høy disk- eller nettverksaktivitet mens filer skannes.",
     "Anime": "Anime",
-    "AnimeEpisodeFormat": "Anime episodeformat",
     "AnimeEpisodeTypeDescription": "Episoder utgitt med absolutt episodenummer",
     "AnimeEpisodeTypeFormat": "Absolutt episodenummer {format}",
     "Any": "Hvilken som helst",

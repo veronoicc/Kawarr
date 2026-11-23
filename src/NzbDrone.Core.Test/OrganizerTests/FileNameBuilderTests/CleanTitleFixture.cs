@@ -84,7 +84,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_get_expected_title_back(string title, string expected)
         {
             _series.Title = title;
-            _namingConfig.AnimeEpisodeFormat = "{Series CleanTitle}";
+            _namingConfig.EpisodeFormat = "{Series CleanTitle}";
 
             Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
                    .Should().Be(expected);
@@ -101,7 +101,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                                            .Build()
                                            .ToList();
 
-            _namingConfig.AnimeEpisodeFormat = "{Episode CleanTitle}";
+            _namingConfig.EpisodeFormat = "{Episode CleanTitle}";
 
             Subject.BuildFileName(episodes, _series, _episodeFile)
                    .Should().Be(episodes.First().Title + " and " + episodes.Last().Title);

@@ -8487,6 +8487,13 @@
         ],
         "type": "string"
       },
+      "BdExtrasHandling": {
+        "enum": [
+          "import",
+          "ignore"
+        ],
+        "type": "string"
+      },
       "BlocklistBulkResource": {
         "required": [
           "ids"
@@ -11497,6 +11504,12 @@
             "type": "string",
             "nullable": true
           },
+          "verifyCrc32OnImport": {
+            "type": "boolean"
+          },
+          "bdExtrasHandling": {
+            "$ref": "#/components/schemas/BdExtrasHandling"
+          },
           "enableMediaInfo": {
             "type": "boolean"
           },
@@ -11686,6 +11699,22 @@
             "type": "string",
             "nullable": true
           },
+          "franchiseFolderExample": {
+            "type": "string",
+            "nullable": true
+          },
+          "entryFolderExample": {
+            "type": "string",
+            "nullable": true
+          },
+          "unmappedFolderExample": {
+            "type": "string",
+            "nullable": true
+          },
+          "movieExample": {
+            "type": "string",
+            "nullable": true
+          },
           "seasonFolderExample": {
             "type": "string",
             "nullable": true
@@ -11722,19 +11751,27 @@
             "type": "integer",
             "format": "int32"
           },
-          "standardEpisodeFormat": {
-            "type": "string",
-            "nullable": true
-          },
-          "dailyEpisodeFormat": {
-            "type": "string",
-            "nullable": true
-          },
-          "animeEpisodeFormat": {
+          "episodeFormat": {
             "type": "string",
             "nullable": true
           },
           "seriesFolderFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "franchiseFolderFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "entryFolderFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "unmappedFolderFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "movieFormat": {
             "type": "string",
             "nullable": true
           },
@@ -11745,6 +11782,22 @@
           "specialsFolderFormat": {
             "type": "string",
             "nullable": true
+          },
+          "folderGrouping": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outputNumbering": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "movieRootFolder": {
+            "type": "string",
+            "nullable": true
+          },
+          "movieLayout": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

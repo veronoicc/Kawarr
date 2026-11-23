@@ -8,57 +8,57 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Localization;
 
-namespace NzbDrone.Core.ImportLists.Sonarr
+namespace NzbDrone.Core.ImportLists.Kawarr
 {
-    public interface ISonarrV3Proxy
+    public interface IKawarrV3Proxy
     {
-        List<SonarrSeries> GetSeries(SonarrSettings settings);
-        List<SonarrProfile> GetQualityProfiles(SonarrSettings settings);
-        List<SonarrProfile> GetLanguageProfiles(SonarrSettings settings);
-        List<SonarrRootFolder> GetRootFolders(SonarrSettings settings);
-        List<SonarrTag> GetTags(SonarrSettings settings);
-        ValidationFailure Test(SonarrSettings settings);
+        List<KawarrSeries> GetSeries(KawarrSettings settings);
+        List<KawarrProfile> GetQualityProfiles(KawarrSettings settings);
+        List<KawarrProfile> GetLanguageProfiles(KawarrSettings settings);
+        List<KawarrRootFolder> GetRootFolders(KawarrSettings settings);
+        List<KawarrTag> GetTags(KawarrSettings settings);
+        ValidationFailure Test(KawarrSettings settings);
     }
 
-    public class SonarrV3Proxy : ISonarrV3Proxy
+    public class KawarrV3Proxy : IKawarrV3Proxy
     {
         private readonly IHttpClient _httpClient;
         private readonly Logger _logger;
         private readonly ILocalizationService _localizationService;
 
-        public SonarrV3Proxy(IHttpClient httpClient, ILocalizationService localizationService, Logger logger)
+        public KawarrV3Proxy(IHttpClient httpClient, ILocalizationService localizationService, Logger logger)
         {
             _httpClient = httpClient;
             _localizationService = localizationService;
             _logger = logger;
         }
 
-        public List<SonarrSeries> GetSeries(SonarrSettings settings)
+        public List<KawarrSeries> GetSeries(KawarrSettings settings)
         {
-            return Execute<SonarrSeries>("/api/v3/series", settings);
+            return Execute<KawarrSeries>("/api/v3/series", settings);
         }
 
-        public List<SonarrProfile> GetQualityProfiles(SonarrSettings settings)
+        public List<KawarrProfile> GetQualityProfiles(KawarrSettings settings)
         {
-            return Execute<SonarrProfile>("/api/v3/qualityprofile", settings);
+            return Execute<KawarrProfile>("/api/v3/qualityprofile", settings);
         }
 
-        public List<SonarrProfile> GetLanguageProfiles(SonarrSettings settings)
+        public List<KawarrProfile> GetLanguageProfiles(KawarrSettings settings)
         {
-            return Execute<SonarrProfile>("/api/v3/languageprofile", settings);
+            return Execute<KawarrProfile>("/api/v3/languageprofile", settings);
         }
 
-        public List<SonarrRootFolder> GetRootFolders(SonarrSettings settings)
+        public List<KawarrRootFolder> GetRootFolders(KawarrSettings settings)
         {
-            return Execute<SonarrRootFolder>("api/v3/rootfolder", settings);
+            return Execute<KawarrRootFolder>("api/v3/rootfolder", settings);
         }
 
-        public List<SonarrTag> GetTags(SonarrSettings settings)
+        public List<KawarrTag> GetTags(KawarrSettings settings)
         {
-            return Execute<SonarrTag>("/api/v3/tag", settings);
+            return Execute<KawarrTag>("/api/v3/tag", settings);
         }
 
-        public ValidationFailure Test(SonarrSettings settings)
+        public ValidationFailure Test(KawarrSettings settings)
         {
             try
             {
@@ -74,8 +74,8 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
                 if (ex.Response.HasHttpRedirect)
                 {
-                    _logger.Error(ex, "Sonarr returned redirect and is invalid");
-                    return new ValidationFailure("BaseUrl", _localizationService.GetLocalizedString("ImportListsSonarrValidationInvalidUrl"));
+                    _logger.Error(ex, "Kawarr returned redirect and is invalid");
+                    return new ValidationFailure("BaseUrl", _localizationService.GetLocalizedString("ImportListsKawarrValidationInvalidUrl"));
                 }
 
                 _logger.Error(ex, "Unable to connect to import list.");
@@ -90,7 +90,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
             return null;
         }
 
-        private List<TResource> Execute<TResource>(string resource, SonarrSettings settings)
+        private List<TResource> Execute<TResource>(string resource, KawarrSettings settings)
         {
             if (settings.BaseUrl.IsNullOrWhiteSpace() || settings.ApiKey.IsNullOrWhiteSpace())
             {

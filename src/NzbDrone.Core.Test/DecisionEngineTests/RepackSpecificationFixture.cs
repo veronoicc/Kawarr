@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _parsedEpisodeInfo = Builder<ParsedEpisodeInfo>.CreateNew()
                                                            .With(p => p.Quality = new QualityModel(Quality.SDTV,
                                                                new Revision(2, 0, false)))
-                                                           .With(p => p.ReleaseGroup = "Sonarr")
+                                                           .With(p => p.ReleaseGroup = "Kawarr")
                                                            .Build();
 
             _episodes = Builder<Episode>.CreateListOfSize(1)
@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.DVD))
-                                                                .With(e => e.ReleaseGroup = "Sonarr")
+                                                                .With(e => e.ReleaseGroup = "Kawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
@@ -85,7 +85,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.SDTV))
-                                                                .With(e => e.ReleaseGroup = "Sonarr")
+                                                                .With(e => e.ReleaseGroup = "Kawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.SDTV))
-                                                                .With(e => e.ReleaseGroup = "NotSonarr")
+                                                                .With(e => e.ReleaseGroup = "NotKawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.SDTV))
-                                                                .With(e => e.ReleaseGroup = "Sonarr")
+                                                                .With(e => e.ReleaseGroup = "Kawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
@@ -163,7 +163,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.SDTV))
-                                                                .With(e => e.ReleaseGroup = "Sonarr")
+                                                                .With(e => e.ReleaseGroup = "Kawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
@@ -185,7 +185,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.SDTV))
-                                                                .With(e => e.ReleaseGroup = "Sonarr")
+                                                                .With(e => e.ReleaseGroup = "Kawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
@@ -207,7 +207,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _episodes.First().EpisodeFileId = 1;
             _episodes.First().EpisodeFile = Builder<EpisodeFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.SDTV))
-                                                                .With(e => e.ReleaseGroup = "Sonarr")
+                                                                .With(e => e.ReleaseGroup = "Kawarr")
                                                                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()

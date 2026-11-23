@@ -8,7 +8,7 @@ namespace ServiceInstall
 {
     public static class ServiceHelper
     {
-        private static string SonarrExe => Path.Combine(new FileInfo(Assembly.GetExecutingAssembly().Location).Directory.FullName, "Kawarr.Console.exe");
+        private static string KawarrExe => Path.Combine(new FileInfo(Assembly.GetExecutingAssembly().Location).Directory.FullName, "Kawarr.Console.exe");
 
         private static bool IsAnAdministrator()
         {
@@ -18,7 +18,7 @@ namespace ServiceInstall
 
         public static void Run(string arg)
         {
-            if (!File.Exists(SonarrExe))
+            if (!File.Exists(KawarrExe))
             {
                 Console.WriteLine("Unable to find Kawarr.Console.exe in the current directory.");
                 return;
@@ -32,7 +32,7 @@ namespace ServiceInstall
 
             var startInfo = new ProcessStartInfo
                                 {
-                                    FileName = SonarrExe,
+                                    FileName = KawarrExe,
                                     Arguments = arg,
                                     UseShellExecute = false,
                                     RedirectStandardOutput = true,

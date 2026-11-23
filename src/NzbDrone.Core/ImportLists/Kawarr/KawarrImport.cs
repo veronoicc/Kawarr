@@ -11,17 +11,17 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Validation;
 
-namespace NzbDrone.Core.ImportLists.Sonarr
+namespace NzbDrone.Core.ImportLists.Kawarr
 {
-    public class SonarrImport : ImportListBase<SonarrSettings>
+    public class KawarrImport : ImportListBase<KawarrSettings>
     {
-        private readonly ISonarrV3Proxy _sonarrV3Proxy;
+        private readonly IKawarrV3Proxy _kawarrV3Proxy;
         public override string Name => "Kawarr";
 
         public override ImportListType ListType => ImportListType.Program;
         public override TimeSpan MinRefreshInterval => TimeSpan.FromMinutes(5);
 
-        public SonarrImport(ISonarrV3Proxy sonarrV3Proxy,
+        public KawarrImport(IKawarrV3Proxy kawarrV3Proxy,
                             IImportListStatusService importListStatusService,
                             IConfigService configService,
                             IParsingService parsingService,
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
                             Logger logger)
             : base(importListStatusService, configService, parsingService, localizationService, logger)
         {
-            _sonarrV3Proxy = sonarrV3Proxy;
+            _kawarrV3Proxy = kawarrV3Proxy;
         }
 
         public override ImportListFetchResult Fetch()
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
             var anyFailure = false;
             try
             {
-                var remoteSeries = _sonarrV3Proxy.GetSeries(Settings);
+                var remoteSeries = _kawarrV3Proxy.GetSeries(Settings);
 
                 foreach (var item in remoteSeries)
                 {
@@ -108,7 +108,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
             if (action == "getProfiles")
             {
-                var profiles = _sonarrV3Proxy.GetQualityProfiles(Settings);
+                var profiles = _kawarrV3Proxy.GetQualityProfiles(Settings);
 
                 return new
                 {
@@ -123,7 +123,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
             if (action == "getLanguageProfiles")
             {
-                var langProfiles = _sonarrV3Proxy.GetLanguageProfiles(Settings);
+                var langProfiles = _kawarrV3Proxy.GetLanguageProfiles(Settings);
 
                 return new
                 {
@@ -138,7 +138,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
             if (action == "getTags")
             {
-                var tags = _sonarrV3Proxy.GetTags(Settings);
+                var tags = _kawarrV3Proxy.GetTags(Settings);
 
                 return new
                 {
@@ -153,7 +153,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
             if (action == "getRootFolders")
             {
-                var remoteRootFolders = _sonarrV3Proxy.GetRootFolders(Settings);
+                var remoteRootFolders = _kawarrV3Proxy.GetRootFolders(Settings);
 
                 return new
                 {
@@ -171,7 +171,7 @@ namespace NzbDrone.Core.ImportLists.Sonarr
 
         protected override void Test(List<ValidationFailure> failures)
         {
-            failures.AddIfNotNull(_sonarrV3Proxy.Test(Settings));
+            failures.AddIfNotNull(_kawarrV3Proxy.Test(Settings));
         }
     }
 }

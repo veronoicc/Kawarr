@@ -3,8 +3,8 @@
 
 #define AppName "Kawarr"
 #define AppPublisher "Kawarr"
-#define AppURL "https://github.com/veronoicc/kawarr"
-#define ForumsURL "https://github.com/veronoicc/kawarr/issues"
+#define AppURL "https://git.sapphic.world/Kawarr/Kawarr"
+#define ForumsURL "https://git.sapphic.world/Kawarr/Kawarr/issues"
 #define AppExeName "Kawarr.exe"
 #define BuildNumber "4.0"
 #define BuildNumber GetEnv('KAWARR_VERSION')

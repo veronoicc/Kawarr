@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         {
             Host = "localhost";
             Port = 8080;
-            TvCategory = "tv-sonarr";
+            TvCategory = "tv-kawarr";
         }
 
         [FieldDefinition(0, Label = "Host", Type = FieldType.Textbox)]

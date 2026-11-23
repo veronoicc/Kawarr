@@ -4,22 +4,22 @@ using FluentValidation;
 using NzbDrone.Core.Annotations;
 using NzbDrone.Core.Validation;
 
-namespace NzbDrone.Core.ImportLists.Sonarr
+namespace NzbDrone.Core.ImportLists.Kawarr
 {
-    public class SonarrSettingsValidator : AbstractValidator<SonarrSettings>
+    public class KawarrSettingsValidator : AbstractValidator<KawarrSettings>
     {
-        public SonarrSettingsValidator()
+        public KawarrSettingsValidator()
         {
             RuleFor(c => c.BaseUrl).ValidRootUrl();
             RuleFor(c => c.ApiKey).NotEmpty();
         }
     }
 
-    public class SonarrSettings : ImportListSettingsBase<SonarrSettings>
+    public class KawarrSettings : ImportListSettingsBase<KawarrSettings>
     {
-        private static readonly SonarrSettingsValidator Validator = new();
+        private static readonly KawarrSettingsValidator Validator = new();
 
-        public SonarrSettings()
+        public KawarrSettings()
         {
             ApiKey = "";
             ProfileIds = Array.Empty<int>();
@@ -28,22 +28,22 @@ namespace NzbDrone.Core.ImportLists.Sonarr
             RootFolderPaths = Array.Empty<string>();
         }
 
-        [FieldDefinition(0, Label = "ImportListsSonarrSettingsFullUrl", HelpText = "ImportListsSonarrSettingsFullUrlHelpText")]
+        [FieldDefinition(0, Label = "ImportListsKawarrSettingsFullUrl", HelpText = "ImportListsKawarrSettingsFullUrlHelpText")]
         public override string BaseUrl { get; set; } = string.Empty;
 
-        [FieldDefinition(1, Label = "ApiKey", HelpText = "ImportListsSonarrSettingsApiKeyHelpText")]
+        [FieldDefinition(1, Label = "ApiKey", HelpText = "ImportListsKawarrSettingsApiKeyHelpText")]
         public string ApiKey { get; set; }
 
-        [FieldDefinition(2, Label = "ImportListsSonarrSettingsSyncSeasonMonitoring", HelpText = "ImportListsSonarrSettingsSyncSeasonMonitoringHelpText", Type = FieldType.Checkbox)]
+        [FieldDefinition(2, Label = "ImportListsKawarrSettingsSyncSeasonMonitoring", HelpText = "ImportListsKawarrSettingsSyncSeasonMonitoringHelpText", Type = FieldType.Checkbox)]
         public bool SyncSeasonMonitoring { get; set; }
 
-        [FieldDefinition(3, Type = FieldType.Select, SelectOptionsProviderAction = "getProfiles", Label = "QualityProfiles", HelpText = "ImportListsSonarrSettingsQualityProfilesHelpText")]
+        [FieldDefinition(3, Type = FieldType.Select, SelectOptionsProviderAction = "getProfiles", Label = "QualityProfiles", HelpText = "ImportListsKawarrSettingsQualityProfilesHelpText")]
         public IEnumerable<int> ProfileIds { get; set; }
 
-        [FieldDefinition(4, Type = FieldType.Select, SelectOptionsProviderAction = "getTags", Label = "Tags", HelpText = "ImportListsSonarrSettingsTagsHelpText")]
+        [FieldDefinition(4, Type = FieldType.Select, SelectOptionsProviderAction = "getTags", Label = "Tags", HelpText = "ImportListsKawarrSettingsTagsHelpText")]
         public IEnumerable<int> TagIds { get; set; }
 
-        [FieldDefinition(5, Type = FieldType.Select, SelectOptionsProviderAction = "getRootFolders", Label = "RootFolders", HelpText = "ImportListsSonarrSettingsRootFoldersHelpText")]
+        [FieldDefinition(5, Type = FieldType.Select, SelectOptionsProviderAction = "getRootFolders", Label = "RootFolders", HelpText = "ImportListsKawarrSettingsRootFoldersHelpText")]
         public IEnumerable<string> RootFolderPaths { get; set; }
 
         // TODO: Remove this eventually, no translation added as deprecated

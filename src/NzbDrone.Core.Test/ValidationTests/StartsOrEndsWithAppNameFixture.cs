@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.ValidationTests
         }
 
         [TestCase("Foo")]
-        [TestCase("Sonarr")]
+        [TestCase("Radarr")]
         [TestCase("")]
         public void should_not_be_valid_without_app_name(string name)
         {

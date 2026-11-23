@@ -72,7 +72,7 @@ function NotificationEventItems({
       <div>
         <FormInputHelpText
           text={translate('NotificationTriggersHelpText')}
-          link="https://wiki.servarr.com/sonarr/settings#connections"
+          link="https://git.sapphic.world/Kawarr/Kawarr"
         />
         <div className={styles.events}>
           <div>

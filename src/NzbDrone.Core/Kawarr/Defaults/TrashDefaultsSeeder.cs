@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Kawarr.Defaults
             typeof(ReleaseTypeSpecification)
         }.ToDictionary(t => t.Name);
 
-        // TRaSH names qualities the way Sonarr did before Kawarr relabelled the TV ones; the ids are unchanged
+        // TRaSH names qualities the way Kawarr did before Kawarr relabelled the TV ones; the ids are unchanged
         private static readonly Dictionary<string, Quality> LegacyQualityNames = new(StringComparer.OrdinalIgnoreCase)
         {
             ["SDTV"] = Quality.SDTV,
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Kawarr.Defaults
             var items = new List<QualityProfileQualityItem>();
             var used = new HashSet<int>();
 
-            // TRaSH lists the best quality first, Sonarr profiles list it last
+            // TRaSH lists the best quality first, Kawarr profiles list it last
             foreach (var element in json.GetProperty("items").EnumerateArray().Reverse())
             {
                 var name = element.GetProperty("name").GetString();

@@ -1,7 +1,7 @@
 {
-  "name": "sonarr",
+  "name": "kawarr",
   "version": "4.0.0",
-  "description": "Sonarr is a PVR for Usenet and BitTorrent users",
+  "description": "Kawarr is an anime-only PVR for Usenet and BitTorrent users",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -15,8 +15,8 @@
     "lint-fix": "yarn lint --fix",
     "stylelint": "stylelint \"frontend/**/*.css\" --config frontend/.stylelintrc"
   },
-  "repository": "https://github.com/Sonarr/Sonarr",
-  "author": "Team Sonarr",
+  "repository": "https://git.sapphic.world/Kawarr/Kawarr",
+  "author": "Kawarr contributors",
   "license": "GPL-3.0",
   "readmeFilename": "readme.md",
   "main": "index.ts",

@@ -7,6 +7,8 @@ namespace NzbDrone.Core.HealthCheck
 {
     public class HealthCheck : ModelBase
     {
+        private const string WikiBaseUrl = "https://git.sapphic.world/Kawarr/Kawarr/wiki/Health-Checks";
+
         private static readonly Regex CleanFragmentRegex = new Regex("[^a-z ]", RegexOptions.Compiled);
 
         public Type Source { get; set; }
@@ -41,7 +43,7 @@ namespace NzbDrone.Core.HealthCheck
 
         private static HttpUri MakeWikiUrl(string fragment)
         {
-            return new HttpUri("https://wiki.servarr.com/sonarr/system") + new HttpUri(fragment);
+            return new HttpUri(WikiBaseUrl) + new HttpUri(fragment);
         }
     }
 

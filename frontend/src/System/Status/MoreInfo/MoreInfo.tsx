@@ -14,8 +14,8 @@ function MoreInfo() {
           {translate('HomePage')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
-          <Link to="https://github.com/veronoicc/kawarr">
-            github.com/veronoicc/kawarr
+          <Link to="https://git.sapphic.world/Kawarr/Kawarr">
+            git.sapphic.world/Kawarr/Kawarr
           </Link>
         </DescriptionListItemDescription>
 
@@ -23,8 +23,8 @@ function MoreInfo() {
           {translate('Source')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
-          <Link to="https://github.com/veronoicc/kawarr/">
-            github.com/veronoicc/kawarr
+          <Link to="https://git.sapphic.world/Kawarr/Kawarr/">
+            git.sapphic.world/Kawarr/Kawarr
           </Link>
         </DescriptionListItemDescription>
 
@@ -32,8 +32,8 @@ function MoreInfo() {
           {translate('FeatureRequests')}
         </DescriptionListItemTitle>
         <DescriptionListItemDescription>
-          <Link to="https://github.com/veronoicc/kawarr/issues">
-            github.com/veronoicc/kawarr/issues
+          <Link to="https://git.sapphic.world/Kawarr/Kawarr/issues">
+            git.sapphic.world/Kawarr/Kawarr/issues
           </Link>
         </DescriptionListItemDescription>
       </DescriptionList>

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 
-namespace NzbDrone.Core.ImportLists.Sonarr
+namespace NzbDrone.Core.ImportLists.Kawarr
 {
-    public class SonarrSeries
+    public class KawarrSeries
     {
         public string Title { get; set; }
         public string SortTitle { get; set; }
@@ -15,29 +15,29 @@ namespace NzbDrone.Core.ImportLists.Sonarr
         public int QualityProfileId { get; set; }
         public int LanguageProfileId { get; set; }
         public string RootFolderPath { get; set; }
-        public List<SonarrSeason> Seasons { get; set; }
+        public List<KawarrSeason> Seasons { get; set; }
         public HashSet<int> Tags { get; set; }
     }
 
-    public class SonarrProfile
+    public class KawarrProfile
     {
         public string Name { get; set; }
         public int Id { get; set; }
     }
 
-    public class SonarrTag
+    public class KawarrTag
     {
         public string Label { get; set; }
         public int Id { get; set; }
     }
 
-    public class SonarrRootFolder
+    public class KawarrRootFolder
     {
         public string Path { get; set; }
         public int Id { get; set; }
     }
 
-    public class SonarrSeason
+    public class KawarrSeason
     {
         public int SeasonNumber { get; set; }
         public bool Monitored { get; set; }

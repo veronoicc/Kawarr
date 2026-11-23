@@ -256,7 +256,7 @@ namespace NzbDrone.Core.Download
             // episode files and still mark the download complete when all files are imported.
 
             // EDGE CASE: This process relies on EpisodeIds being consistent between executions, if a series is updated
-            // and an episode is removed, but later comes back with a different ID then Sonarr will treat it as incomplete.
+            // and an episode is removed, but later comes back with a different ID then Kawarr will treat it as incomplete.
             // Since imports should be relatively fast and these types of data changes are infrequent this should be quite
             // safe, but commenting for future benefit.
 

@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Notifications.Xbmc
 
         public void Notify(XbmcSettings settings, string title, string message)
         {
-            ProcessRequest(settings, "GUI.ShowNotification", title, message, "https://raw.githubusercontent.com/veronoicc/kawarr/main/Logo/64.png", settings.DisplayTime * 1000);
+            ProcessRequest(settings, "GUI.ShowNotification", title, message, "https://git.sapphic.world/Kawarr/Kawarr/raw/branch/main/Logo/64.png", settings.DisplayTime * 1000);
         }
 
         public string UpdateLibrary(XbmcSettings settings, string path)

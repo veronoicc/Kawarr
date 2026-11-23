@@ -35,9 +35,9 @@ namespace NzbDrone.App.Test
         [Test]
         public void should_skip_bind_addresses_when_host_names_are_configured()
         {
-            var hosts = GetOptions("sonarr.local, 0.0.0.0, [::]").AllowedHosts;
+            var hosts = GetOptions("kawarr.local, 0.0.0.0, [::]").AllowedHosts;
 
-            hosts.Should().Contain("sonarr.local");
+            hosts.Should().Contain("kawarr.local");
             hosts.Should().Contain("localhost");
             hosts.Should().NotContain("0.0.0.0");
             hosts.Should().NotContain("[::]");

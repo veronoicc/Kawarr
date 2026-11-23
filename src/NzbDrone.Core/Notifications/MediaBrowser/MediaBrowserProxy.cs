@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Notifications.Emby
                            {
                                Name = title,
                                Description = message,
-                               ImageUrl = "https://raw.githubusercontent.com/veronoicc/kawarr/main/Logo/64.png"
+                               ImageUrl = "https://git.sapphic.world/Kawarr/Kawarr/raw/branch/main/Logo/64.png"
                            }.ToJson());
 
             ProcessRequest(request);

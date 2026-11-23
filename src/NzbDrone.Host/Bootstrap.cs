@@ -71,7 +71,7 @@ namespace NzbDrone.Host
             }
             catch (InvalidConfigFileException ex)
             {
-                throw new SonarrStartupException(ex);
+                throw new KawarrStartupException(ex);
             }
             catch (TerminateApplicationException e)
             {
@@ -277,7 +277,7 @@ namespace NzbDrone.Host
             {
                 Logger.Error(ex, ex.Message);
 
-                throw new InvalidConfigFileException($"{configPath} is corrupt or invalid. Please delete the config file and Sonarr will recreate it.", ex);
+                throw new InvalidConfigFileException($"{configPath} is corrupt or invalid. Please delete the config file and Kawarr will recreate it.", ex);
             }
         }
 
@@ -296,15 +296,15 @@ namespace NzbDrone.Host
             {
                 if (ex.HResult == 0x2 || ex.HResult == 0x2006D080)
                 {
-                    throw new SonarrStartupException(ex,
+                    throw new KawarrStartupException(ex,
                         $"The SSL certificate file {cert} does not exist");
                 }
 
-                throw new SonarrStartupException(ex);
+                throw new KawarrStartupException(ex);
             }
             catch (Exception ex)
             {
-                throw new SonarrStartupException(ex);
+                throw new KawarrStartupException(ex);
             }
         }
 

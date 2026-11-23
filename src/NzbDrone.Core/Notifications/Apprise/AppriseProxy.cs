@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Notifications.Apprise
         {
             const string title = "Kawarr - Test Notification";
             const string body = "Success! You have properly configured your apprise notification settings.";
-            const string posterUrl = "https://raw.githubusercontent.com/veronoicc/kawarr/main/Logo/128.png";
+            const string posterUrl = "https://git.sapphic.world/Kawarr/Kawarr/raw/branch/main/Logo/128.png";
 
             try
             {

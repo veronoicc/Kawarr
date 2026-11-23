@@ -44,7 +44,7 @@ namespace NzbDrone.Console
 
                 Bootstrap.Start(args);
             }
-            catch (SonarrStartupException ex)
+            catch (KawarrStartupException ex)
             {
                 System.Console.WriteLine("");
                 System.Console.WriteLine("");

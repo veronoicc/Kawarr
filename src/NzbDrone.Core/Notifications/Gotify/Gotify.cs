@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Notifications.Gotify
 {
     public class Gotify : NotificationBase<GotifySettings>
     {
-        private const string KawarrImageUrl = "https://raw.githubusercontent.com/veronoicc/kawarr/main/Logo/128.png";
+        private const string KawarrImageUrl = "https://git.sapphic.world/Kawarr/Kawarr/raw/branch/main/Logo/128.png";
 
         private readonly IGotifyProxy _proxy;
         private readonly ILocalizationService _localizationService;
@@ -105,8 +105,8 @@ namespace NzbDrone.Core.Notifications.Gotify
                     isMarkdown = true;
 
                     sb.AppendLine("");
-                    sb.AppendLine("[Kawarr](https://github.com/veronoicc/kawarr)");
-                    payload.SetClickUrl("https://github.com/veronoicc/kawarr");
+                    sb.AppendLine("[Kawarr](https://git.sapphic.world/Kawarr/Kawarr)");
+                    payload.SetClickUrl("https://git.sapphic.world/Kawarr/Kawarr");
                 }
 
                 payload.Message = sb.ToString();

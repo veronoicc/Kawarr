@@ -8,7 +8,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaInfo.MediaInfoFormatterTests
     [TestFixture]
     public class FormatAudioCodecFixture : TestBase
     {
-        private const string SceneName = "My.Series.S01E01-Sonarr";
+        private const string SceneName = "My.Series.S01E01-Kawarr";
 
         [TestCase(new[] { "mp2", "", "" }, "droned.s01e03.swedish.720p.hdtv.x264-prince", "MP2")]
         [TestCase(new[] { "vorbis", "", "" }, "DB Super HDTV", "Vorbis")]

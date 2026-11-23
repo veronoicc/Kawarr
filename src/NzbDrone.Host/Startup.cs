@@ -118,7 +118,7 @@ namespace NzbDrone.Host
                     License = new OpenApiLicense
                     {
                         Name = "GPL-3.0",
-                        Url = new Uri("https://github.com/Sonarr/Sonarr/blob/develop/LICENSE")
+                        Url = new Uri("https://git.sapphic.world/Kawarr/Kawarr/src/branch/main/LICENSE")
                     }
                 });
 
@@ -130,7 +130,7 @@ namespace NzbDrone.Host
                     License = new OpenApiLicense
                     {
                         Name = "GPL-3.0",
-                        Url = new Uri("https://github.com/Sonarr/Sonarr/blob/develop/LICENSE")
+                        Url = new Uri("https://git.sapphic.world/Kawarr/Kawarr/src/branch/main/LICENSE")
                     }
                 });
 

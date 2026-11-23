@@ -325,14 +325,14 @@ namespace NzbDrone.Common.Test.Http
         public async Task should_follow_redirects_to_https()
         {
             var request = new HttpRequestBuilder($"https://{_httpBinHost}/redirect-to")
-                .AddQueryParam("url", $"https://sonarr.tv/")
+                .AddQueryParam("url", $"https://example.com/")
                 .Build();
             request.AllowAutoRedirect = true;
 
             var response = await Subject.GetAsync(request);
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
-            response.Content.Should().Contain("Sonarr");
+            response.Content.Should().Contain("Example Domain");
 
             ExceptionVerification.ExpectedErrors(0);
         }
@@ -400,7 +400,7 @@ namespace NzbDrone.Common.Test.Http
         {
             var file = GetTempFilePath();
 
-            var url = "https://sonarr.tv/img/slider/seriesdetails.png";
+            var url = "https://example.com/img/slider/seriesdetails.png";
 
             await Subject.DownloadFileAsync(url, file);
 
@@ -418,7 +418,7 @@ namespace NzbDrone.Common.Test.Http
             var file = GetTempFilePath();
 
             var request = new HttpRequestBuilder($"https://{_httpBinHost}/redirect-to")
-                .AddQueryParam("url", $"https://sonarr.tv/img/slider/seriesdetails.png")
+                .AddQueryParam("url", $"https://example.com/img/slider/seriesdetails.png")
                 .Build();
 
             await Subject.DownloadFileAsync(request.Url.FullUri, file);
@@ -435,7 +435,7 @@ namespace NzbDrone.Common.Test.Http
         {
             var file = GetTempFilePath();
 
-            Assert.ThrowsAsync<HttpException>(async () => await Subject.DownloadFileAsync("https://download.sonarr.tv/wrongpath", file));
+            Assert.ThrowsAsync<HttpException>(async () => await Subject.DownloadFileAsync("https://download.example.com/wrongpath", file));
 
             File.Exists(file).Should().BeFalse();
             File.Exists(file + ".part").Should().BeFalse();

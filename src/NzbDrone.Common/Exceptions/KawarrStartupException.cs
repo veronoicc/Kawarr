@@ -2,34 +2,34 @@
 
 namespace NzbDrone.Common.Exceptions
 {
-    public class SonarrStartupException : NzbDroneException
+    public class KawarrStartupException : NzbDroneException
     {
-        public SonarrStartupException(string message, params object[] args)
+        public KawarrStartupException(string message, params object[] args)
             : base("Kawarr failed to start: " + string.Format(message, args))
         {
         }
 
-        public SonarrStartupException(string message)
+        public KawarrStartupException(string message)
             : base("Kawarr failed to start: " + message)
         {
         }
 
-        public SonarrStartupException()
+        public KawarrStartupException()
             : base("Kawarr failed to start")
         {
         }
 
-        public SonarrStartupException(Exception innerException, string message, params object[] args)
+        public KawarrStartupException(Exception innerException, string message, params object[] args)
             : base("Kawarr failed to start: " + string.Format(message, args), innerException)
         {
         }
 
-        public SonarrStartupException(Exception innerException, string message)
+        public KawarrStartupException(Exception innerException, string message)
             : base("Kawarr failed to start: " + message, innerException)
         {
         }
 
-        public SonarrStartupException(Exception innerException)
+        public KawarrStartupException(Exception innerException)
             : base("Kawarr failed to start: " + innerException.Message)
         {
         }

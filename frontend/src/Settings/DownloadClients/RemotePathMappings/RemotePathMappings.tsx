@@ -40,8 +40,7 @@ function RemotePathMappings() {
         <Alert kind={kinds.INFO}>
           <InlineMarkdown
             data={translate('RemotePathMappingsInfo', {
-              wikiLink:
-                'https://wiki.servarr.com/sonarr/settings#remote-path-mappings',
+              wikiLink: 'https://git.sapphic.world/Kawarr/Kawarr',
             })}
           />
         </Alert>

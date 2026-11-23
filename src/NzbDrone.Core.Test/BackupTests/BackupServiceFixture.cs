@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.BackupTests
         public void Setup()
         {
             Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.TempFolder).Returns(TempFolder);
-            Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.AppDataFolder).Returns(@"C:\ProgramData\Sonarr".AsOsAgnostic());
+            Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.AppDataFolder).Returns(@"C:\ProgramData\Kawarr".AsOsAgnostic());
 
             _configPath = Mocker.GetMock<IAppFolderInfo>().Object.GetConfigPath();
             _databaseRestorePath = Mocker.GetMock<IAppFolderInfo>().Object.GetDatabaseRestore();

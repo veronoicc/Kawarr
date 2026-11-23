@@ -98,8 +98,8 @@ namespace NzbDrone.Core.Notifications.Join
             var request = requestBuilder.AddQueryParam("apikey", settings.ApiKey)
                           .AddQueryParam("title", title)
                           .AddQueryParam("text", message)
-                          .AddQueryParam("icon", "https://raw.githubusercontent.com/veronoicc/kawarr/main/Logo/256.png") // Use the Kawarr logo.
-                          .AddQueryParam("smallicon", "https://raw.githubusercontent.com/veronoicc/kawarr/main/Logo/96-Outline-White.png") // 96x96px with outline at 88x88px on a transparent background.
+                          .AddQueryParam("icon", "https://git.sapphic.world/Kawarr/Kawarr/raw/branch/main/Logo/256.png") // Use the Kawarr logo.
+                          .AddQueryParam("smallicon", "https://git.sapphic.world/Kawarr/Kawarr/raw/branch/main/Logo/96-Outline-White.png") // 96x96px with outline at 88x88px on a transparent background.
                           .AddQueryParam("priority", settings.Priority)
                           .Build();
 

@@ -56,15 +56,15 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
         [Test]
         public void should_return_ok_when_allowed_hosts_is_configured()
         {
-            GivenAllowedHosts("sonarr.local");
+            GivenAllowedHosts("kawarr.local");
             GivenAuthenticationRequired(AuthenticationRequiredType.DisabledForLocalAddresses);
 
             Subject.Check().ShouldBeOk();
         }
 
         [TestCase("*")]
-        [TestCase("*, sonarr.local")]
-        [TestCase("sonarr.local; *")]
+        [TestCase("*, kawarr.local")]
+        [TestCase("kawarr.local; *")]
         public void should_return_warning_when_allowed_hosts_contains_wildcard(string allowedHosts)
         {
             GivenAllowedHosts(allowedHosts);
@@ -89,8 +89,8 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
             ExceptionVerification.ExpectedWarns(1);
         }
 
-        [TestCase("sonarr.local, 0.0.0.0")]
-        [TestCase("[::], sonarr.local")]
+        [TestCase("kawarr.local, 0.0.0.0")]
+        [TestCase("[::], kawarr.local")]
         public void should_return_ok_when_allowed_hosts_contains_bind_addresses_and_host_names(string allowedHosts)
         {
             GivenAllowedHosts(allowedHosts);

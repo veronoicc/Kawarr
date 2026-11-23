@@ -203,7 +203,7 @@ function GeneralSettings() {
       <ConfirmModal
         isOpen={isRestartRequiredModalOpen}
         kind={kinds.DANGER}
-        title={translate('RestartSonarr')}
+        title={translate('RestartKawarr')}
         message={`${translate('RestartRequiredToApplyChanges')} ${
           isWindowsService ? translate('RestartRequiredWindowsService') : ''
         }`}

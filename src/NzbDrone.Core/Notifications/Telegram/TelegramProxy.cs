@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Notifications.Telegram
 
                 var links = new List<NotificationMetadataLink>
                     {
-                        new NotificationMetadataLink(null, "Kawarr", "https://github.com/veronoicc/kawarr")
+                        new NotificationMetadataLink(null, "Kawarr", "https://git.sapphic.world/Kawarr/Kawarr")
                     };
 
                 var testMessageTitle = settings.IncludeAppNameInTitle ? brandedTitle : title;

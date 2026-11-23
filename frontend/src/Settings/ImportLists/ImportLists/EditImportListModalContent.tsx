@@ -277,7 +277,7 @@ function EditImportListModalContent({
           })}
 
           <FormRow>
-            <FormLabel>{translate('SonarrTags')}</FormLabel>
+            <FormLabel>{translate('KawarrTags')}</FormLabel>
             <FormInputHelpText text={translate('ListTagsHelpText')} />
             <FormInput
               type={inputTypes.TAG}

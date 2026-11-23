@@ -7,10 +7,6 @@ namespace Sonarr.Api.V3.Config
         public string AnimeEpisodeExample { get; set; }
         public string AnimeMultiEpisodeExample { get; set; }
         public string SeriesFolderExample { get; set; }
-        public string FranchiseFolderExample { get; set; }
-        public string EntryFolderExample { get; set; }
-        public string UnmappedFolderExample { get; set; }
-        public string MovieExample { get; set; }
         public string SeasonFolderExample { get; set; }
         public string SpecialsFolderExample { get; set; }
     }
@@ -56,12 +52,12 @@ namespace Sonarr.Api.V3.Config
                 MultiEpisodeStyle = (MultiEpisodeStyle)resource.MultiEpisodeStyle,
                 ColonReplacementFormat = (ColonReplacementFormat)resource.ColonReplacementFormat,
                 CustomColonReplacementFormat = resource.CustomColonReplacementFormat ?? "",
-                EpisodeFormat = resource.AnimeEpisodeFormat ?? resource.StandardEpisodeFormat,
+                EpisodeFormat = resource.AnimeEpisodeFormat,
                 SeriesFolderFormat = resource.SeriesFolderFormat,
-                FranchiseFolderFormat = resource.FranchiseFolderFormat ?? NamingConfig.Default.FranchiseFolderFormat,
-                EntryFolderFormat = resource.EntryFolderFormat ?? NamingConfig.Default.EntryFolderFormat,
-                UnmappedFolderFormat = resource.UnmappedFolderFormat ?? NamingConfig.Default.UnmappedFolderFormat,
-                MovieFormat = resource.MovieFormat ?? NamingConfig.Default.MovieFormat,
+                FranchiseFolderFormat = resource.FranchiseFolderFormat,
+                EntryFolderFormat = resource.EntryFolderFormat,
+                UnmappedFolderFormat = resource.UnmappedFolderFormat,
+                MovieFormat = resource.MovieFormat,
                 SeasonFolderFormat = resource.SeasonFolderFormat,
                 SpecialsFolderFormat = resource.SpecialsFolderFormat,
                 FolderGrouping = (FolderGrouping)resource.FolderGrouping,

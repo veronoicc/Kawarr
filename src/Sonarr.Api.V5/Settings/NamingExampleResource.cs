@@ -6,6 +6,7 @@ public class NamingExampleResource
 {
     public string? AnimeEpisodeExample { get; set; }
     public string? AnimeMultiEpisodeExample { get; set; }
+    public string? AnimeSpecialExample { get; set; }
     public string? SeriesFolderExample { get; set; }
     public string? FranchiseFolderExample { get; set; }
     public string? EntryFolderExample { get; set; }

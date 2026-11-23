@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using FizzWare.NBuilder;
 using Moq;
@@ -109,6 +110,43 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeFileMovingServiceTests
             Mocker.GetMock<IEventAggregator>()
                   .Verify(s => s.PublishEvent<EpisodeFolderCreatedEvent>(It.Is<EpisodeFolderCreatedEvent>(p =>
                       p.SeasonFolder.IsNotNullOrWhiteSpace())),
+                      Times.Once());
+        }
+
+        [Test]
+        public void should_create_and_report_only_the_output_season_folder()
+        {
+            var season1 = @"C:\Test\TV\Series\Season 01".AsOsAgnostic();
+            var season2 = @"C:\Test\TV\Series\Season 02".AsOsAgnostic();
+
+            // 9134-like entry: AniDB season 1, TMDB season 2
+            _localEpisode.Episodes[0].SeasonNumber = 1;
+            _localEpisode.Episodes[0].TmdbSeasonNumber = 2;
+
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(s => s.GetOutputSeasonNumber(It.IsAny<IEnumerable<Episode>>(), It.IsAny<NamingConfig>()))
+                  .Returns(2);
+
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(s => s.BuildSeasonPath(It.IsAny<Series>(), 1))
+                  .Returns(season1);
+
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(s => s.BuildSeasonPath(It.IsAny<Series>(), 2))
+                  .Returns(season2);
+
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), It.IsAny<Series>(), It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                  .Returns(Path.Combine(season2, "File Name.avi"));
+
+            Subject.MoveEpisodeFile(_episodeFile, _localEpisode);
+
+            Mocker.GetMock<IDiskProvider>().Verify(s => s.CreateFolder(season2), Times.Once());
+            Mocker.GetMock<IDiskProvider>().Verify(s => s.CreateFolder(season1), Times.Never());
+
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(s => s.PublishEvent<EpisodeFolderCreatedEvent>(It.Is<EpisodeFolderCreatedEvent>(p =>
+                      p.SeasonFolder == season2)),
                       Times.Once());
         }
 

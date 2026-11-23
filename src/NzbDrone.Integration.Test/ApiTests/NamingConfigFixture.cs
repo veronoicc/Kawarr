@@ -25,7 +25,7 @@ namespace NzbDrone.Integration.Test.ApiTests
         {
             var config = NamingConfig.GetSingle();
             config.RenameEpisodes = false;
-            config.AnimeEpisodeFormat = "{Series Title} - {season}x{episode:00} - {Episode Title}";
+            config.AnimeEpisodeFormat = "{Series Title} - S{Output Season:00}E{Output Episode:00} - {Episode Title}";
 
             var result = NamingConfig.Put(config);
             result.RenameEpisodes.Should().BeFalse();

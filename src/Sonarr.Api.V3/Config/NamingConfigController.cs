@@ -33,7 +33,14 @@ namespace Sonarr.Api.V3.Config
             SharedValidator.RuleFor(c => c.AnimeEpisodeFormat).ValidEpisodeFormat();
             SharedValidator.RuleFor(c => c.SeriesFolderFormat).ValidSeriesFolderFormat();
             SharedValidator.RuleFor(c => c.SeasonFolderFormat).ValidSeasonFolderFormat();
+            SharedValidator.RuleFor(c => c.FranchiseFolderFormat).ValidFranchiseFolderFormat();
+            SharedValidator.RuleFor(c => c.EntryFolderFormat).ValidAnimeFolderFormat();
+            SharedValidator.RuleFor(c => c.UnmappedFolderFormat).ValidAnimeFolderFormat();
+            SharedValidator.RuleFor(c => c.MovieFormat).ValidAnimeFolderFormat();
             SharedValidator.RuleFor(c => c.SpecialsFolderFormat).ValidSpecialsFolderFormat();
+            SharedValidator.RuleFor(c => c.FolderGrouping).InclusiveBetween(0, 1);
+            SharedValidator.RuleFor(c => c.OutputNumbering).InclusiveBetween(0, 2);
+            SharedValidator.RuleFor(c => c.MovieLayout).InclusiveBetween(0, 1);
             SharedValidator.RuleFor(c => c.CustomColonReplacementFormat).ValidCustomColonReplacement().When(c => c.ColonReplacementFormat == (int)ColonReplacementFormat.Custom);
         }
 

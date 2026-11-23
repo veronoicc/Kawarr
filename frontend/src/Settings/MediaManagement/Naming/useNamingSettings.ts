@@ -31,6 +31,7 @@ export interface NamingSettingsModel {
 export interface NamingExamples {
   animeEpisodeExample: string;
   animeMultiEpisodeExample: string;
+  animeSpecialExample: string;
   seriesFolderExample: string;
   franchiseFolderExample: string;
   entryFolderExample: string;

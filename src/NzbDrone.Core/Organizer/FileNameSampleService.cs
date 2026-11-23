@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.MediaInfo;
@@ -12,6 +13,7 @@ namespace NzbDrone.Core.Organizer
     {
         SampleResult GetAnimeSample(NamingConfig nameSpec);
         SampleResult GetAnimeMultiEpisodeSample(NamingConfig nameSpec);
+        SampleResult GetAnimeSpecialSample(NamingConfig nameSpec);
         string GetSeriesFolderSample(NamingConfig nameSpec);
         string GetFranchiseFolderSample(NamingConfig nameSpec);
         string GetEntryFolderSample(NamingConfig nameSpec);
@@ -21,34 +23,35 @@ namespace NzbDrone.Core.Organizer
         string GetSpecialsFolderSample(NamingConfig nameSpec);
     }
 
+    // Samples render a synthetic Ore no Imouto ga Konna ni Kawaii Wake ga Nai (AniDB 7525): entry and franchise share the title.
     public class FileNameSampleService : IFilenameSampleService
     {
         private readonly IBuildFileNames _buildFileNames;
-        private static Series _animeSeries;
-        private static Episode _episode1;
-        private static Episode _episode2;
-        private static Episode _episode3;
-        private static List<Episode> _singleEpisode;
-        private static List<Episode> _multiEpisodes;
-        private static EpisodeFile _animeEpisodeFile;
-        private static EpisodeFile _animeMultiEpisodeFile;
-        private static List<CustomFormat> _customFormats;
+        private readonly IConfigService _configService;
+        private readonly Series _animeSeries;
+        private readonly Episode _episode1;
+        private readonly List<Episode> _singleEpisode;
+        private readonly List<Episode> _multiEpisodes;
+        private readonly List<Episode> _specialEpisode;
+        private readonly EpisodeFile _animeEpisodeFile;
+        private readonly EpisodeFile _animeMultiEpisodeFile;
+        private readonly EpisodeFile _animeSpecialEpisodeFile;
+        private readonly List<CustomFormat> _customFormats;
 
-        public FileNameSampleService(IBuildFileNames buildFileNames)
+        public FileNameSampleService(IBuildFileNames buildFileNames, IConfigService configService)
         {
             _buildFileNames = buildFileNames;
+            _configService = configService;
 
             _animeSeries = new Series
             {
-                Title = "The Series Title's!",
-                TitleRomaji = "The Series Title's!",
-                TitleEnglish = "The Series Title's!",
-                TitleNative = "シリーズタイトル",
+                TitleRomaji = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
+                TitleEnglish = "Oreimo",
+                TitleNative = "俺の妹がこんなに可愛いわけがない",
                 AniDbId = 7525,
                 Year = 2010,
-                ImdbId = "tt12345",
-                TvdbId = 12345,
-                TmdbId = 11223,
+                TvdbId = 126211,
+                TmdbId = 38702,
                 Seasons = new List<Season>
                 {
                     new Season
@@ -59,37 +62,28 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _episode1 = new Episode
-            {
-                SeasonNumber = 1,
-                EpisodeNumber = 1,
-                Title = "Episode Title (1)",
-                AirDate = "2013-10-30",
-                AbsoluteEpisodeNumber = 1,
-                AniDbEpisodeId = 126566,
-                AniDbEpisodeNumber = "1",
-                TmdbSeasonNumber = 1,
-                TmdbEpisodeNumber = 1
-            };
+            _episode1 = SampleEpisode(3, 122241, "There's No Way My Little Sister Can Be This Cute", "2010-10-17");
 
-            _episode2 = new Episode
-            {
-                SeasonNumber = 1,
-                EpisodeNumber = 2,
-                Title = "Episode Title (2)",
-                AbsoluteEpisodeNumber = 2
-            };
-
-            _episode3 = new Episode
-            {
-                SeasonNumber = 1,
-                EpisodeNumber = 3,
-                Title = "Episode Title (3)",
-                AbsoluteEpisodeNumber = 3
-            };
+            var episode2 = SampleEpisode(4, 122240, "There's No Way My Little Sister Would Go To Summer Comiket", "2010-10-24");
+            var episode3 = SampleEpisode(5, 124582, "There's No Way My Little Sister's Friend Can Be This XX", "2010-10-31");
 
             _singleEpisode = new List<Episode> { _episode1 };
-            _multiEpisodes = new List<Episode> { _episode1, _episode2, _episode3 };
+            _multiEpisodes = new List<Episode> { _episode1, episode2, episode3 };
+
+            // Specials are not mapped to TMDB, so they fall back to AniDB addressing (season 0)
+            _specialEpisode = new List<Episode>
+            {
+                new Episode
+                {
+                    SeasonNumber = 0,
+                    EpisodeNumber = 1,
+                    Title = "There's No Way My Little Sister's Life Advice Can End Like This (True Route)",
+                    AirDate = "2011-02-22",
+                    AniDbEpisodeId = 126577,
+                    AniDbEpisodeNumber = "S1",
+                    EpisodeType = AniDbEpisodeType.Special
+                }
+            };
 
             var mediaInfoAnime = new MediaInfoModel
             {
@@ -128,93 +122,123 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _animeEpisodeFile = new EpisodeFile
-            {
-                Quality = new QualityModel(Quality.WEBDL1080p, new Revision(2)),
-                RelativePath = "[RlsGroup] The Series Title's! - 001 [1080P].mkv",
-                SceneName = "[RlsGroup] The Series Title's! - 001 [1080P]",
-                ReleaseGroup = "RlsGrp",
-                ReleaseAttributes = ReleaseAttribute.DualAudio | ReleaseAttribute.AssSubs,
-                MediaInfo = mediaInfoAnime
-            };
-
-            _animeMultiEpisodeFile = new EpisodeFile
-            {
-                Quality = new QualityModel(Quality.WEBDL1080p, new Revision(2)),
-                RelativePath = "[RlsGroup] The Series Title's! - 001 - 103 [1080p].mkv",
-                SceneName = "[RlsGroup] The Series Title's! - 001 - 103 [1080p]",
-                ReleaseGroup = "RlsGrp",
-                ReleaseAttributes = ReleaseAttribute.DualAudio | ReleaseAttribute.AssSubs,
-                MediaInfo = mediaInfoAnime
-            };
+            _animeEpisodeFile = SampleFile("[RlsGroup] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 03 [1080P]", mediaInfoAnime);
+            _animeMultiEpisodeFile = SampleFile("[RlsGroup] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 03-05 [1080p]", mediaInfoAnime);
+            _animeSpecialEpisodeFile = SampleFile("[RlsGroup] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - S1 [1080p]", mediaInfoAnime);
         }
 
         public SampleResult GetAnimeSample(NamingConfig nameSpec)
         {
-            var result = new SampleResult
-            {
-                FileName = BuildSample(_singleEpisode, _animeSeries, _animeEpisodeFile, nameSpec, _customFormats),
-                Series = _animeSeries,
-                Episodes = _singleEpisode,
-                EpisodeFile = _animeEpisodeFile
-            };
-
-            return result;
+            return Sample(_singleEpisode, _animeEpisodeFile, nameSpec);
         }
 
         public SampleResult GetAnimeMultiEpisodeSample(NamingConfig nameSpec)
         {
-            var result = new SampleResult
-            {
-                FileName = BuildSample(_multiEpisodes, _animeSeries, _animeMultiEpisodeFile, nameSpec, _customFormats),
-                Series = _animeSeries,
-                Episodes = _multiEpisodes,
-                EpisodeFile = _animeMultiEpisodeFile
-            };
+            return Sample(_multiEpisodes, _animeMultiEpisodeFile, nameSpec);
+        }
 
-            return result;
+        public SampleResult GetAnimeSpecialSample(NamingConfig nameSpec)
+        {
+            return Sample(_specialEpisode, _animeSpecialEpisodeFile, nameSpec);
         }
 
         public string GetSeriesFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeriesFolder(_animeSeries, nameSpec);
+            return _buildFileNames.GetSeriesFolder(SampleSeries(), nameSpec);
         }
 
         public string GetFranchiseFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetFranchiseFolder(_animeSeries, nameSpec);
+            return _buildFileNames.GetFranchiseFolder(SampleSeries(), nameSpec);
         }
 
         public string GetEntryFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetEntryFolder(_animeSeries, nameSpec);
+            return _buildFileNames.GetEntryFolder(SampleSeries(), nameSpec);
         }
 
         public string GetUnmappedFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetUnmappedFolder(_animeSeries, nameSpec);
+            return _buildFileNames.GetUnmappedFolder(SampleSeries(), nameSpec);
         }
 
         public string GetMovieSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetMovieName(_animeSeries, nameSpec);
+            return _buildFileNames.GetMovieName(SampleSeries(), nameSpec);
         }
 
         public string GetSeasonFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_animeSeries, _episode1.SeasonNumber, nameSpec);
+            return _buildFileNames.GetSeasonFolder(SampleSeries(), _episode1.TmdbSeasonNumber ?? _episode1.SeasonNumber, nameSpec);
         }
 
         public string GetSpecialsFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_animeSeries, 0, nameSpec);
+            return _buildFileNames.GetSeasonFolder(SampleSeries(), 0, nameSpec);
         }
 
-        private string BuildSample(List<Episode> episodes, Series series, EpisodeFile episodeFile, NamingConfig nameSpec, List<CustomFormat> customFormats)
+        private static Episode SampleEpisode(int number, int aniDbEpisodeId, string title, string airDate)
+        {
+            return new Episode
+            {
+                SeasonNumber = 1,
+                EpisodeNumber = number,
+                AbsoluteEpisodeNumber = number,
+                Title = title,
+                AirDate = airDate,
+                AniDbEpisodeId = aniDbEpisodeId,
+                AniDbEpisodeNumber = number.ToString(),
+                EpisodeType = AniDbEpisodeType.Regular,
+                TmdbSeasonNumber = 1,
+                TmdbEpisodeNumber = number,
+                TvdbSeasonNumber = 1,
+                TvdbEpisodeNumber = number
+            };
+        }
+
+        private static EpisodeFile SampleFile(string sceneName, MediaInfoModel mediaInfo)
+        {
+            return new EpisodeFile
+            {
+                Quality = new QualityModel(Quality.WEBDL1080p, new Revision(2)),
+                RelativePath = sceneName + ".mkv",
+                SceneName = sceneName,
+                ReleaseGroup = "RlsGrp",
+                ReleaseAttributes = ReleaseAttribute.DualAudio | ReleaseAttribute.AssSubs,
+                MediaInfo = mediaInfo
+            };
+        }
+
+        private Series SampleSeries()
+        {
+            _animeSeries.Title = _configService.TitleLanguage switch
+            {
+                TitleLanguage.English => _animeSeries.TitleEnglish,
+                TitleLanguage.Native => _animeSeries.TitleNative,
+                _ => _animeSeries.TitleRomaji
+            };
+
+            return _animeSeries;
+        }
+
+        private SampleResult Sample(List<Episode> episodes, EpisodeFile episodeFile, NamingConfig nameSpec)
+        {
+            var series = SampleSeries();
+
+            return new SampleResult
+            {
+                FileName = BuildSample(episodes, series, episodeFile, nameSpec),
+                Series = series,
+                Episodes = episodes,
+                EpisodeFile = episodeFile
+            };
+        }
+
+        private string BuildSample(List<Episode> episodes, Series series, EpisodeFile episodeFile, NamingConfig nameSpec)
         {
             try
             {
-                return _buildFileNames.BuildFileName(episodes, series, episodeFile, "", nameSpec, customFormats);
+                return _buildFileNames.BuildFileName(episodes, series, episodeFile, "", nameSpec, _customFormats);
             }
             catch (NamingFormatException)
             {

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
@@ -73,7 +72,7 @@ namespace NzbDrone.Core.MediaFiles
         {
             var filePath = _buildFileNames.BuildFilePath(episodes, series, episodeFile, Path.GetExtension(episodeFile.RelativePath));
 
-            EnsureEpisodeFolder(episodeFile, series, episodes.Select(v => v.SeasonNumber).First(), filePath);
+            EnsureEpisodeFolder(episodeFile, series, episodes, filePath);
 
             _logger.Debug("Renaming episode file: {0} to {1}", episodeFile, filePath);
 
@@ -176,13 +175,15 @@ namespace NzbDrone.Core.MediaFiles
 
         private void EnsureEpisodeFolder(EpisodeFile episodeFile, LocalEpisode localEpisode, string filePath)
         {
-            EnsureEpisodeFolder(episodeFile, localEpisode.Series, localEpisode.SeasonNumber, filePath);
+            EnsureEpisodeFolder(episodeFile, localEpisode.Series, localEpisode.Episodes, filePath);
         }
 
-        private void EnsureEpisodeFolder(EpisodeFile episodeFile, Series series, int seasonNumber, string filePath)
+        private void EnsureEpisodeFolder(EpisodeFile episodeFile, Series series, List<Episode> episodes, string filePath)
         {
             var episodeFolder = Path.GetDirectoryName(filePath);
-            var seasonFolder = _buildFileNames.BuildSeasonPath(series, seasonNumber);
+
+            // Same season as BuildFilePath, otherwise a stray AniDB-numbered season folder gets created and reported to extras
+            var seasonFolder = _buildFileNames.BuildSeasonPath(series, _buildFileNames.GetOutputSeasonNumber(episodes, null));
             var seriesFolder = series.Path;
             var rootFolder = _rootFolderService.GetBestRootFolderPath(seriesFolder);
 

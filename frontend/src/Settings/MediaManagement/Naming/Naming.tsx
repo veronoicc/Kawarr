@@ -162,9 +162,9 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
   ];
 
   const outputNumberingOptions: EnhancedSelectInputValue<number>[] = [
-    { key: 0, value: 'TMDB' },
-    { key: 1, value: 'TVDB' },
-    { key: 2, value: 'AniDB' },
+    { key: 0, value: translate('OutputNumberingTmdb') },
+    { key: 1, value: translate('OutputNumberingTvdb') },
+    { key: 2, value: translate('OutputNumberingAniDb') },
   ];
 
   const folderGroupingOptions: EnhancedSelectInputValue<number>[] = [
@@ -223,6 +223,12 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
       animeEpisodeFormatErrors.push({
         message: translate('MultiEpisodeInvalidFormat'),
       });
+    }
+
+    if (examples.animeSpecialExample) {
+      animeEpisodeFormatHelpTexts.push(
+        `${translate('Special')}: ${examples.animeSpecialExample}`
+      );
     }
 
     if (examples.seriesFolderExample) {

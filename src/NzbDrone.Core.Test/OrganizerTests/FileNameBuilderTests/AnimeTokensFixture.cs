@@ -205,6 +205,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [TestCase("{Series Title} {absolute:00}", true)]
         [TestCase("{Series Title} {AniDB Episode}", true)]
         [TestCase("{Original Title}", true)]
+        [TestCase("{Series Title} S{season:00}E{episode:00}", false)]
+        [TestCase("{Series Title} {episode}", false)]
         [TestCase("{Series Title}", false)]
         [TestCase("{Entry Title} - {Episode Title}", false)]
         public void should_validate_episode_format(string format, bool valid)
@@ -232,6 +234,129 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             Subject.GetEntryFolder(_series).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai [anidb-7525]");
             Subject.GetUnmappedFolder(_series).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
             Subject.GetMovieName(_series).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai (2010)");
+        }
+
+        [Test]
+        public void should_fall_back_to_entry_title_for_franchise_folder_when_franchise_is_missing()
+        {
+            Mocker.GetMock<IFranchiseRepository>().Setup(f => f.Find(5)).Returns((Franchise)null);
+
+            Subject.GetFranchiseFolder(_series).Should().Be(_series.Title);
+        }
+
+        [Test]
+        public void should_resolve_franchise_title_once_per_file_name()
+        {
+            _namingConfig.EpisodeFormat = "{Franchise Title} - {Franchise Title:5}";
+
+            Build(_episode);
+
+            Mocker.GetMock<IFranchiseRepository>().Verify(f => f.Find(5), Times.Once());
+        }
+
+        [Test]
+        public void should_keep_anidb_numbers_for_season_and_episode_tokens_next_to_output_tokens()
+        {
+            _namingConfig.EpisodeFormat = "S{season:00}E{episode:00} S{Output Season:00}E{Output Episode:00}";
+            _episode.SeasonNumber = 1;
+            _episode.EpisodeNumber = 13;
+            _episode.TmdbSeasonNumber = 2;
+            _episode.TmdbEpisodeNumber = 1;
+
+            Build(_episode).Should().Be("S01E13 S02E01");
+        }
+
+        [Test]
+        public void should_keep_anidb_numbers_for_standalone_season_and_episode_tokens_with_output_numbering()
+        {
+            _namingConfig.EpisodeFormat = "{season}x{episode} {Output Season}x{Output Episode}";
+            _episode.EpisodeNumber = 13;
+            _episode.TmdbSeasonNumber = 2;
+            _episode.TmdbEpisodeNumber = 1;
+
+            Build(_episode).Should().Be("1x13 2x1");
+        }
+
+        [TestCase("jpn", "Japanese")]
+        [TestCase("eng", "English Dub")]
+        [TestCase("jpn/eng", "Dual Audio")]
+        [TestCase("ja/en", "Dual Audio")]
+        [TestCase("japanese/english", "Dual Audio")]
+        [TestCase("jpn/eng/fre", "Multi Audio")]
+        [TestCase("jpn/fre", "Multi Audio")]
+        [TestCase("und", "")]
+        public void should_derive_audio_info_from_mediainfo_languages(string languages, string expected)
+        {
+            _namingConfig.EpisodeFormat = "{Audio Info}";
+            _episodeFile.ReleaseAttributes = ReleaseAttribute.None;
+            _episodeFile.MediaInfo = new NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoModel
+            {
+                AudioStreams = languages.Split('/').Select(l => new NzbDrone.Core.MediaFiles.MediaInfo.MediaInfoAudioStreamModel { Language = l }).ToList()
+            };
+
+            Build(_episode).Should().Be(expected);
+        }
+
+        [TestCase(ReleaseAttribute.SrtSubs, "SRT")]
+        [TestCase(ReleaseAttribute.AssSubs, "ASS")]
+        [TestCase(ReleaseAttribute.Hardsubs, "Hardsub")]
+        [TestCase(ReleaseAttribute.SrtSubs | ReleaseAttribute.Hardsubs, "SRT Hardsub")]
+        [TestCase(ReleaseAttribute.AssSubs | ReleaseAttribute.MultiSubs, "ASS Multi-Subs")]
+        public void should_build_subtitle_info(ReleaseAttribute attributes, string expected)
+        {
+            _namingConfig.EpisodeFormat = "{Subtitle Info}";
+            _episodeFile.ReleaseAttributes = attributes;
+
+            Build(_episode).Should().Be(expected);
+        }
+
+        [TestCase(OutputNumbering.Tmdb, 2, "Season 02")]
+        [TestCase(OutputNumbering.AniDb, 1, "Season 01")]
+        public void should_return_the_season_used_for_season_folders(OutputNumbering numbering, int expected, string folder)
+        {
+            _namingConfig.OutputNumbering = numbering;
+            _series.Path = Path.Combine("media", "Oreimo");
+            _series.SeasonFolder = true;
+            _episode.SeasonNumber = 1;
+            _episode.TmdbSeasonNumber = 2;
+
+            var episodes = new List<Episode> { _episode };
+
+            Subject.GetOutputSeasonNumber(episodes).Should().Be(expected);
+            Subject.BuildSeasonPath(_series, Subject.GetOutputSeasonNumber(episodes)).Should().EndWith(folder);
+        }
+
+        [Test]
+        public void should_use_the_aniDb_season_when_season_folder_format_has_no_output_token()
+        {
+            _namingConfig.SeasonFolderFormat = "Season {season:00}";
+            _episode.SeasonNumber = 1;
+            _episode.TmdbSeasonNumber = 2;
+
+            Subject.GetOutputSeasonNumber(new List<Episode> { _episode }).Should().Be(1);
+        }
+
+        [Test]
+        public void should_render_oreimo_samples_per_title_language()
+        {
+            Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>()
+                  .Setup(c => c.TitleLanguage).Returns(NzbDrone.Core.Configuration.TitleLanguage.English);
+
+            var samples = new FileNameSampleService(Subject, Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>().Object);
+
+            samples.GetAnimeSample(_namingConfig).FileName
+                   .Should().Be("Oreimo - S01E03 - There's No Way My Little Sister Can Be This Cute [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+            samples.GetAnimeMultiEpisodeSample(_namingConfig).FileName
+                   .Should().Be("Oreimo - S01E03-E05 - There's No Way My Little Sister Can Be This Cute + There's No Way My Little Sister Would Go To Summer Comiket + There's No Way My Little Sister's Friend Can Be This XX [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+            samples.GetAnimeSpecialSample(_namingConfig).FileName
+                   .Should().Be("Oreimo - S00E01 - There's No Way My Little Sister's Life Advice Can End Like This (True Route) [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+            samples.GetSeasonFolderSample(_namingConfig).Should().Be("Season 01");
+            samples.GetEntryFolderSample(_namingConfig).Should().Be("Oreimo [anidb-7525]");
+
+            Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>()
+                  .Setup(c => c.TitleLanguage).Returns(NzbDrone.Core.Configuration.TitleLanguage.Romaji);
+
+            samples.GetFranchiseFolderSample(_namingConfig).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
         }
     }
 }

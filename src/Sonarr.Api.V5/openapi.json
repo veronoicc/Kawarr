@@ -11695,6 +11695,10 @@
             "type": "string",
             "nullable": true
           },
+          "animeSpecialExample": {
+            "type": "string",
+            "nullable": true
+          },
           "seriesFolderExample": {
             "type": "string",
             "nullable": true

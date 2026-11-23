@@ -90,8 +90,7 @@ namespace NzbDrone.Core.Organizer
                 return false;
             }
 
-            return FileNameBuilder.SeasonEpisodePatternRegex.IsMatch(value) ||
-                   FileNameBuilder.EpisodeRegex.IsMatch(value) ||
+            return FileNameBuilder.OutputEpisodeRegex.IsMatch(value) ||
                    FileNameBuilder.AbsoluteEpisodePatternRegex.IsMatch(value) ||
                    FileNameValidation.AniDbEpisodeRegex.IsMatch(value) ||
                    FileNameValidation.OriginalTokenRegex.IsMatch(value);

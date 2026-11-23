@@ -88,6 +88,10 @@ public class NamingSettingsController : RestController<NamingSettingsResource>
                 ? null
                 : animeMultiEpisodeSampleResult.FileName;
 
+        var animeSpecialSampleResult = _filenameSampleService.GetAnimeSpecialSample(nameSpec);
+
+        sampleResource.AnimeSpecialExample = animeSpecialSampleResult.FileName.IsNullOrWhiteSpace() ? null : animeSpecialSampleResult.FileName;
+
         sampleResource.SeriesFolderExample = nameSpec.SeriesFolderFormat.IsNullOrWhiteSpace()
             ? null
             : _filenameSampleService.GetSeriesFolderSample(nameSpec);

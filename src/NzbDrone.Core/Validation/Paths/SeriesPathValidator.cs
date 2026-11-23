@@ -44,11 +44,39 @@ namespace NzbDrone.Core.Validation.Paths
                 return true;
             }
 
-            // The entries of one franchise share the franchise folder. Without a franchise id yet (API add) the
-            // check is repeated by the add validator once the franchise is resolved.
-            var franchiseId = instance.GetType().GetProperty("FranchiseId")?.GetValue(instance) as int? ?? 0;
+            // Only series (resources) may share a folder, and only with entries of their franchise. Anything else
+            // (recycle bin, root folders, ...) is rejected.
+            var franchiseProperty = instance.GetType().GetProperty("FranchiseId");
 
-            return franchiseId == 0 || _seriesService.GetSeries(sharing).All(s => s.FranchiseId == franchiseId);
+            if (franchiseProperty == null)
+            {
+                return false;
+            }
+
+            int franchiseId;
+
+            if (instanceId > 0)
+            {
+                // The stored franchise, never the one a client sent
+                franchiseId = _seriesService.GetSeries(instanceId).FranchiseId;
+
+                if (franchiseId == 0)
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                franchiseId = franchiseProperty.GetValue(instance) as int? ?? 0;
+
+                // New series: the franchise is resolved after this check, AddSeriesValidator repeats it with the franchise set.
+                if (franchiseId == 0)
+                {
+                    return true;
+                }
+            }
+
+            return _seriesService.GetSeries(sharing).All(s => s.FranchiseId == franchiseId);
         }
     }
 }

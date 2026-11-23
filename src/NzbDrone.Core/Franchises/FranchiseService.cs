@@ -358,6 +358,13 @@ namespace NzbDrone.Core.Franchises
         {
             _logger.Info("Merging franchise '{0}' ({1}) into '{2}' ({3})", merged.Title, merged.Id, keep.Title, keep.Id);
 
+            // The kept franchise adopts the folder of the merged one when it has none yet
+            if (keep.Path.IsNullOrWhiteSpace() && merged.Path.IsNotNullOrWhiteSpace())
+            {
+                keep.Path = merged.Path;
+                _franchiseRepository.SetFields(keep, f => f.Path);
+            }
+
             foreach (var entry in _seriesService.FindByFranchiseId(merged.Id))
             {
                 entry.FranchiseId = keep.Id;

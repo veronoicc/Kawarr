@@ -168,6 +168,20 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_carry_the_folder_over_when_merging_into_a_franchise_without_one()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2", Path = "/media/Oreimo 2" });
+            var first = GivenLibrarySeries(7525, 1);
+            GivenLibrarySeries(9134, 2);
+
+            Subject.GetOrCreateForSeries(first).Path.Should().Be("/media/Oreimo 2");
+        }
+
+        [Test]
         public void should_reuse_franchise_of_not_yet_inserted_member_via_root()
         {
             GivenRealFixture(7525);

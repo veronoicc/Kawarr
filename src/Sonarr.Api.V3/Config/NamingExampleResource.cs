@@ -27,7 +27,7 @@ namespace Sonarr.Api.V3.Config
                 StandardEpisodeFormat = model.EpisodeFormat,
                 DailyEpisodeFormat = model.EpisodeFormat,
                 AnimeEpisodeFormat = model.EpisodeFormat,
-                SeriesFolderFormat = model.EntryFolderFormat,
+                SeriesFolderFormat = model.FolderGrouping == FolderGrouping.Franchise ? model.FranchiseFolderFormat : model.EntryFolderFormat,
                 FranchiseFolderFormat = model.FranchiseFolderFormat,
                 EntryFolderFormat = model.EntryFolderFormat,
                 UnmappedFolderFormat = model.UnmappedFolderFormat,

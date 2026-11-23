@@ -195,6 +195,7 @@ namespace NzbDrone.Core.Tv
         }
 
         // Every entry whose path is this folder: several entries of a franchise share one folder.
+        // ponytail: filters all series paths in memory (O(n) per call, O(n^2) over a full rescan); add an indexed path query if libraries get large.
         public List<Series> FindAllByPath(string path)
         {
             var ids = _seriesRepository.AllSeriesPaths().Where(s => s.Value.PathEquals(path)).Select(s => s.Key).ToList();

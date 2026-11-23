@@ -6,6 +6,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
@@ -239,6 +240,8 @@ namespace NzbDrone.Core.Test.TvTests
                                          .Build();
 
             _series.FranchiseId = 5;
+            _series.PendingPath = null;
+            sibling.PendingPath = null;
             _series.Path = _command.SourcePath;
 
             Mocker.GetMock<ISeriesService>()
@@ -246,8 +249,8 @@ namespace NzbDrone.Core.Test.TvTests
                   .Returns(sibling);
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.FindAllByPath(_command.SourcePath))
-                  .Returns(new List<Series> { _series, sibling });
+                  .Setup(s => s.FindAllByPath(It.IsAny<string>()))
+                  .Returns<string>(path => new List<Series> { _series, sibling }.Where(s => s.Path == path).ToList());
 
             return sibling;
         }
@@ -288,6 +291,65 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<IFranchiseService>()
                   .Verify(v => v.MovePath(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
+        }
+
+        [Test]
+        public void should_move_only_own_files_when_siblings_have_a_different_pending_destination()
+        {
+            var sibling = GivenSharedFolderWithSibling();
+            var source = _command.SourcePath;
+            var destinationA = _command.DestinationPath;
+            var destinationB = @"C:\Test\TV3\Series".AsOsAgnostic();
+
+            _series.PendingPath = destinationA;
+            sibling.PendingPath = destinationB;
+
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(b => b.GetUnmappedFolder(It.IsAny<Series>(), null))
+                  .Returns("Unmapped");
+
+            var fileA = Path.Combine(source, "Season 01", "A - S01E01.mkv");
+            var fileB = Path.Combine(source, "Season 02", "B - S02E01.mkv");
+            var subtitleB = Path.Combine(source, "Season 02", "B - S02E01.en.srt");
+            var subtitleA = Path.Combine(source, "Season 01", "A - S01E01.en.srt");
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(m => m.GetFilesBySeries(_series.Id))
+                  .Returns(new List<EpisodeFile> { new EpisodeFile { RelativePath = Path.Combine("Season 01", "A - S01E01.mkv") } });
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(m => m.GetFilesBySeries(sibling.Id))
+                  .Returns(new List<EpisodeFile> { new EpisodeFile { RelativePath = Path.Combine("Season 02", "B - S02E01.mkv") } });
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(Path.Combine(source, "Season 01"), false)).Returns(new[] { fileA, subtitleA });
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(Path.Combine(source, "Season 02"), false)).Returns(new[] { fileB, subtitleB });
+
+            Subject.Execute(_command);
+
+            Subject.Execute(new MoveSeriesCommand { SeriesId = sibling.Id, SourcePath = source, DestinationPath = destinationB });
+
+            var transfer = Mocker.GetMock<IDiskTransferService>();
+
+            // A leaves with its own files and their extras; B is then alone in the folder and takes what is left, so nothing is stranded
+            transfer.Verify(t => t.TransferFolder(source, destinationA, TransferMode.Move), Times.Never());
+            transfer.Verify(t => t.TransferFile(fileA, Path.Combine(destinationA, "Season 01", "A - S01E01.mkv"), TransferMode.Move), Times.Once());
+            transfer.Verify(t => t.TransferFile(subtitleA, Path.Combine(destinationA, "Season 01", "A - S01E01.en.srt"), TransferMode.Move), Times.Once());
+            transfer.Verify(t => t.TransferFile(fileB, It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
+            transfer.Verify(t => t.TransferFolder(source, destinationB, TransferMode.Move), Times.Once());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == _series.Id && s.Path == destinationA), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == sibling.Id && s.Path == destinationB), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Verify(v => v.MovePath(5, source, destinationA), Times.Never());
+
+            // B is alone in the folder at the end and takes the franchise folder with it
+            Mocker.GetMock<IFranchiseService>()
+                  .Verify(v => v.MovePath(5, source, destinationB), Times.Once());
         }
     }
 }

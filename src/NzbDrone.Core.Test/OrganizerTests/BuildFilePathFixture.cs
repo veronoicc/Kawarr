@@ -159,6 +159,36 @@ namespace NzbDrone.Core.Test.OrganizerTests
         }
 
         [Test]
+        public void should_put_every_entry_in_its_own_subfolder_with_anidb_numbering_in_a_franchise()
+        {
+            var series = GivenOreimoSequel();
+            _namingConfig.OutputNumbering = OutputNumbering.AniDb;
+
+            // Mapped or not, AniDB numbering would make S01E01 of two entries collide in the shared folder
+            Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv")
+                   .Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01", "Oreimo - S01E01"));
+        }
+
+        [Test]
+        public void should_not_use_the_unmapped_folder_for_a_special_of_a_separate_folder_movie()
+        {
+            var series = GivenOreimoSequel();
+            var movieRoot = @"C:\Test\Movies".AsOsAgnostic();
+
+            series.Format = AnimeFormat.Movie;
+            series.Path = Path.Combine(movieRoot, "Movie (2013)");
+            _namingConfig.MovieRootFolder = movieRoot;
+            _namingConfig.MovieLayout = MovieLayout.SeparateMovieFolder;
+
+            var special = GivenEpisode(null, null);
+            special.SeasonNumber = 0;
+            special.EpisodeType = AniDbEpisodeType.Special;
+
+            Subject.BuildEpisodeFolder(series, new List<Episode> { special })
+                   .Should().Be(Path.Combine(series.Path, "Specials"));
+        }
+
+        [Test]
         public void should_not_use_the_unmapped_folder_in_entry_layout()
         {
             var series = GivenOreimoSequel();

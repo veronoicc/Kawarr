@@ -259,23 +259,25 @@ namespace NzbDrone.Core.Organizer
             return Path.Combine(episodeFolder, fileName);
         }
 
-        // The folder an episode file belongs in: season folder of the output numbering, below the unmapped folder when the
-        // episode has no number in the output numbering (franchise layout); movies sit in the entry path without a season folder.
+        // The folder an episode file belongs in: season folder of the output numbering. In the franchise layout the episodes go
+        // below the entry's unmapped folder when they have no number in the output numbering, and always with AniDB numbering
+        // (S01E01 of two entries would collide in the shared folder). Movies sit in the entry path without a season folder.
         public string BuildEpisodeFolder(Series series, List<Episode> episodes, NamingConfig namingConfig = null)
         {
             namingConfig ??= _namingConfigService.GetConfig();
 
             var mapped = episodes.All(e => IsOutputMapped(e, namingConfig));
             var regularOnly = episodes.All(e => e.EpisodeType == AniDbEpisodeType.Regular);
+            var separateMovie = UsesSeparateMovieFolder(series, namingConfig);
 
-            if (series.Format == AnimeFormat.Movie && regularOnly && (UsesSeparateMovieFolder(series, namingConfig) || !mapped))
+            if (series.Format == AnimeFormat.Movie && regularOnly && (separateMovie || !mapped))
             {
                 return series.Path;
             }
 
             var basePath = series.Path;
 
-            if (!mapped && namingConfig.FolderGrouping == FolderGrouping.Franchise)
+            if (!separateMovie && namingConfig.FolderGrouping == FolderGrouping.Franchise && (!mapped || namingConfig.OutputNumbering == OutputNumbering.AniDb))
             {
                 basePath = Path.Combine(basePath, GetUnmappedFolder(series, namingConfig));
             }

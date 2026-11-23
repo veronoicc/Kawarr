@@ -41,6 +41,8 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             _first = Builder<Series>.CreateNew().With(s => s.Id = 1).With(s => s.Title = "Oreimo").With(s => s.Path = _sharedFolder).Build();
             _second = Builder<Series>.CreateNew().With(s => s.Id = 2).With(s => s.Title = "Oreimo 2").With(s => s.Path = _sharedFolder).Build();
+            _first.AddOptions = null;
+            _second.AddOptions = null;
 
             _firstFile = Path.Combine(_sharedFolder, "Season 01", "Oreimo - S01E01.mkv");
             _secondFile = Path.Combine(_sharedFolder, "Season 02", "Oreimo - S02E01.mkv");
@@ -163,6 +165,49 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             Mocker.GetMock<IEventAggregator>()
                   .Verify(v => v.PublishEvent(It.Is<SeriesScannedEvent>(e => e.Series.Id == 2 && e.PossibleExtraFiles.SequenceEqual(new[] { _secondSubtitle }))), Times.Once());
+        }
+
+        [Test]
+        public void should_leave_a_freshly_added_sibling_to_its_own_scan()
+        {
+            _second.AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All };
+
+            Subject.Scan(_first);
+
+            Mocker.GetMock<IMediaFileTableCleanupService>()
+                  .Verify(v => v.Clean(_second, It.IsAny<List<string>>()), Times.Never());
+
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.Is<SeriesScannedEvent>(e => e.Series.Id == 2)), Times.Never());
+
+            Mocker.GetMock<IMakeImportDecision>()
+                  .Verify(v => v.GetImportDecisions(It.IsAny<List<string>>(), _second, false), Times.Never());
+
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.Is<SeriesScannedEvent>(e => e.Series.Id == 1)), Times.Once());
+        }
+
+        [Test]
+        public void should_skip_the_scan_of_an_entry_that_was_scanned_while_waiting_for_the_folder()
+        {
+            Mocker.GetMock<IDiskProvider>()
+                  .Setup(s => s.GetFiles(_sharedFolder, true))
+                  .Returns(() =>
+                  {
+                      System.Threading.Thread.Sleep(400);
+                      return new[] { _firstFile, _secondFile, _newFile };
+                  });
+
+            var running = System.Threading.Tasks.Task.Run(() => Subject.Scan(_first));
+
+            System.Threading.Thread.Sleep(100);
+
+            Subject.Scan(_second);
+            running.Wait();
+
+            // Video and non-video listing of the first scan only
+            Mocker.GetMock<IDiskProvider>()
+                  .Verify(v => v.GetFiles(_sharedFolder, true), Times.Exactly(2));
         }
     }
 }

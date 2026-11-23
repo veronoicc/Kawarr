@@ -7,6 +7,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
@@ -20,6 +21,7 @@ namespace NzbDrone.Core.Tv
         private readonly ISeriesService _seriesService;
         private readonly IBuildFileNames _filenameBuilder;
         private readonly IFranchiseService _franchiseService;
+        private readonly IMediaFileService _mediaFileService;
         private readonly IDiskProvider _diskProvider;
         private readonly IDiskTransferService _diskTransferService;
         private readonly IEventAggregator _eventAggregator;
@@ -29,6 +31,7 @@ namespace NzbDrone.Core.Tv
                                  IBuildFileNames filenameBuilder,
                                  IFranchiseService franchiseService,
                                  IDiskProvider diskProvider,
+                                 IMediaFileService mediaFileService,
                                  IDiskTransferService diskTransferService,
                                  IEventAggregator eventAggregator,
                                  Logger logger)
@@ -36,17 +39,111 @@ namespace NzbDrone.Core.Tv
             _seriesService = seriesService;
             _filenameBuilder = filenameBuilder;
             _franchiseService = franchiseService;
+            _mediaFileService = mediaFileService;
             _diskProvider = diskProvider;
             _diskTransferService = diskTransferService;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
+        // The siblings of a shared folder go somewhere else (own pending destination, or the grouping now gives them other paths).
+        private bool SplitsSharedFolder(List<Series> siblings, string destinationPath, string destinationRoot)
+        {
+            foreach (var sibling in siblings)
+            {
+                if (sibling.PendingPath.IsNotNullOrWhiteSpace() && !sibling.PendingPath.PathEquals(destinationPath))
+                {
+                    return true;
+                }
+
+                if (destinationRoot.IsNotNullOrWhiteSpace())
+                {
+                    sibling.RootFolderPath = destinationRoot;
+
+                    if (!_filenameBuilder.GetSeriesPath(sibling).PathEquals(destinationPath))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // Moves what belongs to this entry (its episode files, their extras named after them, its unmapped subfolder) and leaves the
+        // source folder to the siblings. Relative paths stay the same, so no episode file or extra row needs rewriting.
+        private void MoveOwnFiles(Series series, string sourcePath, string destinationPath)
+        {
+            if (!sourcePath.IsPathValid(PathValidationType.CurrentOs) || !_diskProvider.FolderExists(sourcePath))
+            {
+                _logger.Warn("Folder '{0}' for '{1}' does not exist, updating the series path only", sourcePath, series.Title);
+                UpdatePath(series.Id, destinationPath);
+                return;
+            }
+
+            _logger.ProgressInfo("Moving the files of {0} from the shared folder '{1}' to '{2}'", series.Title, sourcePath, destinationPath);
+
+            try
+            {
+                _diskProvider.CreateFolder(destinationPath);
+
+                var unmapped = Path.Combine(sourcePath, _filenameBuilder.GetUnmappedFolder(series));
+
+                if (_diskProvider.FolderExists(unmapped))
+                {
+                    _diskTransferService.TransferFolder(unmapped, Path.Combine(destinationPath, Path.GetFileName(unmapped)), TransferMode.Move);
+                }
+
+                foreach (var episodeFile in _mediaFileService.GetFilesBySeries(series.Id))
+                {
+                    var from = Path.Combine(sourcePath, episodeFile.RelativePath);
+
+                    if (unmapped.IsParentPath(from) || !_diskProvider.FileExists(from))
+                    {
+                        continue;
+                    }
+
+                    var to = Path.Combine(destinationPath, episodeFile.RelativePath);
+                    var toFolder = Path.GetDirectoryName(to);
+
+                    _diskProvider.CreateFolder(toFolder);
+
+                    var stem = Path.ChangeExtension(from, null) + ".";
+                    var extras = _diskProvider.GetFiles(Path.GetDirectoryName(from), false)
+                                              .Where(f => !f.PathEquals(from) && f.StartsWith(stem, DiskProviderBase.PathStringComparison))
+                                              .ToList();
+
+                    _diskTransferService.TransferFile(from, to, TransferMode.Move);
+
+                    foreach (var extra in extras)
+                    {
+                        _diskTransferService.TransferFile(extra, Path.Combine(toFolder, Path.GetFileName(extra)), TransferMode.Move);
+                    }
+                }
+
+                var moved = UpdatePath(series.Id, destinationPath);
+
+                _eventAggregator.PublishEvent(new SeriesMovedEvent(moved, sourcePath, destinationPath));
+            }
+            catch (IOException ex)
+            {
+                _logger.Error(ex, "Unable to move the files of '{0}' from '{1}' to '{2}'. Try moving files manually", series.Title, sourcePath, destinationPath);
+
+                UpdatePath(series.Id, sourcePath);
+            }
+        }
+
         // A folder shared by several entries (franchise layout) moves once and takes every entry that uses it along:
         // moving only one of them would leave its siblings' files behind a path that no longer points at them.
-        private void MoveSingleSeries(Series series, string sourcePath, string destinationPath, int? index = null, int? total = null)
+        private void MoveSingleSeries(Series series, string sourcePath, string destinationPath, int? index = null, int? total = null, string destinationRoot = null)
         {
             var siblings = _seriesService.FindAllByPath(sourcePath).Where(s => s.Id != series.Id).ToList();
+
+            if (siblings.Any() && SplitsSharedFolder(siblings, destinationPath, destinationRoot))
+            {
+                MoveOwnFiles(series, sourcePath, destinationPath);
+                return;
+            }
 
             if (!sourcePath.IsPathValid(PathValidationType.CurrentOs))
             {
@@ -169,7 +266,7 @@ namespace NzbDrone.Core.Tv
 
                 var destinationPath = _filenameBuilder.GetSeriesPath(series);
 
-                MoveSingleSeries(series, s.SourcePath, destinationPath, index, seriesToMove.Count);
+                MoveSingleSeries(series, s.SourcePath, destinationPath, index, seriesToMove.Count, destinationRootFolder);
             }
 
             _logger.ProgressInfo("Finished moving {0} series to '{1}'", seriesToMove.Count, destinationRootFolder);

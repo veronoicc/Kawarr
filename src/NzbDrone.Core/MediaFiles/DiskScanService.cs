@@ -80,9 +80,10 @@ namespace NzbDrone.Core.MediaFiles
         private static readonly Regex ExcludedExtraFilesRegex = new Regex(@"(-(trailer|other|behindthescenes|deleted|featurette|interview|scene|short)\.[^.]+$)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex ExcludedFilesRegex = new Regex(@"^\.(_|unmanic|DS_Store$)|^Thumbs\.db$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        // One scan at a time per shared folder; the counts let a scan that waited on the lock see that the folder was scanned meanwhile.
+        // One scan at a time per shared folder; the record of the last finished scan lets a scan that waited on the lock see
+        // that the folder was scanned meanwhile for this very entry.
         private static readonly ConcurrentDictionary<string, object> SharedScanLocks = new ConcurrentDictionary<string, object>(PathEqualityComparer.Instance);
-        private static readonly ConcurrentDictionary<string, int> SharedScanCounts = new ConcurrentDictionary<string, int>(PathEqualityComparer.Instance);
+        private static readonly ConcurrentDictionary<string, (int Count, HashSet<int> Ids)> SharedScanLast = new ConcurrentDictionary<string, (int Count, HashSet<int> Ids)>(PathEqualityComparer.Instance);
 
         public void Scan(Series series)
         {
@@ -93,7 +94,9 @@ namespace NzbDrone.Core.MediaFiles
         // Returns the entries that were scanned.
         private List<Series> ScanFolder(Series series)
         {
-            var sharing = _seriesService.FindAllByPath(series.Path);
+            // A sibling that was just added (AddOptions still set) is left to its own post-refresh scan: scanning it here would
+            // publish SeriesScannedEvent for it before its refresh and consume its AddOptions.
+            var sharing = _seriesService.FindAllByPath(series.Path).Where(s => s.Id == series.Id || s.AddOptions == null).ToList();
 
             if (sharing.All(s => s.Id == series.Id))
             {
@@ -103,13 +106,13 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var scanLock = SharedScanLocks.GetOrAdd(series.Path, _ => new object());
-            var countBefore = SharedScanCounts.GetValueOrDefault(series.Path);
+            var countBefore = SharedScanLast.TryGetValue(series.Path, out var before) ? before.Count : 0;
 
             lock (scanLock)
             {
-                if (SharedScanCounts.GetValueOrDefault(series.Path) != countBefore)
+                if (SharedScanLast.TryGetValue(series.Path, out var last) && last.Count != countBefore && last.Ids.Contains(series.Id))
                 {
-                    _logger.Debug("Folder {0} was scanned for all of its entries while waiting, skipping the scan of {1}", series.Path, series.Title);
+                    _logger.Debug("Folder {0} was scanned for {1} while waiting, skipping the scan", series.Path, series.Title);
 
                     return sharing;
                 }
@@ -118,7 +121,7 @@ namespace NzbDrone.Core.MediaFiles
                 var entries = sharing.Where(s => s.Id != series.Id).Prepend(series).ToList();
 
                 ScanEntries(series, entries);
-                SharedScanCounts.AddOrUpdate(series.Path, 1, (_, count) => count + 1);
+                SharedScanLast[series.Path] = ((SharedScanLast.TryGetValue(series.Path, out var done) ? done.Count : 0) + 1, entries.Select(e => e.Id).ToHashSet());
 
                 return entries;
             }

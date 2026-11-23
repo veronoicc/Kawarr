@@ -44,9 +44,15 @@ export const useImportSeries = () => {
           return acc;
         }
 
-        // The selected entry plus, when requested, every other entry the folder's files resolve to.
+        // The selected entry plus, when requested, the other entries of its franchise the folder's files resolve to.
+        const franchiseEntries = (item.folderEntries ?? []).filter(
+          (entry) =>
+            !selectedSeries.franchiseId ||
+            entry.franchiseId === selectedSeries.franchiseId
+        );
+
         const candidates = item.addAllEntries
-          ? [selectedSeries, ...(item.folderEntries ?? [])]
+          ? [selectedSeries, ...franchiseEntries]
           : [selectedSeries];
 
         candidates.forEach((candidate) => {

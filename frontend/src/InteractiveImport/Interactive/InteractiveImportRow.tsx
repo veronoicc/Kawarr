@@ -410,7 +410,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
           setIdentifyMessage(
             error.statusCode === 404
               ? translate('IdentifyViaAniDbNotFound')
-              : getErrorMessage(error)
+              : getErrorMessage(error, translate('IdentifyViaAniDbFailed'))
           );
         },
       }
@@ -427,7 +427,12 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
 
   const seriesTitle = series ? series.title : '';
 
+  // After "Identify via AniDB" the row holds id-only stub episodes until the reprocess reply fills in the details.
   const episodeInfo = episodes.map((episode) => {
+    if (episode.title === undefined) {
+      return null;
+    }
+
     return (
       <div key={episode.id}>
         {episode.episodeNumber}
@@ -625,7 +630,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
 
       <TableRowCell>
         <IconButton
-          name={isIdentifying ? icons.SPINNER : icons.SEARCH}
+          name={icons.FILE_MISSING}
           isSpinning={isIdentifying}
           isDisabled={!allowSeriesChange || isIdentifying}
           title={translate('IdentifyViaAniDb')}

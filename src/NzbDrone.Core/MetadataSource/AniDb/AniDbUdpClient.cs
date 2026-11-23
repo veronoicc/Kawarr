@@ -5,6 +5,8 @@ using System.Text;
 using NLog;
 using NzbDrone.Common.TPL;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Lifecycle;
+using NzbDrone.Core.Messaging.Events;
 
 namespace NzbDrone.Core.MetadataSource.AniDb
 {
@@ -60,16 +62,13 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         AniDbFileInfo IdentifyFile(long size, string ed2k);
     }
 
-    public class AniDbUdpClient : IAniDbUdpClient
+    public class AniDbUdpClient : IAniDbUdpClient, IHandle<ApplicationShutdownRequested>
     {
         private const string ClientName = "kawarrudp";
         private const int ClientVersion = 1;
 
         private static readonly TimeSpan PacketInterval = TimeSpan.FromMilliseconds(4000);
         private static readonly TimeSpan BanDuration = TimeSpan.FromHours(24);
-
-        // AniDB drops sessions after ~35 minutes idle; discard ours earlier instead of sending LOGOUT from a timer.
-        private static readonly TimeSpan SessionIdle = TimeSpan.FromMinutes(30);
 
         private readonly object _lock = new object();
         private readonly IAniDbUdpTransport _transport;
@@ -88,6 +87,10 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             _logger = logger;
         }
 
+        // One ban state for both AniDB APIs on purpose: AniDB bans the client/IP across HTTP and UDP, so a ban from either backs off both.
+        // Sessions are dropped (with LOGOUT) after 30 idle minutes; AniDB expires them at ~35.
+        public TimeSpan SessionIdleLimit { get; set; } = TimeSpan.FromMinutes(30);
+
         public AniDbFileInfo IdentifyFile(long size, string ed2k)
         {
             if (string.IsNullOrWhiteSpace(_configService.AniDbUsername) || string.IsNullOrEmpty(_configService.AniDbPassword))
@@ -95,18 +98,19 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                 throw new AniDbNotConfiguredException();
             }
 
-            var bannedUntil = _configService.AniDbBannedUntil;
-
-            if (bannedUntil > DateTime.UtcNow)
-            {
-                throw new AniDbBannedException(bannedUntil);
-            }
-
             lock (_lock)
             {
-                if (_session != null && DateTime.UtcNow - _lastUsed > SessionIdle)
+                // Checked inside the lock so callers queued behind a ban-causing request send nothing.
+                var bannedUntil = _configService.AniDbBannedUntil;
+
+                if (bannedUntil > DateTime.UtcNow)
                 {
-                    _session = null;
+                    throw new AniDbBannedException(bannedUntil);
+                }
+
+                if (_session != null && DateTime.UtcNow - _lastUsed > SessionIdleLimit)
+                {
+                    Logout();
                 }
 
                 for (var attempt = 0; attempt < 2; attempt++)
@@ -138,10 +142,42 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             }
         }
 
+        public void Handle(ApplicationShutdownRequested message)
+        {
+            lock (_lock)
+            {
+                Logout();
+            }
+        }
+
+        // Best effort; the session is dropped either way.
+        private void Logout()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            var session = _session;
+            _session = null;
+
+            try
+            {
+                Send($"LOGOUT s={session}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "AniDB UDP logout failed");
+            }
+        }
+
+        // AniDB UDP values are HTML-form encoded, not URL encoded: only "&" and newlines are escaped.
+        private static string Encode(string value) => value.Replace("&", "&amp;").Replace("\r\n", "<br />").Replace("\n", "<br />");
+
         private string Authenticate()
         {
-            var user = Uri.EscapeDataString(_configService.AniDbUsername);
-            var pass = Uri.EscapeDataString(_configService.AniDbPassword);
+            var user = Encode(_configService.AniDbUsername);
+            var pass = Encode(_configService.AniDbPassword);
             var (code, body) = Send($"AUTH user={user}&pass={pass}&protover=3&client={ClientName}&clientver={ClientVersion}&enc=UTF-8");
 
             if (code != 200 && code != 201)

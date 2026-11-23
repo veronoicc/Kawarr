@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -43,11 +44,7 @@ public class AniDbIdentifyController : Controller
 
             info = _udpClient.IdentifyFile(size, Ed2kHasher.ComputeHex(request.Path));
         }
-        catch (AniDbNotConfiguredException ex)
-        {
-            throw new BadRequestException(ex.Message);
-        }
-        catch (AniDbBannedException ex)
+        catch (Exception ex) when (ex is AniDbException or IOException or SocketException or TimeoutException or UnauthorizedAccessException)
         {
             throw new BadRequestException(ex.Message);
         }

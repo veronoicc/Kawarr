@@ -5,6 +5,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.TPL;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Test.Common;
@@ -52,8 +53,19 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
 
             info.Should().BeEquivalentTo(new AniDbFileInfo { Fid = 11, Aid = 7525, Eid = 126577, Gid = 42 });
             _sent.Should().HaveCount(2);
-            _sent[0].Should().Be("AUTH user=user&pass=p%26ss&protover=3&client=kawarrudp&clientver=1&enc=UTF-8");
+            _sent[0].Should().Be("AUTH user=user&pass=p&amp;ss&protover=3&client=kawarrudp&clientver=1&enc=UTF-8");
             _sent[1].Should().Be("FILE size=1234&ed2k=ed2khash&fmask=7000000000&amask=00000000&s=abc123");
+        }
+
+        [Test]
+        public void should_send_special_characters_literally_except_ampersand_and_newline()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbPassword).Returns("p@ss!\nx");
+            Reply("200 abc123 LOGIN ACCEPTED", "320 NO SUCH FILE");
+
+            Subject.IdentifyFile(1, "a");
+
+            _sent[0].Should().Contain("&pass=p@ss!<br />x&");
         }
 
         [Test]
@@ -111,6 +123,23 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         }
 
         [Test]
+        public void should_not_send_after_another_caller_triggered_a_ban()
+        {
+            var banned = DateTime.MinValue;
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbBannedUntil).Returns(() => banned);
+            Mocker.GetMock<IConfigService>().SetupSet(c => c.AniDbBannedUntil = It.IsAny<DateTime>()).Callback<DateTime>(d => banned = d);
+            Reply("200 abc123 LOGIN ACCEPTED", "555 BANNED");
+
+            Action first = () => Subject.IdentifyFile(1, "a");
+            Action second = () => Subject.IdentifyFile(2, "b");
+
+            first.Should().Throw<AniDbBannedException>();
+            second.Should().Throw<AniDbBannedException>();
+            _sent.Should().HaveCount(2);
+            ExceptionVerification.ExpectedWarns(1);
+        }
+
+        [Test]
         public void should_not_send_anything_while_banned()
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbBannedUntil).Returns(DateTime.UtcNow.AddHours(5));
@@ -129,6 +158,39 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
             Action act = () => Subject.IdentifyFile(1234, "ed2khash");
 
             act.Should().Throw<AniDbNotConfiguredException>();
+            _sent.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_logout_before_dropping_an_idle_session()
+        {
+            Reply("200 s1 LOGIN ACCEPTED", "320 NO SUCH FILE");
+            Subject.IdentifyFile(1, "a");
+
+            Subject.SessionIdleLimit = TimeSpan.FromTicks(-1);
+            Reply("203 LOGGED OUT", "200 s2 LOGIN ACCEPTED", "320 NO SUCH FILE");
+            Subject.IdentifyFile(2, "b");
+
+            _sent[2].Should().Be("LOGOUT s=s1");
+            _sent[3].Should().StartWith("AUTH ");
+        }
+
+        [Test]
+        public void should_logout_on_shutdown_when_session_open()
+        {
+            Reply("200 s1 LOGIN ACCEPTED", "320 NO SUCH FILE", "203 LOGGED OUT");
+            Subject.IdentifyFile(1, "a");
+
+            Subject.Handle(new ApplicationShutdownRequested());
+
+            _sent[2].Should().Be("LOGOUT s=s1");
+        }
+
+        [Test]
+        public void should_not_logout_on_shutdown_without_session()
+        {
+            Subject.Handle(new ApplicationShutdownRequested());
+
             _sent.Should().BeEmpty();
         }
     }

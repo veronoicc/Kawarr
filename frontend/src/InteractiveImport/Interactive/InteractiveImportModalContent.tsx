@@ -172,6 +172,7 @@ const COLUMNS = [
   {
     name: 'identify',
     label: '',
+    columnLabel: () => translate('IdentifyViaAniDb'),
     isVisible: true,
   },
 ];

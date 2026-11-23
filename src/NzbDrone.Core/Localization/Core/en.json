@@ -2320,7 +2320,7 @@
   "Seasonal": "Seasonal",
   "SeasonalAddNotMapped": "No AniDB mapping is known for this entry yet",
   "SeasonalChart": "Seasonal Chart",
-  "SeasonalChartTitle": "Seasonal Chart - {season} {year}",
+  "SeasonalChartTitle": "Seasonal Chart - {season}",
   "SeasonalCurrentSeason": "Current Season",
   "SeasonalEpisodeCount": "{episodes} Episodes",
   "SeasonalLoadError": "Unable to load the seasonal chart",

@@ -122,6 +122,10 @@ function SeasonalPage() {
       </PageToolbar>
 
       <PageContentBody>
+        <div className={styles.title} aria-live="polite" aria-atomic="true">
+          {seasonLabel}
+        </div>
+
         {isFetching && !data ? <LoadingIndicator /> : null}
 
         {error ? (
@@ -130,7 +134,11 @@ function SeasonalPage() {
           </Alert>
         ) : null}
 
-        {items && !items.length ? (
+        {!!data?.length && items && !items.length ? (
+          <Alert kind={kinds.INFO}>{translate('NoMatchFound')}</Alert>
+        ) : null}
+
+        {data && !data.length ? (
           <Alert kind={kinds.INFO}>{translate('SeasonalNoResults')}</Alert>
         ) : null}
 

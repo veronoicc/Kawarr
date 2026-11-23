@@ -5,9 +5,17 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import LazyLoad from 'react-lazyload';
+import ReactLazyLoad from 'react-lazyload';
 import translate from 'Utilities/String/translate';
 import { CoverType, Image } from './Series';
+
+// react-lazyload is CommonJS with __esModule; the production bundler can hand back the
+// exports object for the default import, which React rejects as an element type (#130).
+// The cast is to the component type already declared by @types/react-lazyload.
+const LazyLoad =
+  'default' in ReactLazyLoad && typeof ReactLazyLoad.default === 'function'
+    ? (ReactLazyLoad.default as typeof ReactLazyLoad)
+    : ReactLazyLoad;
 
 function findImage(images: Image[], coverType: CoverType) {
   return images.find((image) => image.coverType === coverType);

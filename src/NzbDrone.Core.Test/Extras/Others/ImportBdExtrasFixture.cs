@@ -187,6 +187,21 @@ namespace NzbDrone.Core.Test.Extras.Others
         }
 
         [Test]
+        public void should_find_extras_one_level_up_from_a_season_subfolder()
+        {
+            var seasonFolder = Path.Combine(_source, "Season 1");
+            _localEpisode.Path = Path.Combine(seasonFolder, "[Group] Title - 01 [BD 1080p].mkv");
+
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.GetParentFolder(_localEpisode.Path)).Returns(seasonFolder);
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.GetParentFolder(seasonFolder)).Returns(_source);
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.GetFiles(seasonFolder, true)).Returns(new[] { _localEpisode.Path });
+
+            Subject.ImportBdExtras(_localEpisode, true);
+
+            VerifyTransfer(Path.Combine(_source, NcOp), Target("extras", NcOp), Times.Once());
+        }
+
+        [Test]
         public void should_set_permissions_on_the_target()
         {
             Subject.ImportBdExtras(_localEpisode, true);

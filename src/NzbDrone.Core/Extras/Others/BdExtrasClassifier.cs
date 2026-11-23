@@ -11,20 +11,29 @@ namespace NzbDrone.Core.Extras.Others
         Trailers
     }
 
-    // BD extras (creditless OP/ED, menus, commercials, previews, PVs): a name token (word-bounded, case-insensitive, optionally numbered: NCOP1, PV02)
-    // on a file that does not parse as an episode. "Title - 05 - Preview of the Finale" and "S01E05 - Today's Menu" are episodes, not extras.
+    // BD extras (creditless OP/ED, menus, commercials, previews, PVs). A token followed by a number (NCOP1, NCED 02, PV02, Menu_01) is an
+    // extra whatever the parser makes of it; a bare token only on a file that does not parse as an episode, so
+    // "Title - 05 - Preview of the Finale" and "S01E05 - Today's Menu" stay episodes.
     public static class BdExtrasClassifier
     {
-        private static readonly Regex TokenRegex = new Regex(@"(?<![A-Za-z0-9])(?<token>NCOP|NCED|Creditless|Menu|CM|Commercial|Preview|Yokoku|PV|Trailer|Teaser|Bonus)\d*(?![A-Za-z])",
-                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private const string Tokens = "NCOP|NCED|Creditless|Menu|CM|Commercial|Preview|Yokoku|PV|Trailer|Teaser|Bonus";
+
+        private static readonly Regex NumberedRegex = new Regex($@"(?<![A-Za-z0-9])(?<token>{Tokens})[ _.-]?\d{{1,3}}(?![A-Za-z0-9])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex BareRegex = new Regex($@"(?<![A-Za-z0-9])(?<token>{Tokens})(?![A-Za-z])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static BdExtraKind Classify(string path)
         {
-            var match = TokenRegex.Match(Path.GetFileNameWithoutExtension(path));
+            var name = Path.GetFileNameWithoutExtension(path);
+            var match = NumberedRegex.Match(name);
 
-            if (!match.Success || ParsesAsEpisode(path))
+            if (!match.Success)
             {
-                return BdExtraKind.None;
+                match = BareRegex.Match(name);
+
+                if (!match.Success || ParsesAsEpisode(path))
+                {
+                    return BdExtraKind.None;
+                }
             }
 
             switch (match.Groups["token"].Value.ToLowerInvariant())

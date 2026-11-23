@@ -17,6 +17,11 @@ namespace NzbDrone.Core.Test.Extras.Others
         [TestCase("Title - PV02.mkv", BdExtraKind.Trailers)]
         [TestCase("Title - Trailer.mkv", BdExtraKind.Trailers)]
         [TestCase("Title - teaser 2.mkv", BdExtraKind.Trailers)]
+        [TestCase("Title_Menu_01.mkv", BdExtraKind.Extras)]
+        [TestCase("Title - Yokoku 03.mkv", BdExtraKind.Extras)]
+        [TestCase("[Group] Title - NCOP 01 [BD 1080p].mkv", BdExtraKind.Extras)]
+        [TestCase("[Group] Title - NCED 02 [BD 1080p].mkv", BdExtraKind.Extras)]
+        [TestCase("Title - PV 02.mkv", BdExtraKind.Trailers)]
         [TestCase("Title - Previously 01.mkv", BdExtraKind.None)]
         [TestCase("[Group] Title - 05 - The Bonus Round.mkv", BdExtraKind.None)]
         [TestCase("[Menu] Title - 05 [1080p].mkv", BdExtraKind.None)]
@@ -24,7 +29,6 @@ namespace NzbDrone.Core.Test.Extras.Others
         [TestCase("Title - 05 - Preview of the Finale.mkv", BdExtraKind.None)]
         [TestCase("[Group] Title - 01 [BD 1080p].mkv", BdExtraKind.None)]
         [TestCase("Title - S1 [BD 1080p].mkv", BdExtraKind.None)]
-        [TestCase("Title - Previously 01.mkv", BdExtraKind.None)]
         public void should_classify(string path, BdExtraKind expected)
         {
             BdExtrasClassifier.Classify(path).Should().Be(expected);

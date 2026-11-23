@@ -344,6 +344,23 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         }
 
         [Test]
+        public void should_not_offer_a_numbered_bd_extra_as_an_episode()
+        {
+            GivenSpecifications(_pass1);
+            GivenAugmentationSuccess();
+
+            GivenVideoFiles(new List<string>
+            {
+                @"C:\Test\Unsorted\[Group] Title - 01 [BD 1080p].mkv".AsOsAgnostic(),
+                @"C:\Test\Unsorted\[Group] Title - NCOP 01 [BD 1080p].mkv".AsOsAgnostic()
+            });
+
+            var decisions = Subject.GetImportDecisions(_videoFiles, _series);
+
+            decisions.Should().ContainSingle().Which.LocalEpisode.Path.Should().Contain("Title - 01");
+        }
+
+        [Test]
         public void should_not_blowup_the_process_due_to_failed_parse()
         {
             GivenSpecifications(_pass1);

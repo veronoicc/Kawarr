@@ -182,10 +182,9 @@ namespace NzbDrone.Core.Extras.Others
             }
 
             var series = localEpisode.Series;
-            var sourceFolder = _diskProvider.GetParentFolder(localEpisode.Path);
             var transferMode = isReadOnly ? (_configService.CopyUsingHardlinks ? TransferMode.HardLinkOrCopy : TransferMode.Copy) : TransferMode.Move;
 
-            foreach (var file in _diskProvider.GetFiles(sourceFolder, true))
+            foreach (var file in ExtraSourceFolder.SearchRoots(localEpisode, _diskProvider).SelectMany(root => _diskProvider.GetFiles(root, true)).Distinct())
             {
                 var kind = BdExtrasClassifier.Classify(file);
 

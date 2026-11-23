@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
@@ -24,7 +23,6 @@ namespace NzbDrone.Core.Extras.Fonts
     {
         private static readonly HashSet<string> FontExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".ttf", ".otf", ".ttc", ".woff2" };
         private static readonly HashSet<string> FontFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Fonts", "attachments" };
-        private static readonly Regex SeasonFolderRegex = new Regex(@"^(?:season|series|s)[ ._-]?\d+$|^specials?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private readonly IConfigService _configService;
         private readonly IDiskProvider _diskProvider;
@@ -81,28 +79,9 @@ namespace NzbDrone.Core.Extras.Fonts
         // The folder of the episode, and for an episode in a season subfolder the download folder above it
         private IEnumerable<string> FindFonts(LocalEpisode localEpisode)
         {
-            var roots = new List<string> { _diskProvider.GetParentFolder(localEpisode.Path) };
-            var upper = _diskProvider.GetParentFolder(roots[0]);
-
-            if (upper.IsNotNullOrWhiteSpace() && SeasonFolderRegex.IsMatch(Path.GetFileName(roots[0].TrimEnd('/', '\\'))) && IsInsideDownload(localEpisode, upper))
-            {
-                roots.Add(upper);
-            }
-
-            return roots.SelectMany(root => _diskProvider.GetFiles(root, true).Where(f => FontExtensions.Contains(Path.GetExtension(f)) && InFontFolder(root, f)))
-                        .DistinctBy(Path.GetFileName);
-        }
-
-        private bool IsInsideDownload(LocalEpisode localEpisode, string folder)
-        {
-            var output = localEpisode.DownloadItem?.OutputPath;
-
-            if (output is { IsEmpty: false } && _diskProvider.FolderExists(output.Value.FullPath))
-            {
-                return output.Value.FullPath.PathEquals(folder) || output.Value.FullPath.IsParentPath(folder);
-            }
-
-            return true;
+            return ExtraSourceFolder.SearchRoots(localEpisode, _diskProvider)
+                                    .SelectMany(root => _diskProvider.GetFiles(root, true).Where(f => FontExtensions.Contains(Path.GetExtension(f)) && InFontFolder(root, f)))
+                                    .DistinctBy(Path.GetFileName);
         }
 
         private static bool InFontFolder(string root, string file)

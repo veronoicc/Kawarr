@@ -9,6 +9,7 @@ import ImportSeriesSelectFolder from 'AddSeries/ImportSeries/SelectFolder/Import
 import CalendarPage from 'Calendar/CalendarPage';
 import NotFound from 'Components/NotFound';
 import FranchisePage from 'Franchise/FranchisePage';
+import SeasonalPage from 'Seasonal/SeasonalPage';
 import SeriesDetailsPage from 'Series/Details/SeriesDetailsPage';
 import SeriesIndex from 'Series/Index/SeriesIndex';
 import CustomFormatSettingsPage from 'Settings/CustomFormats/CustomFormatSettingsPage';
@@ -82,6 +83,8 @@ export function appRouteElements() {
       */}
 
       <Route path="/calendar" element={<CalendarPage />} />
+
+      <Route path="/seasonal" element={<SeasonalPage />} />
 
       {/*
         Activity

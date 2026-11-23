@@ -1,0 +1,19 @@
+.selects {
+  display: flex;
+  align-items: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 250px);
+  gap: 20px;
+
+  justify-content: center;
+}
+
+.select {
+  composes: select from 'Components/Form/SelectInput.module.css';
+
+  margin-right: 10px;
+  width: auto;
+}

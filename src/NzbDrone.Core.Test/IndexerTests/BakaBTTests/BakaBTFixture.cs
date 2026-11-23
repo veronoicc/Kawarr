@@ -12,6 +12,7 @@ using NzbDrone.Core.Indexers.BakaBT;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.IndexerTests.BakaBTTests
 {
@@ -89,6 +90,43 @@ namespace NzbDrone.Core.Test.IndexerTests.BakaBTTests
             Mocker.GetMock<IHttpClient>().Verify(
                 o => o.ExecuteAsync(It.Is<HttpRequest>(r => r.Method == HttpMethod.Post && r.StoreResponseCookie)),
                 Times.Once());
+        }
+
+        [Test]
+        public async Task should_record_failure_when_login_does_not_succeed()
+        {
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.IsAny<HttpRequest>()))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), "<form id=\"loginForm\"></form>"));
+
+            var releases = await Subject.FetchRecent();
+
+            releases.Should().BeEmpty();
+            ExceptionVerification.ExpectedWarns(1);
+
+            Mocker.GetMock<IIndexerStatusService>().Verify(o => o.RecordFailure(It.IsAny<int>(), It.IsAny<TimeSpan>()), Times.Once());
+        }
+
+        [Test]
+        public async Task should_skip_non_anime_rows_including_following_alt_rows_and_rate_limit_requests()
+        {
+            var feed = ReadAllText(@"Files/Indexers/BakaBT/browse.html");
+            HttpRequest captured = null;
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.IsAny<HttpRequest>()))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) =>
+                {
+                    captured = r;
+                    return new HttpResponse(r, new HttpHeader(), feed);
+                });
+
+            var releases = await Subject.FetchRecent();
+
+            releases.Select(r => r.Title).Should().NotContain(t => t.Contains("Manga"));
+            releases.Should().HaveCount(2);
+            captured.RateLimit.Should().BeGreaterThan(TimeSpan.Zero);
+            captured.RateLimitKey.Should().NotBeNull();
         }
 
         [Test]

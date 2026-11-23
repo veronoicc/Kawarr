@@ -49,8 +49,8 @@ namespace NzbDrone.Core.Test.IndexerTests.AnimeBytesTests
 
             var releases = await Subject.FetchRecent();
 
-            // TV Special group is skipped; torrent 1001 = filename release + 2 titles, torrent 1002 = 2 titles
-            releases.Should().HaveCount(5);
+            // torrent 1001 = filename release + 2 titles, torrent 1002 = 2 titles, TV Special torrent 1003 = filename release + 1 title
+            releases.Should().HaveCount(7);
 
             var newest = releases.First().Should().BeOfType<TorrentInfo>().Subject;
 
@@ -68,7 +68,61 @@ namespace NzbDrone.Core.Test.IndexerTests.AnimeBytesTests
 
             titles.Should().Contain("[Kawarr-Subs] Oreimo - 05 [Web][MKV][h264][1080p][AAC][Softsubs (Kawarr-Subs)]");
             titles.Should().Contain("[Kawarr-Subs] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 05 [Web][MKV][h264][1080p][AAC][Softsubs (Kawarr-Subs)]");
-            titles.Should().Contain("[Kawarr-Subs] Oreimo [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Oreimo Blu-ray [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
+        }
+
+        [Test]
+        public async Task should_parse_recent_feed_from_animebytes()
+        {
+            var feed = ReadAllText(@"Files/Indexers/AnimeBytes/recentfeed.json");
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader { { "Content-Type", "application/json" } }, feed));
+
+            var releases = (await Subject.FetchRecent()).Cast<TorrentInfo>().ToList();
+
+            // partial-season editions keep their episode ranges
+            var bleach = releases.Single(r => r.InfoUrl == "https://animebytes.tv/torrent/1031203/group" && r.Title.StartsWith("[GHOST] BLEACH"));
+
+            bleach.Title.Should().Contain("Season 03: The Rescue (042-063) [Blu-ray][MKV][h265 10-bit][1080p][AC3 2.0][Dual Audio][Softsubs (GHOST)]");
+            bleach.DownloadUrl.Should().Be("https://animebytes.tv/torrent/1031203/download/somepass");
+            bleach.PublishDate.Should().Be(new DateTime(2023, 4, 3, 3, 14, 35, DateTimeKind.Utc));
+            bleach.Size.Should().Be(24498538059);
+            bleach.Seeders.Should().Be(12);
+            bleach.Peers.Should().Be(14);
+
+            // single episodes become " - NN"
+            var onePiece = releases.First(r => r.InfoUrl == "https://animebytes.tv/torrent/1043925/group" && r.Title.StartsWith("[SubsPlease] One Piece - ") && r.Title.Contains("[Web]"));
+
+            onePiece.Title.Should().Be("[SubsPlease] One Piece - 1059 [Web][MKV][h264][720p][AAC 2.0][Softsubs (SubsPlease)][Episode 1059]");
+            onePiece.DownloadUrl.Should().Be("https://animebytes.tv/torrent/1043925/download/somepass");
+            onePiece.Size.Should().Be(743629489);
+            onePiece.Seeders.Should().Be(114);
+            onePiece.Peers.Should().Be(115);
+            onePiece.PublishDate.Should().Be(new DateTime(2023, 4, 23, 2, 6, 8, DateTimeKind.Utc));
+
+            // alternative-title synonyms
+            // (alternative titles are disabled in Setup, so the synonym release must be absent here)
+            releases.Select(r => r.Title).Should().NotContain(t => t.Contains("The Great Gold Pirate"));
+
+            // movies are included
+            releases.Should().Contain(r => r.InfoUrl == "https://animebytes.tv/torrent/959397/group");
+        }
+
+        [Test]
+        public async Task should_include_special_groups_and_keep_edition_title()
+        {
+            var feed = ReadAllText(@"Files/Indexers/AnimeBytes/search.json");
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader { { "Content-Type", "application/json" } }, feed));
+
+            var titles = (await Subject.FetchRecent()).Select(r => r.Title).ToList();
+
+            titles.Should().Contain("[Kawarr-Subs] Oreimo Special [Web][MKV][h264][720p][AAC][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Oreimo Blu-ray [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
         }
 
         [Test]

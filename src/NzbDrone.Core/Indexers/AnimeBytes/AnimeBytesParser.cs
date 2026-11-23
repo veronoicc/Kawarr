@@ -1,3 +1,4 @@
+// Ported from Prowlarr's AnimeBytes definition (GPLv3).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,10 +19,9 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
     {
         private static readonly HashSet<string> RemuxResolutions = new(StringComparer.OrdinalIgnoreCase) { "1080i", "1080p", "2160p", "4K" };
         private static readonly string[] ReleaseGroupProperties = { "Softsubs", "Hardsubs", "RAW", "Translated" };
-        private static readonly string[] SkippedGroups = { "TV Special", "DVD Special", "BD Special" };
         private static readonly string[] PropertiesSeparator = { " | ", " / " };
         private static readonly string[] ExcludedExtensions = { ".mka", ".mds", ".md5", ".nfo", ".sfv", ".ass", ".mks", ".srt", ".ssa", ".sup", ".jpeg", ".jpg", ".png", ".otf", ".ttf" };
-        private static readonly Regex EpisodeRegex = new(@"\bEpisode (\d+)\b", RegexOptions.Compiled);
+        private static readonly Regex EpisodeRegex = new(@"^Episode (\d+)$", RegexOptions.Compiled);
         private static readonly Regex H265Regex = new(@"\bH\.?265\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex H264Regex = new(@"\bH\.?264\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex SpacesRegex = new(@"\s{2,}", RegexOptions.Compiled);
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
                 throw new IndexerException(indexerResponse, "Unexpected response status {0} code from indexer request", indexerResponse.HttpResponse.StatusCode);
             }
 
-            if (!indexerResponse.HttpResponse.Headers.ContentType.Contains(HttpAccept.Json.Value))
+            if (indexerResponse.HttpResponse.Headers.ContentType?.Contains(HttpAccept.Json.Value) != true)
             {
                 throw new IndexerException(indexerResponse, "Unexpected response header {0} from indexer request, expected {1}", indexerResponse.HttpResponse.Headers.ContentType, HttpAccept.Json.Value);
             }
@@ -56,8 +56,8 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
 
             foreach (var group in response.Groups ?? new List<AnimeBytesGroup>())
             {
-                // Non-anime (manga, music, games) and specials; the latter confuse title matching
-                if (group.CategoryName != "Anime" || SkippedGroups.Contains(group.GroupName))
+                // Non-anime (manga, music, games)
+                if (group.CategoryName != "Anime")
                 {
                     continue;
                 }
@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
                 var mainTitle = group.SeriesName.IsNotNullOrWhiteSpace() ? group.SeriesName : WebUtility.HtmlDecode(group.FullName);
                 var titles = GetTitles(group, mainTitle);
 
-                foreach (var torrent in group.Torrents)
+                foreach (var torrent in group.Torrents ?? new List<AnimeBytesTorrent>())
                 {
                     if (_settings.FreeleechOnly && torrent.RawDownMultiplier != 0)
                     {
@@ -108,7 +108,7 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
 
         private void AddTorrent(List<ReleaseInfo> releases, AnimeBytesGroup group, AnimeBytesTorrent torrent, List<string> titles)
         {
-            var properties = WebUtility.HtmlDecode(torrent.Property)
+            var properties = WebUtility.HtmlDecode(torrent.Property ?? string.Empty)
                 .Split(PropertiesSeparator, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Where(p => !p.ContainsIgnoreCase("Freeleech"))
                 .Distinct()
@@ -134,7 +134,11 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
                 return hasRemux && RemuxResolutions.ContainsIgnoreCase(p) ? p + " Remux" : p;
             }).ToList();
 
-            var publishDate = DateTime.ParseExact(torrent.UploadTime, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+            if (torrent.Link == null || !DateTime.TryParseExact(torrent.UploadTime, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var publishDate))
+            {
+                return;
+            }
+
             var infoUrl = $"{_settings.BaseUrl.TrimEnd('/')}/torrent/{torrent.Id}/group";
             var year = group.Year.GetValueOrDefault();
             var isMovie = group.GroupName is "Movie" or "Live Action Movie";
@@ -166,8 +170,11 @@ namespace NzbDrone.Core.Indexers.AnimeBytes
                 }
             }
 
-            var episode = EpisodeRegex.Match(torrent.EditionData?.EditionTitle ?? string.Empty);
-            var releaseInfo = episode.Success ? $"- {int.Parse(episode.Groups[1].Value):00}" : string.Empty;
+            var edition = WebUtility.HtmlDecode(torrent.EditionData?.EditionTitle ?? string.Empty).Trim();
+            var episode = EpisodeRegex.Match(edition);
+
+            // "Episode N" becomes " - NN"; other editions ("Episode 1-12", "Season 2", "Blu-ray") are kept verbatim so ranges survive
+            var releaseInfo = episode.Success && int.TryParse(episode.Groups[1].Value, out var episodeNumber) ? $"- {episodeNumber:00}" : edition;
 
             // No release name is available: build one from the group's own tags, e.g. "Softsubs (Group)" -> "[Group] "
             var tag = properties.LastOrDefault(p => ReleaseGroupProperties.Any(p.StartsWithIgnoreCase) && p.Contains('(') && p.Contains(')'));

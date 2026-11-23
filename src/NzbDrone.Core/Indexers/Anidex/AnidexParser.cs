@@ -1,3 +1,4 @@
+// Ported from Prowlarr's Anidex definition (GPLv3).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,6 +19,10 @@ namespace NzbDrone.Core.Indexers.Anidex
         private static readonly Regex InfoRegex = new(@"<a[^>]*\shref=""(?<url>[^""]+)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex TitleAttrRegex = new(@"\stitle=""(?<title>[^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex TagRegex = new(@"<[^>]+>", RegexOptions.Compiled);
+        private static readonly Regex CategoryRegex = new(@"href=""[^""]*[?&]id=(?<id>\d+)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        // Anidex categories: 1 = Anime Sub, 2 = Anime Raw, 3 = Anime Dub
+        private static readonly HashSet<string> AnimeCategoryIds = new() { "1", "2", "3" };
 
         private readonly AnidexSettings _settings;
 
@@ -48,6 +53,12 @@ namespace NzbDrone.Core.Indexers.Anidex
                     continue;
                 }
 
+                if (!AnimeCategoryIds.Contains(CategoryRegex.Match(cells[0].Groups["html"].Value).Groups["id"].Value) ||
+                    !TryParseDate(TitleAttrRegex.Match(cells[7].Groups["attrs"].Value).Groups["title"].Value, out var published))
+                {
+                    continue;
+                }
+
                 var titleCell = cells[2].Groups["html"].Value;
                 var title = WebUtility.HtmlDecode(TitleAttrRegex.Match(titleCell).Groups["title"].Value).Trim();
                 var infoUrl = baseUrl + InfoRegex.Match(titleCell).Groups["url"].Value;
@@ -64,7 +75,7 @@ namespace NzbDrone.Core.Indexers.Anidex
                     MagnetUrl = magnet,
                     InfoHash = magnet == null ? null : MagnetInfoHash.TryGet(magnet),
                     Size = RssParser.ParseSize(Text(cells[6]), true),
-                    PublishDate = ParseDate(TitleAttrRegex.Match(cells[7].Groups["attrs"].Value).Groups["title"].Value),
+                    PublishDate = published,
                     Seeders = seeders,
                     Peers = seeders + ParseInt(cells[9])
                 });
@@ -83,9 +94,9 @@ namespace NzbDrone.Core.Indexers.Anidex
             return int.TryParse(Text(cell), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : 0;
         }
 
-        private static DateTime ParseDate(string value)
+        private static bool TryParseDate(string value, out DateTime date)
         {
-            return DateTime.ParseExact(value.Trim(), "yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+            return DateTime.TryParseExact(value.Trim(), "yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out date);
         }
     }
 }

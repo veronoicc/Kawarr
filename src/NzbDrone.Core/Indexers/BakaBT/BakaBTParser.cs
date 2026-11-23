@@ -1,3 +1,4 @@
+// Ported from Prowlarr's BakaBT definition (GPLv3).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -35,14 +36,21 @@ namespace NzbDrone.Core.Indexers.BakaBT
         {
             var baseUrl = _settings.BaseUrl.TrimEnd('/');
             var releases = new List<ReleaseInfo>();
+            string currentCategory = null;
 
             foreach (Match rowMatch in RowRegex.Matches(indexerResponse.Content))
             {
                 var row = rowMatch.Groups["row"].Value;
 
+                // torrent_alt rows carry no category of their own: inherit the previous row's
                 var category = CategoryRegex.Match(row).Groups["category"].Value;
 
-                if (category.Length > 0 && !AnimeCategories.Contains(category))
+                if (category.Length > 0)
+                {
+                    currentCategory = category;
+                }
+
+                if (currentCategory != null && !AnimeCategories.Contains(currentCategory))
                 {
                     continue;
                 }
@@ -71,7 +79,10 @@ namespace NzbDrone.Core.Indexers.BakaBT
                 var downloadUrl = baseUrl + peerLinks[0].Groups["href"].Value;
                 var seeders = ParseInt(peerLinks[0].Groups["count"].Value);
                 var size = RssParser.ParseSize(Text(SizeRegex.Match(row).Groups["size"].Value), true);
-                var published = ParseDate(Text(AddedRegex.Match(row).Groups["added"].Value));
+                if (!TryParseDate(Text(AddedRegex.Match(row).Groups["added"].Value), out var published))
+                {
+                    continue;
+                }
 
                 foreach (var title in GetTitles(Text(titleMatch.Groups["title"].Value)))
                 {
@@ -120,19 +131,21 @@ namespace NzbDrone.Core.Indexers.BakaBT
         }
 
         // "22 Jul '15", "today", "yesterday"
-        private static DateTime ParseDate(string added)
+        private static bool TryParseDate(string added, out DateTime date)
         {
             if (string.Equals(added, "today", StringComparison.OrdinalIgnoreCase))
             {
-                return DateTime.UtcNow;
+                date = DateTime.UtcNow;
+                return true;
             }
 
             if (string.Equals(added, "yesterday", StringComparison.OrdinalIgnoreCase))
             {
-                return DateTime.UtcNow.AddDays(-1);
+                date = DateTime.UtcNow.AddDays(-1);
+                return true;
             }
 
-            return DateTime.ParseExact(added.Replace("'", string.Empty), "d MMM yy", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+            return DateTime.TryParseExact(added.Replace("'", string.Empty), "d MMM yy", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out date);
         }
     }
 }

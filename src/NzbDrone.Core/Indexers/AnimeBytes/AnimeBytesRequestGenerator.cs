@@ -1,3 +1,4 @@
+// Ported from Prowlarr's AnimeBytes definition (GPLv3).
 using System.Collections.Generic;
 using System.Net;
 using NzbDrone.Common.Http;

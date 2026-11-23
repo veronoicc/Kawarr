@@ -1,3 +1,4 @@
+// Ported from Prowlarr's SubsPlease definition (GPLv3).
 using System.Collections.Generic;
 using System.Net;
 using NzbDrone.Common.Http;

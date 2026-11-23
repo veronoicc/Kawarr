@@ -65,7 +65,11 @@ namespace NzbDrone.Core.Indexers.BakaBT
 
             await Login();
 
-            return await base.FetchIndexerResponse(request);
+            var retried = await base.FetchIndexerResponse(request);
+
+            EnsureLoggedIn(retried.HttpResponse, request.HttpRequest);
+
+            return retried;
         }
 
         private static bool LoginNeeded(HttpResponse response)
@@ -75,7 +79,7 @@ namespace NzbDrone.Core.Indexers.BakaBT
 
         private async Task<HttpResponse> ExecuteLoggedIn(HttpRequest request)
         {
-            var response = await _httpClient.ExecuteAsync(request);
+            var response = await _httpClient.ExecuteAsync(Throttle(request));
 
             if (!LoginNeeded(response))
             {
@@ -84,7 +88,31 @@ namespace NzbDrone.Core.Indexers.BakaBT
 
             await Login();
 
-            return await _httpClient.ExecuteAsync(request);
+            response = await _httpClient.ExecuteAsync(Throttle(request));
+
+            return EnsureLoggedIn(response, request);
+        }
+
+        private HttpRequest Throttle(HttpRequest request)
+        {
+            if (request.RateLimit < RateLimit)
+            {
+                request.RateLimit = RateLimit;
+            }
+
+            request.RateLimitKey = Definition.Id.ToString();
+
+            return request;
+        }
+
+        private static HttpResponse EnsureLoggedIn(HttpResponse response, HttpRequest request)
+        {
+            if (LoginNeeded(response))
+            {
+                throw new IndexerException(new IndexerResponse(new IndexerRequest(request), response), "BakaBT still asks for a login after signing in; check the credentials");
+            }
+
+            return response;
         }
 
         // Session cookies land in the shared HttpClient cookie container (StoreResponseCookie).
@@ -92,7 +120,7 @@ namespace NzbDrone.Core.Indexers.BakaBT
         {
             var loginUrl = Settings.BaseUrl.TrimEnd('/') + "/login.php";
 
-            var loginPage = new HttpRequest(loginUrl) { StoreResponseCookie = true };
+            var loginPage = Throttle(new HttpRequest(loginUrl) { StoreResponseCookie = true });
             var page = await _httpClient.ExecuteAsync(loginPage);
 
             var builder = new HttpRequestBuilder(loginUrl) { Method = HttpMethod.Post, AllowAutoRedirect = true };
@@ -111,7 +139,7 @@ namespace NzbDrone.Core.Indexers.BakaBT
 
             request.StoreResponseCookie = true;
 
-            var response = await _httpClient.ExecuteAsync(request);
+            var response = await _httpClient.ExecuteAsync(Throttle(request));
 
             if (LoginNeeded(response))
             {

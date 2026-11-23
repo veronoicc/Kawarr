@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using MonoTorrent;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Parser.Model;
 
@@ -78,18 +77,7 @@ namespace NzbDrone.Core.Indexers
 
             var magnetUrl = GetMagnetUrl(item);
 
-            if (magnetUrl.IsNotNullOrWhiteSpace())
-            {
-                try
-                {
-                    return MagnetLink.Parse(magnetUrl).InfoHashes.V1OrV2.ToHex();
-                }
-                catch
-                {
-                }
-            }
-
-            return null;
+            return magnetUrl.IsNotNullOrWhiteSpace() ? MagnetInfoHash.TryGet(magnetUrl) : null;
         }
 
         protected virtual string GetMagnetUrl(XElement item)

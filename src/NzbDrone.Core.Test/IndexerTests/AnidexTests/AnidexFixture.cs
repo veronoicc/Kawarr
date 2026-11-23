@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.IndexerTests.AnidexTests
 
             var releases = await Subject.FetchRecent();
 
-            captured.Url.FullUri.Should().Be("https://anidex.info/?page=search&s=upload_timestamp&o=desc&group_id=0&q=");
+            captured.Url.FullUri.Should().Be("https://anidex.info/?page=search&s=upload_timestamp&o=desc&group_id=0&id=1,2,3&q=");
 
             releases.Should().HaveCount(2);
 
@@ -88,7 +88,7 @@ namespace NzbDrone.Core.Test.IndexerTests.AnidexTests
 
             generator.GetSearchRequests(new AnimeEpisodeSearchCriteria { SceneTitles = new() { "Kanata kara" }, AbsoluteEpisodeNumber = 8 })
                 .GetAllTiers().SelectMany(t => t).Single().Url.FullUri
-                .Should().Be("https://anidex.info/?page=search&s=upload_timestamp&o=desc&group_id=0&a=1&q=Kanata+kara+08");
+                .Should().Be("https://anidex.info/?page=search&s=upload_timestamp&o=desc&group_id=0&id=1,2,3&a=1&q=Kanata+kara+08");
 
             generator.GetSearchRequests(new AnimeSeasonSearchCriteria { SceneTitles = new() { "Kanata kara" }, SeasonNumber = 1 })
                 .GetAllTiers().SelectMany(t => t).Single().Url.FullUri

@@ -1,3 +1,4 @@
+// Ported from Prowlarr's Anidex definition (GPLv3).
 using System.Collections.Generic;
 using System.Net;
 using NzbDrone.Common.Http;
@@ -44,7 +45,8 @@ namespace NzbDrone.Core.Indexers.Anidex
 
         private IEnumerable<IndexerRequest> GetRequest(string term)
         {
-            var url = $"{Settings.BaseUrl.TrimEnd('/')}/?page=search&s=upload_timestamp&o=desc&group_id=0";
+            // Anime categories only: 1 = Sub, 2 = Raw, 3 = Dub
+            var url = $"{Settings.BaseUrl.TrimEnd('/')}/?page=search&s=upload_timestamp&o=desc&group_id=0&id=1,2,3";
 
             if (Settings.AuthorisedOnly)
             {

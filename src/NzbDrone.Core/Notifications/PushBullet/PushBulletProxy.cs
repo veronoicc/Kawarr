@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Notifications.PushBullet
             try
             {
                 const string title = "Kawarr - Test Notification";
-                const string body = "This is a test message from Sonarr";
+                const string body = "This is a test message from Kawarr";
 
                 SendNotification(title, body, settings);
             }

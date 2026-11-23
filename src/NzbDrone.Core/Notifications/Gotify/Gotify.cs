@@ -84,7 +84,7 @@ namespace NzbDrone.Core.Notifications.Gotify
                 const string title = "Test Notification";
 
                 var sb = new StringBuilder();
-                sb.AppendLine("This is a test message from Sonarr");
+                sb.AppendLine("This is a test message from Kawarr");
 
                 var payload = new GotifyMessage
                 {
@@ -105,8 +105,8 @@ namespace NzbDrone.Core.Notifications.Gotify
                     isMarkdown = true;
 
                     sb.AppendLine("");
-                    sb.AppendLine("[Sonarr.tv](https://sonarr.tv)");
-                    payload.SetClickUrl("https://sonarr.tv");
+                    sb.AppendLine("[Kawarr](https://github.com/veronoicc/kawarr)");
+                    payload.SetClickUrl("https://github.com/veronoicc/kawarr");
                 }
 
                 payload.Message = sb.ToString();

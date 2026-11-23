@@ -75,11 +75,11 @@ namespace NzbDrone.Core.Notifications.Telegram
             {
                 const string brandedTitle = "Kawarr - Test Notification";
                 const string title = "Test Notification";
-                const string body = "This is a test message from Sonarr";
+                const string body = "This is a test message from Kawarr";
 
                 var links = new List<NotificationMetadataLink>
                     {
-                        new NotificationMetadataLink(null, "Sonarr.tv", "https://sonarr.tv")
+                        new NotificationMetadataLink(null, "Kawarr", "https://github.com/veronoicc/kawarr")
                     };
 
                 var testMessageTitle = settings.IncludeAppNameInTitle ? brandedTitle : title;

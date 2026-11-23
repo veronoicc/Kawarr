@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Notifications.Emby
             {
                 try
                 {
-                    Notify(settings, "Test from Sonarr", "Success! MediaBrowser has been successfully configured!");
+                    Notify(settings, "Test from Kawarr", "Success! MediaBrowser has been successfully configured!");
                 }
                 catch (HttpException ex)
                 {

@@ -43,10 +43,10 @@ namespace Sonarr.Api.V3.Calendar
             var seriesById = _seriesService.FindSeries(episodes.Select(e => e.SeriesId).Distinct()).ToDictionary(s => s.Id);
             var calendar = new Ical.Net.Calendar
             {
-                ProductId = "-//sonarr.tv//Sonarr//EN"
+                ProductId = "-//kawarr//Kawarr//EN"
             };
 
-            var calendarName = "Sonarr TV Schedule";
+            var calendarName = "Kawarr Anime Schedule";
             calendar.AddProperty(new CalendarProperty("NAME", calendarName));
             calendar.AddProperty(new CalendarProperty("X-WR-CALNAME", calendarName));
 

@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Backup
 
         private string _backupTempFolder;
 
-        public static readonly Regex BackupFileRegex = new Regex(@"(nzbdrone|sonarr)_backup_(v[0-9.]+_)?[._0-9]+\.zip", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        public static readonly Regex BackupFileRegex = new Regex(@"(nzbdrone|sonarr|kawarr)_backup_(v[0-9.]+_)?[._0-9]+\.zip", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly byte[] SqliteHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
 
         public BackupService(IMainDatabase maindDb,
@@ -62,7 +62,7 @@ namespace NzbDrone.Core.Backup
             _configService = configService;
             _logger = logger;
 
-            _backupTempFolder = Path.Combine(_appFolderInfo.TempFolder, "sonarr_backup");
+            _backupTempFolder = Path.Combine(_appFolderInfo.TempFolder, "kawarr_backup");
         }
 
         public void Backup(BackupType backupType)
@@ -80,7 +80,7 @@ namespace NzbDrone.Core.Backup
             }
 
             var dateNow = DateTime.Now;
-            var backupFilename = $"sonarr_backup_v{BuildInfo.Version}_{dateNow:yyyy.MM.dd_HH.mm.ss}.zip";
+            var backupFilename = $"kawarr_backup_v{BuildInfo.Version}_{dateNow:yyyy.MM.dd_HH.mm.ss}.zip";
             var backupPath = Path.Combine(backupFolder, backupFilename);
 
             Cleanup();
@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Backup
             _logger.ProgressDebug("Creating backup zip");
 
             // Delete journal file created during database backup
-            _diskProvider.DeleteFile(Path.Combine(_backupTempFolder, "sonarr.db-journal"));
+            _diskProvider.DeleteFile(Path.Combine(_backupTempFolder, "kawarr.db-journal"));
 
             _archiveService.CreateZip(backupPath, _diskProvider.GetFiles(_backupTempFolder, false));
 
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.Backup
         {
             if (backupFileName.EndsWith(".zip"))
             {
-                var temporaryPath = Path.Combine(_appFolderInfo.TempFolder, "sonarr_backup_restore");
+                var temporaryPath = Path.Combine(_appFolderInfo.TempFolder, "kawarr_backup_restore");
 
                 DeleteRestoreFolder(temporaryPath);
 
@@ -248,8 +248,9 @@ namespace NzbDrone.Core.Backup
         {
             var fileName = Path.GetFileName(file);
 
-            return fileName.Equals("nzbdrone.db", StringComparison.InvariantCultureIgnoreCase) ||
-                   fileName.Equals("sonarr.db", StringComparison.InvariantCultureIgnoreCase);
+            return fileName.Equals("kawarr.db", StringComparison.InvariantCultureIgnoreCase) ||
+                   fileName.Equals("sonarr.db", StringComparison.InvariantCultureIgnoreCase) ||
+                   fileName.Equals("nzbdrone.db", StringComparison.InvariantCultureIgnoreCase);
         }
 
         private void ValidateDatabase(string file)

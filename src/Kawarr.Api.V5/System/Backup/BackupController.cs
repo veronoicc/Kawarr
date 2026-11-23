@@ -115,7 +115,7 @@ public class BackupController : Controller
             });
         }
 
-        var path = Path.Combine(_appFolderInfo.TempFolder, $"sonarr_backup_restore{extension}");
+        var path = Path.Combine(_appFolderInfo.TempFolder, $"kawarr_backup_restore{extension}");
 
         try
         {

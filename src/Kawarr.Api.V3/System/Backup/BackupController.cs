@@ -110,7 +110,7 @@ namespace Kawarr.Api.V3.System.Backup
                 throw new UnsupportedMediaTypeException($"Invalid extension, must be one of: {ValidExtensions.Join(", ")}");
             }
 
-            var path = Path.Combine(_appFolderInfo.TempFolder, $"sonarr_backup_restore{extension}");
+            var path = Path.Combine(_appFolderInfo.TempFolder, $"kawarr_backup_restore{extension}");
 
             try
             {

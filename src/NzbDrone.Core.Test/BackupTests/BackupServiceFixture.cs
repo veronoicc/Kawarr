@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common;
@@ -27,7 +28,7 @@ namespace NzbDrone.Core.Test.BackupTests
 
             _configPath = Mocker.GetMock<IAppFolderInfo>().Object.GetConfigPath();
             _databaseRestorePath = Mocker.GetMock<IAppFolderInfo>().Object.GetDatabaseRestore();
-            _extractPath = Path.Combine(TempFolder, "sonarr_backup_restore");
+            _extractPath = Path.Combine(TempFolder, "kawarr_backup_restore");
 
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.OpenReadStream(It.IsAny<string>()))
@@ -71,7 +72,7 @@ namespace NzbDrone.Core.Test.BackupTests
         [Test]
         public void should_restore_uploaded_xml_as_config()
         {
-            var path = GivenXmlFile("sonarr_backup_restore.xml");
+            var path = GivenXmlFile("kawarr_backup_restore.xml");
 
             Subject.Restore(path);
 
@@ -84,7 +85,7 @@ namespace NzbDrone.Core.Test.BackupTests
         [TestCase("SQLite format 3")]
         public void should_not_restore_uploaded_xml_that_is_not_a_config_file(string contents)
         {
-            var path = GivenFile("sonarr_backup_restore.xml", contents);
+            var path = GivenFile("kawarr_backup_restore.xml", contents);
 
             Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore(path));
 
@@ -94,7 +95,7 @@ namespace NzbDrone.Core.Test.BackupTests
         [Test]
         public void should_restore_uploaded_sqlite_database()
         {
-            var path = GivenSqliteDatabase("sonarr_backup_restore.db");
+            var path = GivenSqliteDatabase("kawarr_backup_restore.db");
 
             Subject.Restore(path);
 
@@ -104,7 +105,7 @@ namespace NzbDrone.Core.Test.BackupTests
         [Test]
         public void should_not_restore_uploaded_database_that_is_not_sqlite()
         {
-            var path = GivenXmlFile("sonarr_backup_restore.db");
+            var path = GivenXmlFile("kawarr_backup_restore.db");
 
             Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore(path));
 
@@ -114,7 +115,7 @@ namespace NzbDrone.Core.Test.BackupTests
         [Test]
         public void should_not_restore_empty_database()
         {
-            var path = GivenFile("sonarr_backup_restore.db", "");
+            var path = GivenFile("kawarr_backup_restore.db", "");
 
             Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore(path));
 
@@ -125,24 +126,45 @@ namespace NzbDrone.Core.Test.BackupTests
         public void should_restore_config_and_database_from_zip()
         {
             var config = GivenXmlFile("config.xml");
-            var database = GivenSqliteDatabase("sonarr.db");
+            var database = GivenSqliteDatabase("kawarr.db");
 
             GivenZipContents(config, database);
 
-            Subject.Restore("sonarr_backup.zip");
+            Subject.Restore("kawarr_backup.zip");
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(config, _configPath, true), Times.Once());
             Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(database, _databaseRestorePath, true), Times.Once());
         }
 
-        [Test]
-        public void should_not_restore_database_from_zip_that_is_not_sqlite()
+        [TestCase("sonarr.db")]
+        [TestCase("nzbdrone.db")]
+        public void should_restore_legacy_named_database_from_zip(string databaseName)
         {
-            var database = GivenXmlFile("sonarr.db");
+            var database = GivenSqliteDatabase(databaseName);
 
             GivenZipContents(database);
 
-            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("sonarr_backup.zip"));
+            Subject.Restore("kawarr_backup.zip");
+
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(database, _databaseRestorePath, true), Times.Once());
+        }
+
+        [TestCase("kawarr_backup_v1.0.0.1_2025.01.01_00.00.00.zip")]
+        [TestCase("sonarr_backup_v4.0.0.1_2025.01.01_00.00.00.zip")]
+        [TestCase("nzbdrone_backup_2024.zip")]
+        public void should_match_current_and_legacy_backup_file_names(string fileName)
+        {
+            BackupService.BackupFileRegex.IsMatch(fileName).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_not_restore_database_from_zip_that_is_not_sqlite()
+        {
+            var database = GivenXmlFile("kawarr.db");
+
+            GivenZipContents(database);
+
+            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("kawarr_backup.zip"));
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(It.IsAny<string>(), _databaseRestorePath, It.IsAny<bool>()), Times.Never());
         }
@@ -151,11 +173,11 @@ namespace NzbDrone.Core.Test.BackupTests
         public void should_not_restore_config_from_zip_when_database_is_not_sqlite()
         {
             var config = GivenXmlFile("config.xml");
-            var database = GivenXmlFile("sonarr.db");
+            var database = GivenXmlFile("kawarr.db");
 
             GivenZipContents(config, database);
 
-            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("sonarr_backup.zip"));
+            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("kawarr_backup.zip"));
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never());
         }
@@ -164,11 +186,11 @@ namespace NzbDrone.Core.Test.BackupTests
         public void should_not_restore_database_from_zip_when_config_is_invalid()
         {
             var config = GivenFile("config.xml", "not xml");
-            var database = GivenSqliteDatabase("sonarr.db");
+            var database = GivenSqliteDatabase("kawarr.db");
 
             GivenZipContents(config, database);
 
-            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("sonarr_backup.zip"));
+            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("kawarr_backup.zip"));
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never());
         }
@@ -177,27 +199,27 @@ namespace NzbDrone.Core.Test.BackupTests
         public void should_delete_previously_extracted_files_before_extracting()
         {
             GivenExtractFolderExists();
-            GivenZipContents(GivenSqliteDatabase("sonarr.db"));
+            GivenZipContents(GivenSqliteDatabase("kawarr.db"));
 
             Mocker.GetMock<IArchiveService>()
-                  .Setup(s => s.Extract("sonarr_backup.zip", _extractPath))
+                  .Setup(s => s.Extract("kawarr_backup.zip", _extractPath))
                   .Callback(() => Mocker.GetMock<IDiskProvider>().Verify(v => v.DeleteFolder(_extractPath, true), Times.Once()));
 
-            Subject.Restore("sonarr_backup.zip");
+            Subject.Restore("kawarr_backup.zip");
 
-            Mocker.GetMock<IArchiveService>().Verify(v => v.Extract("sonarr_backup.zip", _extractPath), Times.Once());
+            Mocker.GetMock<IArchiveService>().Verify(v => v.Extract("kawarr_backup.zip", _extractPath), Times.Once());
         }
 
         [Test]
         public void should_delete_extracted_files_when_restore_fails()
         {
-            GivenZipContents(GivenXmlFile("sonarr.db"));
+            GivenZipContents(GivenXmlFile("kawarr.db"));
 
             Mocker.GetMock<IArchiveService>()
-                  .Setup(s => s.Extract("sonarr_backup.zip", _extractPath))
+                  .Setup(s => s.Extract("kawarr_backup.zip", _extractPath))
                   .Callback(GivenExtractFolderExists);
 
-            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("sonarr_backup.zip"));
+            Assert.Throws<RestoreBackupFailedException>(() => Subject.Restore("kawarr_backup.zip"));
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.DeleteFolder(_extractPath, true), Times.Once());
         }

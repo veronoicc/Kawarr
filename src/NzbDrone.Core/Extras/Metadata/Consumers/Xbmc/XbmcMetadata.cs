@@ -227,9 +227,9 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
                     details.Add(new XElement("displayepisode", episode.AiredBeforeEpisodeNumber ?? -1));
                 }
 
-                var sonarrId = new XElement("uniqueid", episode.Id);
-                sonarrId.SetAttributeValue("type", "sonarr");
-                details.Add(sonarrId);
+                var kawarrId = new XElement("uniqueid", episode.Id);
+                kawarrId.SetAttributeValue("type", "kawarr");
+                details.Add(kawarrId);
 
                 if (image == null)
                 {

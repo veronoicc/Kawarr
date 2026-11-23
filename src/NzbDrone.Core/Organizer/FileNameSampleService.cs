@@ -209,16 +209,26 @@ namespace NzbDrone.Core.Organizer
             };
         }
 
+        // A fresh copy per call: the service is a singleton and the title follows the TitleLanguage setting.
         private Series SampleSeries()
         {
-            _animeSeries.Title = _configService.TitleLanguage switch
+            return new Series
             {
-                TitleLanguage.English => _animeSeries.TitleEnglish,
-                TitleLanguage.Native => _animeSeries.TitleNative,
-                _ => _animeSeries.TitleRomaji
+                Title = _configService.TitleLanguage switch
+                {
+                    TitleLanguage.English => _animeSeries.TitleEnglish,
+                    TitleLanguage.Native => _animeSeries.TitleNative,
+                    _ => _animeSeries.TitleRomaji
+                },
+                TitleRomaji = _animeSeries.TitleRomaji,
+                TitleEnglish = _animeSeries.TitleEnglish,
+                TitleNative = _animeSeries.TitleNative,
+                AniDbId = _animeSeries.AniDbId,
+                Year = _animeSeries.Year,
+                TvdbId = _animeSeries.TvdbId,
+                TmdbId = _animeSeries.TmdbId,
+                Seasons = _animeSeries.Seasons
             };
-
-            return _animeSeries;
         }
 
         private SampleResult Sample(List<Episode> episodes, EpisodeFile episodeFile, NamingConfig nameSpec)

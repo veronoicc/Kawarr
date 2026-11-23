@@ -20,6 +20,7 @@ namespace NzbDrone.Core.Parser
         List<Episode> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null);
         FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria = null, bool restrictToEntry = false);
         FranchiseResolution ResolveGrabbedEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, GrabResolutionMode mode);
+        FranchiseResolution ResolveBatchFileEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series);
         ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, string imdbId, SearchCriteriaBase searchCriteria = null);
         ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, Series series);
         ParsedEpisodeInfo ParseTitle(string title);
@@ -302,6 +303,12 @@ namespace NzbDrone.Core.Parser
         public FranchiseResolution ResolveGrabbedEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, GrabResolutionMode mode)
         {
             return ResolveEpisodes(parsedEpisodeInfo, series, null, true, mode);
+        }
+
+        // One file of a download that spans several entries: its numbers resolve from the title across the franchise, the file lands in whichever entry owns them.
+        public FranchiseResolution ResolveBatchFileEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series)
+        {
+            return ResolveEpisodes(parsedEpisodeInfo, series, null, false, GrabResolutionMode.Title);
         }
 
         private FranchiseResolution ResolveEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, SearchCriteriaBase searchCriteria, bool restrictToEntry, GrabResolutionMode? mode)

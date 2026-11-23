@@ -10729,7 +10729,8 @@
           "notCustomFormatUpgradeAfterRename",
           "multiSeason",
           "multipleSeries",
-          "entryNotInLibrary"
+          "entryNotInLibrary",
+          "crc32Mismatch"
         ],
         "type": "string"
       },

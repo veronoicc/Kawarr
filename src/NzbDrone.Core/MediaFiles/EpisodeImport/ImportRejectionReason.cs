@@ -39,5 +39,6 @@ public enum ImportRejectionReason
     NotCustomFormatUpgradeAfterRename,
     MultiSeason,
     MultipleSeries,
-    EntryNotInLibrary
+    EntryNotInLibrary,
+    Crc32Mismatch
 }

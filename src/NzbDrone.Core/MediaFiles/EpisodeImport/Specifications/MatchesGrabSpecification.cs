@@ -19,7 +19,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
 
         public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
         {
-            if (localEpisode.ExistingFile)
+            // A franchise batch carries files of several entries; the grab only recorded the searched entry's episodes
+            if (localEpisode.ExistingFile || localEpisode.ResolvedToSiblingEntry || localEpisode.ResolveAcrossFranchise)
             {
                 return ImportSpecDecision.Accept();
             }

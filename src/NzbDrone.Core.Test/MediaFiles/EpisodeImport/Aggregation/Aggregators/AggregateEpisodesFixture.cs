@@ -268,5 +268,79 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
 
             localEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
         }
+
+        [TestCase(GrabResolutionMode.Title)]
+        [TestCase(GrabResolutionMode.Explicit)]
+        public void should_import_a_grabbed_batch_file_into_the_sibling_entry_that_owns_it(GrabResolutionMode mode)
+        {
+            var sibling = new Series { Id = _series.Id + 1 };
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   GrabResolution = mode
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, mode))
+                  .Returns(new FranchiseResolution { Entry = _series });
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveBatchFileEpisodes(fileEpisodeInfo, _series))
+                  .Returns(new FranchiseResolution { Entry = sibling, Episodes = new List<Episode> { new Episode { Id = 2005, SeriesId = sibling.Id } } });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Series.Should().BeSameAs(sibling);
+            localEpisode.ResolvedToSiblingEntry.Should().BeTrue();
+            localEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
+        [Test]
+        public void should_keep_the_chosen_entry_for_manual_overrides()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   GrabResolution = GrabResolutionMode.Manual
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, GrabResolutionMode.Manual))
+                  .Returns(new FranchiseResolution { Entry = _series });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Episodes.Should().BeEmpty();
+            Mocker.GetMock<IParsingService>().Verify(v => v.ResolveBatchFileEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>()), Times.Never());
+        }
+
+        [Test]
+        public void should_resolve_every_file_across_the_franchise_on_the_second_pass()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   GrabResolution = GrabResolutionMode.Explicit,
+                                   ResolveAcrossFranchise = true
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveBatchFileEpisodes(fileEpisodeInfo, _series))
+                  .Returns(new FranchiseResolution { Entry = _series, Episodes = new List<Episode> { new Episode { Id = 2005 } } });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+            localEpisode.Series.Should().BeSameAs(_series);
+            Mocker.GetMock<IParsingService>().Verify(v => v.ResolveGrabbedEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), It.IsAny<GrabResolutionMode>()), Times.Never());
+        }
     }
 }

@@ -26,6 +26,12 @@ namespace NzbDrone.Core.Parser.Model
         // Set when the file belongs to a tracked download of this entry: episodes resolve the way the grab decided
         public GrabResolutionMode? GrabResolution { get; set; }
 
+        // Set on a second pass over a download whose files collided inside one entry: every file resolves from the title across the franchise
+        public bool ResolveAcrossFranchise { get; set; }
+
+        // Set when the file resolved into another entry of the franchise than the one being imported (cross-entry batch)
+        public bool ResolvedToSiblingEntry { get; set; }
+
         // Set when the file's numbers belong to a main story entry that is not in the library
         public int? MissingSiblingAniDbId { get; set; }
         public string MissingSiblingTitle { get; set; }

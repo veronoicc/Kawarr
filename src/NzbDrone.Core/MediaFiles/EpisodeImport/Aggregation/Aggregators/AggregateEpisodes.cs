@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser;
@@ -88,14 +89,39 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
             localEpisode.MissingSiblingAniDbId = resolution.Episodes.Empty() ? resolution.MissingSiblingAniDbId : null;
             localEpisode.MissingSiblingTitle = resolution.Episodes.Empty() ? resolution.MissingSiblingTitle : null;
 
+            // Cross-entry batch: the file imports into the entry that owns its episodes
+            if (resolution.Episodes.Any() && resolution.Entry != null && resolution.Entry.Id != localEpisode.Series.Id)
+            {
+                localEpisode.Series = resolution.Entry;
+                localEpisode.ResolvedToSiblingEntry = true;
+            }
+
             return resolution.Episodes;
         }
 
         private FranchiseResolution Resolve(LocalEpisode localEpisode, ParsedEpisodeInfo info)
         {
-            return localEpisode.GrabResolution is { } mode
+            if (localEpisode.ResolveAcrossFranchise)
+            {
+                return _parsingService.ResolveBatchFileEpisodes(info, localEpisode.Series);
+            }
+
+            var resolution = localEpisode.GrabResolution is { } mode
                 ? _parsingService.ResolveGrabbedEpisodes(info, localEpisode.Series, mode)
                 : _parsingService.ResolveEpisodes(info, localEpisode.Series, null, true);
+
+            // A file of a grabbed batch may belong to a sibling entry: look for it there before giving up
+            if (resolution.Episodes.Empty() && localEpisode.GrabResolution is GrabResolutionMode.Title or GrabResolutionMode.Explicit)
+            {
+                var sibling = _parsingService.ResolveBatchFileEpisodes(info, localEpisode.Series);
+
+                if (sibling?.Episodes.Any() == true)
+                {
+                    return sibling;
+                }
+            }
+
+            return resolution;
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

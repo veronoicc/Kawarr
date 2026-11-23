@@ -80,15 +80,39 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
             // to avoid using media info on every file needlessly (especially if Analyse Media Files is disabled).
             var nonSampleVideoFileCount = sceneSource ? GetNonSampleVideoFileCount(newFiles, series, downloadClientItemInfo, folderInfo) : videoFiles.Count;
 
-            var decisions = new List<ImportDecision>();
-
             // Files of a tracked download into the entry that was grabbed resolve the way the grab decided
             var trackedRemote = downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true
                 ? _trackedDownloadService.Find(downloadClientItem.DownloadId)?.RemoteEpisode
                 : null;
             GrabResolutionMode? grabbed = trackedRemote?.Series?.Id == series.Id ? trackedRemote.ResolutionMode : null;
 
-            foreach (var file in newFiles)
+            var decisions = MakeDecisions(newFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, nonSampleVideoFileCount, grabbed, false);
+
+            // Two files claiming the same episode of this entry: the download spans several entries and its numbers are franchise-wide
+            if (grabbed is GrabResolutionMode.Title or GrabResolutionMode.Explicit && HasCollidingEpisodes(decisions))
+            {
+                _logger.Debug("Files of the download claim the same episodes, resolving each file across the franchise");
+
+                decisions = MakeDecisions(newFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, nonSampleVideoFileCount, grabbed, true);
+            }
+
+            return decisions;
+        }
+
+        private static bool HasCollidingEpisodes(List<ImportDecision> decisions)
+        {
+            var seen = new HashSet<int>();
+
+            return decisions.Where(d => d.LocalEpisode?.Episodes != null)
+                            .SelectMany(d => d.LocalEpisode.Episodes.Select(e => e.Id).Distinct())
+                            .Any(id => !seen.Add(id));
+        }
+
+        private List<ImportDecision> MakeDecisions(List<string> files, Series series, DownloadClientItem downloadClientItem, ParsedEpisodeInfo downloadClientItemInfo, ParsedEpisodeInfo folderInfo, bool sceneSource, int nonSampleVideoFileCount, GrabResolutionMode? grabbed, bool acrossFranchise)
+        {
+            var decisions = new List<ImportDecision>();
+
+            foreach (var file in files)
             {
                 var localEpisode = new LocalEpisode
                 {
@@ -100,7 +124,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                     SceneSource = sceneSource,
                     ExistingFile = series.Path.IsParentPath(file),
                     OtherVideoFiles = nonSampleVideoFileCount > 1,
-                    GrabResolution = grabbed
+                    GrabResolution = grabbed,
+                    ResolveAcrossFranchise = acrossFranchise
                 };
 
                 decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, nonSampleVideoFileCount > 1));
@@ -138,7 +163,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                 {
                     if (localEpisode.MissingSiblingAniDbId.HasValue)
                     {
-                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, Parser.FranchiseResolution.FormatMissingSibling(localEpisode.MissingSiblingAniDbId, localEpisode.MissingSiblingTitle)));
+                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, $"Entry not in library: {localEpisode.MissingSiblingTitle ?? $"AniDB {localEpisode.MissingSiblingAniDbId}"} (add it?)"));
                     }
                     else if (IsPartialSeason(localEpisode))
                     {

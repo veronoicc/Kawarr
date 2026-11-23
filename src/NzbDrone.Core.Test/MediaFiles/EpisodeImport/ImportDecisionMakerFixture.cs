@@ -217,7 +217,110 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var result = Subject.GetImportDecisions(_videoFiles, _series).Single();
 
             result.Approved.Should().BeFalse();
-            result.Rejections.Should().ContainSingle(r => r.Reason == ImportRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Oreimo 2 (AniDB 9134)");
+            result.Rejections.Should().ContainSingle(r => r.Reason == ImportRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Oreimo 2 (add it?)");
+        }
+
+        [Test]
+        public void should_reject_files_for_missing_sibling_entry()
+        {
+            GivenSpecifications(_pass1);
+            GivenTrackedDownload(GrabResolutionMode.Explicit);
+
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
+                  {
+                      if (localEpisode.Path.EndsWith("01.mkv"))
+                      {
+                          localEpisode.Episodes = new List<Episode> { new Episode { Id = 1 } };
+                          return;
+                      }
+
+                      // Entry 2 is not in the library: its files carry only the missing-sibling marker
+                      localEpisode.Episodes = new List<Episode>();
+                      localEpisode.MissingSiblingAniDbId = 2;
+                      localEpisode.MissingSiblingTitle = "Title Season 2";
+                  });
+
+            var files = GivenBatchFiles();
+            var decisions = Subject.GetImportDecisions(files, _series, new DownloadClientItem { DownloadId = "abc" }, null, null, false, true);
+
+            decisions.Single(d => d.LocalEpisode.Path.EndsWith("01.mkv")).Approved.Should().BeTrue();
+            decisions.Single(d => d.LocalEpisode.Path.EndsWith("13.mkv")).Rejections.Should()
+                     .ContainSingle(r => r.Reason == ImportRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Title Season 2 (add it?)");
+        }
+
+        [Test]
+        public void should_import_batch_files_into_their_own_entries()
+        {
+            GivenSpecifications(_pass1);
+            GivenTrackedDownload(GrabResolutionMode.Explicit);
+
+            var sibling = new Series { Id = _series.Id + 1, Path = _series.Path };
+
+            // Resolved inside the grabbed entry both files claim the same episode; across the franchise each lands in its own entry
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
+                  {
+                      var first = localEpisode.Path.EndsWith("01.mkv");
+
+                      if (!localEpisode.ResolveAcrossFranchise)
+                      {
+                          localEpisode.Episodes = new List<Episode> { new Episode { Id = 5 } };
+                          return;
+                      }
+
+                      localEpisode.Episodes = new List<Episode> { new Episode { Id = first ? 105 : 205 } };
+                      localEpisode.Series = first ? _series : sibling;
+                  });
+
+            var decisions = Subject.GetImportDecisions(GivenBatchFiles(), _series, new DownloadClientItem { DownloadId = "abc" }, null, null, false, true);
+
+            decisions.Should().HaveCount(2);
+            decisions.Single(d => d.LocalEpisode.Path.EndsWith("01.mkv")).LocalEpisode.Series.Should().BeSameAs(_series);
+            decisions.Single(d => d.LocalEpisode.Path.EndsWith("13.mkv")).LocalEpisode.Series.Should().BeSameAs(sibling);
+            decisions.Should().OnlyContain(d => d.Approved);
+        }
+
+        [Test]
+        public void should_not_resolve_across_franchise_when_files_do_not_collide()
+        {
+            GivenSpecifications(_pass1);
+            GivenTrackedDownload(GrabResolutionMode.Explicit);
+
+            var passes = new List<bool>();
+            var next = 0;
+
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
+                  {
+                      passes.Add(localEpisode.ResolveAcrossFranchise);
+                      localEpisode.Episodes = new List<Episode> { new Episode { Id = ++next } };
+                  });
+
+            Subject.GetImportDecisions(GivenBatchFiles(), _series, new DownloadClientItem { DownloadId = "abc" }, null, null, false, true);
+
+            passes.Should().Equal(false, false);
+        }
+
+        private void GivenTrackedDownload(GrabResolutionMode mode)
+        {
+            Mocker.GetMock<ITrackedDownloadService>()
+                  .Setup(s => s.Find("abc"))
+                  .Returns(new TrackedDownload { RemoteEpisode = new RemoteEpisode { Series = _series, ResolutionMode = mode } });
+        }
+
+        private List<string> GivenBatchFiles()
+        {
+            GivenVideoFiles(new List<string>
+            {
+                @"C:\Test\Unsorted\[Group] Title - 01.mkv".AsOsAgnostic(),
+                @"C:\Test\Unsorted\[Group] Title - 13.mkv".AsOsAgnostic()
+            });
+
+            return _videoFiles;
         }
 
         [Test]

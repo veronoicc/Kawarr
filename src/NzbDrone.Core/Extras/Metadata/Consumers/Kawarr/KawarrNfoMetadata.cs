@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using NLog;
@@ -22,10 +21,6 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
     // Jellyfin/Kodi NFO with AniDB ids. Forked from XbmcMetadata; the output is described in spec section 8.1.
     public class KawarrNfoMetadata : MetadataBase<KawarrNfoSettings>
     {
-        private static readonly Regex SeriesImagesRegex = new Regex(@"^(?<type>poster|banner|fanart)\.(?:png|jpg)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex SeasonImagesRegex = new Regex(@"^season(?<season>\d{2,}|-all|-specials)-(?<type>poster|banner|fanart)\.(?:png|jpg)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex EpisodeImageRegex = new Regex(@"-thumb\.(?:png|jpg)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
         private readonly Logger _logger;
         private readonly IMapCoversToLocal _mediaCoverService;
         private readonly IDetectXbmcNfo _detectNfo;
@@ -55,92 +50,12 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
 
         public override string GetFilenameAfterMove(Series series, EpisodeFile episodeFile, MetadataFile metadataFile)
         {
-            var episodeFilePath = Path.Combine(series.Path, episodeFile.RelativePath);
-
-            if (metadataFile.Type == MetadataType.EpisodeImage)
-            {
-                return GetEpisodeImageFilename(episodeFilePath);
-            }
-
-            if (metadataFile.Type == MetadataType.EpisodeMetadata)
-            {
-                return GetEpisodeMetadataFilename(episodeFilePath);
-            }
-
-            _logger.Debug("Unknown episode file metadata: {0}", metadataFile.RelativePath);
-            return Path.Combine(series.Path, metadataFile.RelativePath);
+            return NfoFileNaming.GetFilenameAfterMove(_logger, series, episodeFile, metadataFile);
         }
 
         public override MetadataFile FindMetadataFile(Series series, string path)
         {
-            var filename = Path.GetFileName(path);
-
-            if (filename == null)
-            {
-                return null;
-            }
-
-            var metadata = new MetadataFile
-            {
-                SeriesId = series.Id,
-                Consumer = GetType().Name,
-                RelativePath = series.Path.GetRelativePath(path)
-            };
-
-            if (SeriesImagesRegex.IsMatch(filename))
-            {
-                metadata.Type = MetadataType.SeriesImage;
-                return metadata;
-            }
-
-            var seasonMatch = SeasonImagesRegex.Match(filename);
-
-            if (seasonMatch.Success)
-            {
-                metadata.Type = MetadataType.SeasonImage;
-
-                var seasonNumberMatch = seasonMatch.Groups["season"].Value;
-
-                if (seasonNumberMatch.Contains("specials"))
-                {
-                    metadata.SeasonNumber = 0;
-                }
-                else if (int.TryParse(seasonNumberMatch, out var seasonNumber))
-                {
-                    metadata.SeasonNumber = seasonNumber;
-                }
-                else
-                {
-                    return null;
-                }
-
-                return metadata;
-            }
-
-            if (EpisodeImageRegex.IsMatch(filename))
-            {
-                metadata.Type = MetadataType.EpisodeImage;
-                return metadata;
-            }
-
-            if (filename.Equals("tvshow.nfo", StringComparison.OrdinalIgnoreCase) || filename.Equals("movie.nfo", StringComparison.OrdinalIgnoreCase))
-            {
-                metadata.Type = MetadataType.SeriesMetadata;
-                return metadata;
-            }
-
-            var parseResult = Parser.Parser.ParseTitle(filename);
-
-            if (parseResult != null &&
-                !parseResult.FullSeason &&
-                Path.GetExtension(filename).Equals(".nfo", StringComparison.OrdinalIgnoreCase) &&
-                _detectNfo.IsXbmcNfoFile(path))
-            {
-                metadata.Type = MetadataType.EpisodeMetadata;
-                return metadata;
-            }
-
-            return null;
+            return NfoFileNaming.FindMetadataFile(GetType().Name, _detectNfo, series, path, "tvshow.nfo", "movie.nfo");
         }
 
         public override MetadataFileResult SeriesMetadata(Series series, SeriesMetadataReason reason)
@@ -151,7 +66,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
             {
                 // Movies in the shared franchise folder get <video>.nfo from EpisodeMetadata
                 return Settings.MovieMetadata && UsesSeparateMovieFolder(config)
-                    ? new MetadataFileResult("movie.nfo", Serialize(MovieElement(series, config)))
+                    ? new MetadataFileResult("movie.nfo", Serialize(MovieElement(series)))
                     : null;
             }
 
@@ -170,22 +85,23 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
 
             _logger.Debug("Generating Series Metadata for: {0}", series.Title);
 
-            var franchise = config.FolderGrouping == FolderGrouping.Franchise && series.FranchiseId > 0 ? _franchiseRepository.Find(series.FranchiseId) : null;
-            var main = franchise == null ? series : entries.FirstOrDefault(s => s.AniDbId == franchise.RootAniDbId) ?? series;
+            var franchise = FranchiseOf(series);
+            var grouped = IsGrouped(config, franchise);
+            var main = MainEntry(series, entries, config);
             var tvShow = new XElement("tvshow");
 
-            tvShow.Add(new XElement("title", franchise?.Title ?? series.Title));
-            tvShow.Add(new XElement("originaltitle", main.TitleNative ?? main.OriginalTitle));
-            tvShow.Add(new XElement("sorttitle", main.TitleRomaji ?? main.SortTitle));
+            tvShow.Add(new XElement("title", grouped ? franchise.Title : series.Title));
+            AddIfNotEmpty(tvShow, "originaltitle", main.TitleNative ?? main.OriginalTitle);
+            AddIfNotEmpty(tvShow, "sorttitle", main.TitleRomaji ?? main.SortTitle);
 
             if (main.Ratings != null && main.Ratings.Votes > 0)
             {
                 tvShow.Add(new XElement("rating", main.Ratings.Value));
             }
 
-            tvShow.Add(new XElement("plot", main.Overview));
+            AddIfNotEmpty(tvShow, "plot", main.Overview);
 
-            tvShow.Add(UniqueId("anidb", franchise != null && franchise.RootAniDbId > 0 ? franchise.RootAniDbId : series.AniDbId, true));
+            tvShow.Add(UniqueId("anidb", grouped && franchise.RootAniDbId > 0 ? franchise.RootAniDbId : series.AniDbId, true));
             AddExternalIds(tvShow, main, true);
 
             var episodes = _episodeRepository.GetEpisodesBySeriesIds(entries.Select(s => s.Id).ToList()).ToLookup(e => e.SeriesId);
@@ -223,7 +139,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
                 tvShow.Add(new XElement("premiered", main.FirstAired.Value.ToString("yyyy-MM-dd")));
             }
 
-            tvShow.Add(new XElement("studio", main.Studios?.FirstOrDefault()));
+            AddIfNotEmpty(tvShow, "studio", main.Studios?.FirstOrDefault());
             AddImages(tvShow, main);
 
             return new MetadataFileResult("tvshow.nfo", Serialize(tvShow));
@@ -236,7 +152,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
             if (series.Format == AnimeFormat.Movie)
             {
                 return Settings.MovieMetadata && !UsesSeparateMovieFolder(config)
-                    ? new MetadataFileResult(GetEpisodeMetadataFilename(episodeFile.RelativePath), Serialize(MovieElement(series, config)))
+                    ? new MetadataFileResult(NfoFileNaming.GetEpisodeMetadataFilename(episodeFile.RelativePath), Serialize(MovieElement(series)))
                     : null;
             }
 
@@ -312,7 +228,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
 
             xw.Flush();
 
-            return new MetadataFileResult(GetEpisodeMetadataFilename(episodeFile.RelativePath), sw.ToString().Trim(Environment.NewLine.ToCharArray()));
+            return new MetadataFileResult(NfoFileNaming.GetEpisodeMetadataFilename(episodeFile.RelativePath), sw.ToString().Trim(Environment.NewLine.ToCharArray()));
         }
 
         public override List<ImageFileResult> SeriesImages(Series series)
@@ -322,9 +238,12 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
                 return new List<ImageFileResult>();
             }
 
-            return series.Images.Select(image =>
+            // Same entry as the <thumb>/<fanart> urls of tvshow.nfo
+            var main = MainEntry(series, FolderEntries(series), _namingConfigService.GetConfig());
+
+            return main.Images.Select(image =>
             {
-                var source = _mediaCoverService.GetCoverPath(series.Id, image.CoverType);
+                var source = _mediaCoverService.GetCoverPath(main.Id, image.CoverType);
 
                 return new ImageFileResult(image.CoverType.ToString().ToLowerInvariant() + Path.GetExtension(source), source);
             }).ToList();
@@ -363,7 +282,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
                     return new List<ImageFileResult>();
                 }
 
-                return new List<ImageFileResult> { new ImageFileResult(GetEpisodeImageFilename(episodeFile.RelativePath), screenshot.RemoteUrl) };
+                return new List<ImageFileResult> { new ImageFileResult(NfoFileNaming.GetEpisodeImageFilename(episodeFile.RelativePath), screenshot.RemoteUrl) };
             }
             catch (Exception ex)
             {
@@ -373,14 +292,14 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
             }
         }
 
-        private XElement MovieElement(Series series, NamingConfig config)
+        private XElement MovieElement(Series series)
         {
             var movie = new XElement("movie");
 
             movie.Add(new XElement("title", series.Title));
-            movie.Add(new XElement("originaltitle", series.TitleNative ?? series.OriginalTitle));
-            movie.Add(new XElement("sorttitle", series.TitleRomaji ?? series.SortTitle));
-            movie.Add(new XElement("plot", series.Overview));
+            AddIfNotEmpty(movie, "originaltitle", series.TitleNative ?? series.OriginalTitle);
+            AddIfNotEmpty(movie, "sorttitle", series.TitleRomaji ?? series.SortTitle);
+            AddIfNotEmpty(movie, "plot", series.Overview);
 
             if (series.TmdbId > 0)
             {
@@ -409,9 +328,9 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
                 movie.Add(new XElement("genre", genre));
             }
 
-            movie.Add(new XElement("studio", series.Studios?.FirstOrDefault()));
+            AddIfNotEmpty(movie, "studio", series.Studios?.FirstOrDefault());
 
-            var franchise = config.FolderGrouping == FolderGrouping.Franchise && series.FranchiseId > 0 ? _franchiseRepository.Find(series.FranchiseId) : null;
+            var franchise = FranchiseOf(series);
 
             if (franchise != null)
             {
@@ -519,19 +438,36 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Kawarr
             return series.Format == AnimeFormat.Movie ? UsesSeparateMovieFolder(config) : FolderEntries(series)[0].Id == series.Id;
         }
 
+        private Franchise FranchiseOf(Series series)
+        {
+            return series.FranchiseId > 0 ? _franchiseRepository.Find(series.FranchiseId) : null;
+        }
+
+        // Franchise grouping: the franchise folder is described by the franchise; entry grouping describes the entry. The set is written either way.
+        private static bool IsGrouped(NamingConfig config, Franchise franchise)
+        {
+            return franchise != null && config.FolderGrouping == FolderGrouping.Franchise;
+        }
+
+        // The entry whose metadata fills the show: the franchise root when grouped, else the series itself
+        private Series MainEntry(Series series, List<Series> folderEntries, NamingConfig config)
+        {
+            var franchise = FranchiseOf(series);
+
+            return IsGrouped(config, franchise) ? folderEntries.FirstOrDefault(s => s.AniDbId == franchise.RootAniDbId) ?? series : series;
+        }
+
+        private static void AddIfNotEmpty(XElement parent, string name, string value)
+        {
+            if (value.IsNotNullOrWhiteSpace())
+            {
+                parent.Add(new XElement(name, value));
+            }
+        }
+
         private static bool UsesSeparateMovieFolder(NamingConfig config)
         {
             return config.MovieLayout == MovieLayout.SeparateMovieFolder && config.MovieRootFolder.IsNotNullOrWhiteSpace();
-        }
-
-        private static string GetEpisodeMetadataFilename(string episodeFilePath)
-        {
-            return Path.ChangeExtension(episodeFilePath, "nfo");
-        }
-
-        private static string GetEpisodeImageFilename(string episodeFilePath)
-        {
-            return Path.ChangeExtension(episodeFilePath, "").Trim('.') + "-thumb.jpg";
         }
     }
 }

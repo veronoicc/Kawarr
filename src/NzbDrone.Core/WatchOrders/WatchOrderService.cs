@@ -138,7 +138,10 @@ namespace NzbDrone.Core.WatchOrders
                 UpdatedAt = DateTime.UtcNow
             });
 
-            return SetItems(order, items);
+            var created = SetItems(order, items);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(franchiseId));
+
+            return created;
         }
 
         public WatchOrder UpdateCustom(WatchOrder order, List<WatchOrderItem> items)
@@ -158,7 +161,10 @@ namespace NzbDrone.Core.WatchOrders
             stored.UpdatedAt = DateTime.UtcNow;
             _orderRepository.Update(stored);
 
-            return SetItems(stored, items);
+            var updated = SetItems(stored, items);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(stored.FranchiseId));
+
+            return updated;
         }
 
         public void Delete(int id)
@@ -171,6 +177,7 @@ namespace NzbDrone.Core.WatchOrders
             }
 
             DeleteOrder(order);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(order.FranchiseId));
         }
 
         public WatchOrder CopyAsCustom(int id, string name)
@@ -187,6 +194,15 @@ namespace NzbDrone.Core.WatchOrders
                 return;
             }
 
+            if (RebuildReleaseOrder(franchiseId))
+            {
+                _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(franchiseId));
+            }
+        }
+
+        // True when the stored Release order changed
+        private bool RebuildReleaseOrder(int franchiseId)
+        {
             lock (ReleaseLock)
             {
                 var releaseOrders = _orderRepository.FindByFranchiseId(franchiseId).Where(o => o.Kind == WatchOrderKind.Release).OrderBy(o => o.Id).ToList();
@@ -194,7 +210,7 @@ namespace NzbDrone.Core.WatchOrders
 
                 if (!releaseOrders.Any() && !items.Any())
                 {
-                    return;
+                    return false;
                 }
 
                 // Idempotent: the same row is reused, any duplicate Release order is dropped.
@@ -208,13 +224,15 @@ namespace NzbDrone.Core.WatchOrders
                 // Nothing moved: keep the row and its items untouched.
                 if (order.Id != 0 && _itemRepository.FindByOrderId(order.Id).Select(Key).SequenceEqual(items.Select(Key)))
                 {
-                    return;
+                    return releaseOrders.Count > 1;
                 }
 
                 order.UpdatedAt = DateTime.UtcNow;
                 order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
 
                 SetItems(order, items);
+
+                return true;
             }
         }
 
@@ -321,7 +339,6 @@ namespace NzbDrone.Core.WatchOrders
 
             RecomputeReleaseOrder(toFranchiseId);
             SyncCommunityOrders(toFranchiseId);
-            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(toFranchiseId));
 
             return moved;
         }
@@ -357,6 +374,8 @@ namespace NzbDrone.Core.WatchOrders
             var items = tmdbEpisodes.Select(e => byTmdb.GetValueOrDefault((e.ShowId, e.SeasonNumber, e.EpisodeNumber))).Where(i => i != null).ToList();
 
             // Same lock as the release order: two concurrent imports must not insert the same group twice.
+            TmdbImportResult result;
+
             lock (ReleaseLock)
             {
                 var order = _orderRepository.FindByFranchiseId(franchiseId).OrderBy(o => o.Id).FirstOrDefault(o => o.Kind == WatchOrderKind.Tmdb && o.SourceRef == groupId)
@@ -366,8 +385,12 @@ namespace NzbDrone.Core.WatchOrders
                 order.UpdatedAt = DateTime.UtcNow;
                 order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
 
-                return new TmdbImportResult { Order = SetItems(order, items), UnmappedCount = tmdbEpisodes.Count - items.Count };
+                result = new TmdbImportResult { Order = SetItems(order, items), UnmappedCount = tmdbEpisodes.Count - items.Count };
             }
+
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(franchiseId));
+
+            return result;
         }
 
         public void Handle(EpisodeInfoRefreshedEvent message)
@@ -418,6 +441,8 @@ namespace NzbDrone.Core.WatchOrders
             var aniDbIds = _seriesService.FindByFranchiseId(franchiseId).Select(s => s.AniDbId).ToHashSet();
             var wanted = data.Where(c => c.AniDbIds.Any(aniDbIds.Contains)).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
 
+            var changed = false;
+
             // Same lock as the release order: concurrent syncs must not insert the same community order twice.
             lock (ReleaseLock)
             {
@@ -427,6 +452,7 @@ namespace NzbDrone.Core.WatchOrders
                 foreach (var stale in existing.Where(o => !wanted.ContainsKey(o.SourceRef ?? string.Empty)).Concat(existing.GroupBy(o => o.SourceRef).SelectMany(g => g.Skip(1))).Distinct())
                 {
                     DeleteOrder(stale);
+                    changed = true;
                 }
 
                 var kept = existing.GroupBy(o => o.SourceRef).Where(g => g.Key != null && wanted.ContainsKey(g.Key)).ToDictionary(g => g.Key, g => g.First());
@@ -450,7 +476,13 @@ namespace NzbDrone.Core.WatchOrders
                     order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
 
                     SetItems(order, items);
+                    changed = true;
                 }
+            }
+
+            if (changed)
+            {
+                _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(franchiseId));
             }
         }
 
@@ -535,7 +567,6 @@ namespace NzbDrone.Core.WatchOrders
             }).ToList();
 
             _itemRepository.ReplaceItems(order.Id, order.Items);
-            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(order.FranchiseId));
 
             return order;
         }
@@ -552,7 +583,6 @@ namespace NzbDrone.Core.WatchOrders
 
             _itemRepository.ReplaceItems(order.Id, new List<WatchOrderItem>());
             _orderRepository.Delete(order.Id);
-            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(order.FranchiseId));
         }
 
         // chosen → community order flagged isDefault (persisted by the sync) → first non-route community order → release order

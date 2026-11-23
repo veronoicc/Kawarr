@@ -392,6 +392,7 @@ namespace NzbDrone.Core.Franchises
             }
 
             _franchiseRepository.Delete(merged.Id);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(keep.Id));
         }
 
         // Display title (per TitleLanguage, Romaji fallback) of the earliest-started TV series/ONA/OVA entry, else of the earliest entry.

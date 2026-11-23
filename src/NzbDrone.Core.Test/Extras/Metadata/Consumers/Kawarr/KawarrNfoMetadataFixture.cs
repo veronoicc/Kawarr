@@ -8,6 +8,7 @@ using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Extras.Metadata;
 using NzbDrone.Core.Extras.Metadata.Consumers.Kawarr;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Test.Framework;
@@ -132,13 +133,69 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
         {
             _config.FolderGrouping = FolderGrouping.Entry;
             _sequel.Path = "/anime/Oreimo 2";
-            _sequel.FranchiseId = 0;
 
             var root = Root(Subject.SeriesMetadata(_sequel, SeriesMetadataReason.Scan).Contents);
 
             root.Element("title").Value.Should().Be("Oreimo 2");
             root.Elements("uniqueid").Single(i => (string)i.Attribute("default") == "true").Value.Should().Be("9134");
-            root.Element("set").Should().BeNull();
+            root.Element("set").Element("name").Value.Should().Be("Oreimo Franchise");
+        }
+
+        [Test]
+        public void should_write_set_in_movie_nfo_with_entry_grouping()
+        {
+            _config.FolderGrouping = FolderGrouping.Entry;
+            _config.MovieLayout = MovieLayout.SeparateMovieFolder;
+            _config.MovieRootFolder = "/anime/Movies";
+
+            var movie = new Series { Id = 3, AniDbId = 12345, FranchiseId = 5, Title = "Movie", Format = AnimeFormat.Movie, Path = "/anime/Movies/Movie" };
+
+            Root(Subject.SeriesMetadata(movie, SeriesMetadataReason.Scan).Contents).Element("set").Element("name").Value.Should().Be("Oreimo Franchise");
+        }
+
+        [Test]
+        public void should_write_anilist_and_mal_ids_and_omit_zero_ids()
+        {
+            _tv.AniListIds = new HashSet<int> { 8769 };
+            _tv.MalIds = new HashSet<int> { 1234 };
+            _tv.TmdbId = 0;
+            _tv.TvdbId = 0;
+            _tv.ImdbId = null;
+
+            var ids = Root(Subject.SeriesMetadata(_tv, SeriesMetadataReason.Scan).Contents).Elements("uniqueid").ToDictionary(i => (string)i.Attribute("type"), i => i.Value);
+
+            ids.Should().BeEquivalentTo(new Dictionary<string, string> { ["anidb"] = "7525", ["anilist"] = "8769", ["mal"] = "1234" });
+        }
+
+        [Test]
+        public void should_escape_markup_and_omit_empty_plot_and_studio()
+        {
+            _tv.Title = "Tom & <Jerry>";
+            _franchise.Title = "Tom & <Jerry>";
+            _tv.Overview = null;
+            _tv.Studios = new List<string>();
+
+            var result = Subject.SeriesMetadata(_tv, SeriesMetadataReason.Scan);
+            var root = Root(result.Contents);
+
+            result.Contents.Should().Contain("Tom &amp; &lt;Jerry&gt;");
+            root.Element("title").Value.Should().Be("Tom & <Jerry>");
+            root.Element("plot").Should().BeNull();
+            root.Element("studio").Should().BeNull();
+        }
+
+        [Test]
+        public void should_take_images_from_the_same_entry_as_the_tvshow_urls()
+        {
+            // The franchise root is the sequel while the lowest-id entry (the file owner) is the first one
+            _franchise.RootAniDbId = 9134;
+            _tv.Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Poster, "http://tv/poster.jpg") };
+            _sequel.Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Poster, "http://sequel/poster.jpg") };
+            Mocker.GetMock<IMapCoversToLocal>().Setup(m => m.GetCoverPath(2, MediaCoverTypes.Poster, null)).Returns("/covers/2/poster.jpg");
+            Mocker.GetMock<IMapCoversToLocal>().Setup(m => m.GetCoverPath(1, MediaCoverTypes.Poster, null)).Returns("/covers/1/poster.jpg");
+
+            Root(Subject.SeriesMetadata(_tv, SeriesMetadataReason.Scan).Contents).Element("thumb").Value.Should().Be("http://sequel/poster.jpg");
+            Subject.SeriesImages(_tv).Single().Url.Should().Be("/covers/2/poster.jpg");
         }
     }
 }

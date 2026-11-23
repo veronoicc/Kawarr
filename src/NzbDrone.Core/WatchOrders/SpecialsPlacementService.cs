@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.MediaFiles.Events;
+using NzbDrone.Core.MediaFiles.Commands;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Tv;
@@ -13,31 +14,36 @@ namespace NzbDrone.Core.WatchOrders
 {
     public interface ISpecialsPlacementService
     {
-        // Writes AiredBefore*/AiredAfter* of the franchise's output-season-0 episodes from the default watch order (Release order for the rest). Only changed rows are written.
+        // Writes AiredBefore*/AiredAfter* of the franchise's output-season-0 episodes from the default watch order (Release order for the rest).
+        // Only changed rows are written; the entries owning them are rescanned so their NFO files follow.
         void Recompute(int franchiseId);
     }
 
     public class SpecialsPlacementService : ISpecialsPlacementService,
                                             IHandle<WatchOrdersChangedEvent>,
                                             IHandle<EpisodeInfoRefreshedEvent>,
-                                            IHandle<SeriesScannedEvent>
+                                            IHandle<SeriesAddedEvent>,
+                                            IHandle<SeriesDeletedEvent>
     {
         private readonly IWatchOrderService _watchOrderService;
         private readonly ISeriesRepository _seriesRepository;
         private readonly IEpisodeRepository _episodeRepository;
         private readonly INamingConfigService _namingConfigService;
+        private readonly IManageCommandQueue _commandQueueManager;
         private readonly Logger _logger;
 
         public SpecialsPlacementService(IWatchOrderService watchOrderService,
                                         ISeriesRepository seriesRepository,
                                         IEpisodeRepository episodeRepository,
                                         INamingConfigService namingConfigService,
+                                        IManageCommandQueue commandQueueManager,
                                         Logger logger)
         {
             _watchOrderService = watchOrderService;
             _seriesRepository = seriesRepository;
             _episodeRepository = episodeRepository;
             _namingConfigService = namingConfigService;
+            _commandQueueManager = commandQueueManager;
             _logger = logger;
         }
 
@@ -90,11 +96,16 @@ namespace NzbDrone.Core.WatchOrders
                 changed.Add(episode);
             }
 
-            if (changed.Any())
+            if (!changed.Any())
             {
-                _logger.Debug("Specials placement of franchise {0} changed for {1} episodes", franchiseId, changed.Count);
-                _episodeRepository.SetFields(changed, e => e.AiredAfterSeasonNumber, e => e.AiredBeforeSeasonNumber, e => e.AiredBeforeEpisodeNumber);
+                return;
             }
+
+            _logger.Debug("Specials placement of franchise {0} changed for {1} episodes", franchiseId, changed.Count);
+            _episodeRepository.SetFields(changed, e => e.AiredAfterSeasonNumber, e => e.AiredBeforeSeasonNumber, e => e.AiredBeforeEpisodeNumber);
+
+            // The NFO files carry the placement; a recompute that changes nothing queues nothing, so this ends after one round
+            Rescan(changed.Select(e => e.SeriesId).Distinct());
         }
 
         public void Handle(WatchOrdersChangedEvent message)
@@ -110,12 +121,41 @@ namespace NzbDrone.Core.WatchOrders
             }
         }
 
-        public void Handle(SeriesScannedEvent message)
+        public void Handle(SeriesAddedEvent message)
         {
-            if (message.Series.FranchiseId > 0)
+            QueueFolderOwner(message.Series);
+        }
+
+        public void Handle(SeriesDeletedEvent message)
+        {
+            foreach (var series in message.Series)
             {
-                Recompute(message.Series.FranchiseId);
+                QueueFolderOwner(series);
             }
+        }
+
+        // The shared tvshow.nfo lists every entry of the folder: when one joins or leaves, the owner (lowest id) rewrites it.
+        private void QueueFolderOwner(Series series)
+        {
+            if (series.FranchiseId <= 0)
+            {
+                return;
+            }
+
+            var owner = (_seriesRepository.FindByFranchiseId(series.FranchiseId) ?? new List<Series>())
+                        .Where(s => s.Format != AnimeFormat.Movie && s.Path.PathEquals(series.Path))
+                        .OrderBy(s => s.Id)
+                        .FirstOrDefault();
+
+            if (owner != null && owner.Id != series.Id)
+            {
+                Rescan(new[] { owner.Id });
+            }
+        }
+
+        private void Rescan(IEnumerable<int> seriesIds)
+        {
+            _commandQueueManager.PushMany(seriesIds.Select(id => new RescanSeriesCommand(id)).ToList());
         }
 
         // episodeId -> (after season, before season, before episode) for every output-season-0 episode the order lists

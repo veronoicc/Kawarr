@@ -42,100 +42,16 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
             _detectNfo = detectNfo;
         }
 
-        private static readonly Regex SeriesImagesRegex = new Regex(@"^(?<type>poster|banner|fanart)\.(?:png|jpg)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex SeasonImagesRegex = new Regex(@"^season(?<season>\d{2,}|-all|-specials)-(?<type>poster|banner|fanart)\.(?:png|jpg)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly Regex EpisodeImageRegex = new Regex(@"-thumb\.(?:png|jpg)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
         public override string Name => "Kodi (XBMC) / Emby";
 
         public override string GetFilenameAfterMove(Series series, EpisodeFile episodeFile, MetadataFile metadataFile)
         {
-            var episodeFilePath = Path.Combine(series.Path, episodeFile.RelativePath);
-
-            if (metadataFile.Type == MetadataType.EpisodeImage)
-            {
-                return GetEpisodeImageFilename(episodeFilePath);
-            }
-
-            if (metadataFile.Type == MetadataType.EpisodeMetadata)
-            {
-                return GetEpisodeMetadataFilename(episodeFilePath);
-            }
-
-            _logger.Debug("Unknown episode file metadata: {0}", metadataFile.RelativePath);
-            return Path.Combine(series.Path, metadataFile.RelativePath);
+            return NfoFileNaming.GetFilenameAfterMove(_logger, series, episodeFile, metadataFile);
         }
 
         public override MetadataFile FindMetadataFile(Series series, string path)
         {
-            var filename = Path.GetFileName(path);
-
-            if (filename == null)
-            {
-                return null;
-            }
-
-            var metadata = new MetadataFile
-            {
-                SeriesId = series.Id,
-                Consumer = GetType().Name,
-                RelativePath = series.Path.GetRelativePath(path)
-            };
-
-            if (SeriesImagesRegex.IsMatch(filename))
-            {
-                metadata.Type = MetadataType.SeriesImage;
-                return metadata;
-            }
-
-            var seasonMatch = SeasonImagesRegex.Match(filename);
-
-            if (seasonMatch.Success)
-            {
-                metadata.Type = MetadataType.SeasonImage;
-
-                var seasonNumberMatch = seasonMatch.Groups["season"].Value;
-
-                if (seasonNumberMatch.Contains("specials"))
-                {
-                    metadata.SeasonNumber = 0;
-                }
-                else if (int.TryParse(seasonNumberMatch, out var seasonNumber))
-                {
-                    metadata.SeasonNumber = seasonNumber;
-                }
-                else
-                {
-                    return null;
-                }
-
-                return metadata;
-            }
-
-            if (EpisodeImageRegex.IsMatch(filename))
-            {
-                metadata.Type = MetadataType.EpisodeImage;
-                return metadata;
-            }
-
-            if (filename.Equals("tvshow.nfo", StringComparison.OrdinalIgnoreCase))
-            {
-                metadata.Type = MetadataType.SeriesMetadata;
-                return metadata;
-            }
-
-            var parseResult = Parser.Parser.ParseTitle(filename);
-
-            if (parseResult != null &&
-                !parseResult.FullSeason &&
-                Path.GetExtension(filename).Equals(".nfo", StringComparison.OrdinalIgnoreCase) &&
-                _detectNfo.IsXbmcNfoFile(path))
-            {
-                metadata.Type = MetadataType.EpisodeMetadata;
-                return metadata;
-            }
-
-            return null;
+            return NfoFileNaming.FindMetadataFile(GetType().Name, _detectNfo, series, path, "tvshow.nfo");
         }
 
         public override MetadataFileResult SeriesMetadata(Series series, SeriesMetadataReason reason)
@@ -406,7 +322,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
             xw.Flush();
             var xmlResult = sw.ToString();
 
-            return new MetadataFileResult(GetEpisodeMetadataFilename(episodeFile.RelativePath), xmlResult.Trim(Environment.NewLine.ToCharArray()));
+            return new MetadataFileResult(NfoFileNaming.GetEpisodeMetadataFilename(episodeFile.RelativePath), xmlResult.Trim(Environment.NewLine.ToCharArray()));
         }
 
         public override List<ImageFileResult> SeriesImages(Series series)
@@ -456,7 +372,7 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
 
                 return new List<ImageFileResult>
                    {
-                       new ImageFileResult(GetEpisodeImageFilename(episodeFile.RelativePath), screenshot.RemoteUrl)
+                       new ImageFileResult(NfoFileNaming.GetEpisodeImageFilename(episodeFile.RelativePath), screenshot.RemoteUrl)
                    };
             }
             catch (Exception ex)
@@ -493,19 +409,9 @@ namespace NzbDrone.Core.Extras.Metadata.Consumers.Xbmc
             }
         }
 
-        private string GetEpisodeMetadataFilename(string episodeFilePath)
-        {
-            return Path.ChangeExtension(episodeFilePath, "nfo");
-        }
-
-        private string GetEpisodeImageFilename(string episodeFilePath)
-        {
-            return Path.ChangeExtension(episodeFilePath, "").Trim('.') + "-thumb.jpg";
-        }
-
         private bool GetExistingWatchedStatus(Series series, string episodeFilePath)
         {
-            var fullPath = Path.Combine(series.Path, GetEpisodeMetadataFilename(episodeFilePath));
+            var fullPath = Path.Combine(series.Path, NfoFileNaming.GetEpisodeMetadataFilename(episodeFilePath));
 
             if (!_diskProvider.FileExists(fullPath))
             {

@@ -5,9 +5,12 @@ using System.Linq.Expressions;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.MediaFiles.Commands;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.Tv.Events;
 using NzbDrone.Core.WatchOrders;
 
 namespace NzbDrone.Core.Test.WatchOrders
@@ -37,7 +40,7 @@ namespace NzbDrone.Core.Test.WatchOrders
 
             Mocker.GetMock<ISeriesRepository>()
                   .Setup(s => s.FindByFranchiseId(Franchise))
-                  .Returns(new List<Series> { new Series { Id = 1, AniDbId = Tv, FranchiseId = Franchise }, new Series { Id = 2, AniDbId = Sequel, FranchiseId = Franchise } });
+                  .Returns(new List<Series> { new Series { Id = 1, AniDbId = Tv, FranchiseId = Franchise, Path = "/anime" }, new Series { Id = 2, AniDbId = Sequel, FranchiseId = Franchise, Path = "/anime" } });
             Mocker.GetMock<IEpisodeRepository>()
                   .Setup(e => e.GetEpisodesBySeriesIds(It.IsAny<List<int>>()))
                   .Returns(() => _episodes);
@@ -144,6 +147,58 @@ namespace NzbDrone.Core.Test.WatchOrders
             extra.AiredBeforeSeasonNumber.Should().Be(2);
             extra.AiredBeforeEpisodeNumber.Should().Be(1);
             Special(1).AiredBeforeSeasonNumber.Should().Be(2);
+        }
+
+        [Test]
+        public void should_place_release_fallback_special_at_its_own_release_position()
+        {
+            var extra = Ep(1, 0, 5, "S5");
+            _episodes.Add(extra);
+
+            // Release order: ... 7525:11, S5, 7525:12, 9134:1 ... while the default order would put a special before 9134:1
+            var items = _release.Items.ToList();
+            items.Insert(11, new WatchOrderItem { AniDbId = Tv, AniDbEpisodeNumber = "S5" });
+            _release = Order(WatchOrderKind.Release, items);
+
+            Subject.Recompute(Franchise);
+
+            extra.AiredBeforeSeasonNumber.Should().Be(1);
+            extra.AiredBeforeEpisodeNumber.Should().Be(12);
+            Special(1).AiredBeforeSeasonNumber.Should().Be(2);
+        }
+
+        [Test]
+        public void should_rescan_only_the_entries_whose_rows_changed_and_stop_after_one_round()
+        {
+            Subject.Recompute(Franchise);
+            Subject.Recompute(Franchise);
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.Is<List<RescanSeriesCommand>>(l => l.Count == 1 && l[0].SeriesId == 1)), Times.Once());
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.IsAny<List<RescanSeriesCommand>>()), Times.Once());
+        }
+
+        [Test]
+        public void should_rescan_the_folder_owner_when_an_entry_is_added()
+        {
+            Subject.Handle(new SeriesAddedEvent(new Series { Id = 2, FranchiseId = Franchise, Path = "/anime" }));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.Is<List<RescanSeriesCommand>>(l => l.Count == 1 && l[0].SeriesId == 1)), Times.Once());
+        }
+
+        [Test]
+        public void should_rescan_the_folder_owner_when_an_entry_is_removed()
+        {
+            Subject.Handle(new SeriesDeletedEvent(new List<Series> { new Series { Id = 2, FranchiseId = Franchise, Path = "/anime" } }, false, false));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.Is<List<RescanSeriesCommand>>(l => l.Count == 1 && l[0].SeriesId == 1)), Times.Once());
+        }
+
+        [Test]
+        public void should_not_rescan_when_the_added_entry_owns_the_folder_itself()
+        {
+            Subject.Handle(new SeriesAddedEvent(new Series { Id = 1, FranchiseId = Franchise, Path = "/anime" }));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.IsAny<List<RescanSeriesCommand>>()), Times.Never());
         }
     }
 }

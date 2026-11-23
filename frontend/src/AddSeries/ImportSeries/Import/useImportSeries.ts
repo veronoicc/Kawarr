@@ -40,13 +40,23 @@ export const useImportSeries = () => {
         const item = items.find((i) => i.id === id);
         const selectedSeries = item?.selectedSeries;
 
-        // Make sure we have a selected series and the same series hasn't been added yet.
-        if (
-          selectedSeries &&
-          !acc.some((a) => a.aniDbId === selectedSeries.aniDbId)
-        ) {
-          const newSeries: Series = {
-            ...selectedSeries,
+        if (!item || !selectedSeries) {
+          return acc;
+        }
+
+        // The selected entry plus, when requested, every other entry the folder's files resolve to.
+        const candidates = item.addAllEntries
+          ? [selectedSeries, ...(item.folderEntries ?? [])]
+          : [selectedSeries];
+
+        candidates.forEach((candidate) => {
+          // Make sure the same entry hasn't been added yet.
+          if (acc.some((a) => a.aniDbId === candidate.aniDbId)) {
+            return;
+          }
+
+          acc.push({
+            ...candidate,
             monitored: true,
             monitorNewItems: 'all',
             qualityProfileId: item.qualityProfileId,
@@ -58,13 +68,10 @@ export const useImportSeries = () => {
               searchForCutoffUnmetEpisodes: false,
             },
             tags: [],
-          };
+          });
+        });
 
-          newSeries.path = item.path;
-
-          addedIds.push(id);
-          acc.push(newSeries);
-        }
+        addedIds.push(id);
 
         return acc;
       }, []);

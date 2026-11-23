@@ -19,11 +19,16 @@ type AddSeriesPayload = AddSeries &
 
 const DEFAULT_SERIES: AddSeries[] = [];
 
-export const useLookupSeries = (query: string, isEnabled = true) => {
+export const useLookupSeries = (
+  query: string,
+  isEnabled = true,
+  isFolderName = false
+) => {
   const result = useApiQuery<AddSeries[]>({
     path: '/series/lookup',
     queryParams: {
       term: query,
+      isFolderName,
     },
     queryOptions: {
       enabled: isEnabled && !!query,

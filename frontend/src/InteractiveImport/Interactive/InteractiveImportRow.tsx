@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelect } from 'App/Select/SelectContext';
 import Icon from 'Components/Icon';
+import IconButton from 'Components/Link/IconButton';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import TableRowCellButton from 'Components/Table/Cells/TableRowCellButton';
@@ -26,15 +27,18 @@ import ReleaseType from 'InteractiveImport/ReleaseType';
 import SelectReleaseTypeModal from 'InteractiveImport/ReleaseType/SelectReleaseTypeModal';
 import SelectSeasonModal from 'InteractiveImport/Season/SelectSeasonModal';
 import SelectSeriesModal from 'InteractiveImport/Series/SelectSeriesModal';
+import useIdentifyViaAniDb from 'InteractiveImport/useIdentifyViaAniDb';
 import { useUpdateInteractiveImportItem } from 'InteractiveImport/useInteractiveImport';
 import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
 import Series from 'Series/Series';
+import useSeries from 'Series/useSeries';
 import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import { SelectStateInputProps } from 'typings/props';
 import Rejection from 'typings/Rejection';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
+import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import InteractiveImportRowCellPlaceholder from './InteractiveImportRowCellPlaceholder';
 import styles from './InteractiveImportRow.module.css';
@@ -57,6 +61,7 @@ interface InteractiveImportRowProps {
   id: number;
   allowSeriesChange: boolean;
   relativePath: string;
+  path: string;
   series?: Series;
   seasonNumber?: number;
   episodes?: Episode[];
@@ -83,6 +88,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     id,
     allowSeriesChange,
     relativePath,
+    path,
     series,
     seasonNumber,
     episodes = [],
@@ -107,6 +113,9 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   const { useIsSelected } = useSelect<InteractiveImport>();
   const isSelected = useIsSelected(id);
   const { updateInteractiveImportItem } = useUpdateInteractiveImportItem();
+  const { seriesMap } = useSeries();
+  const { mutate: identify, isPending: isIdentifying } = useIdentifyViaAniDb();
+  const [identifyMessage, setIdentifyMessage] = useState<string | null>(null);
 
   const isSeriesColumnVisible = useMemo(
     () => columns.find((c) => c.name === 'series')?.isVisible ?? false,
@@ -370,16 +379,58 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     ]
   );
 
+  const onIdentifyPress = useCallback(() => {
+    setIdentifyMessage(null);
+
+    identify(
+      { path },
+      {
+        onSuccess: ({ aniDbId, seriesId, episodeId }) => {
+          const identifiedSeries = seriesId ? seriesMap.get(seriesId) : null;
+
+          if (!identifiedSeries || !episodeId) {
+            setIdentifyMessage(
+              translate('IdentifyViaAniDbNotInLibrary', { aniDbId })
+            );
+
+            return;
+          }
+
+          // Only the episode id is needed; the reprocess response fills in the rest of the row.
+          updateInteractiveImportItem(id, {
+            series: identifiedSeries,
+            seasonNumber: undefined,
+            episodes: [{ id: episodeId } as Episode],
+          });
+
+          onReprocessItems([id]);
+          selectRowAfterChange();
+        },
+        onError: (error) => {
+          setIdentifyMessage(
+            error.statusCode === 404
+              ? translate('IdentifyViaAniDbNotFound')
+              : getErrorMessage(error)
+          );
+        },
+      }
+    );
+  }, [
+    id,
+    path,
+    identify,
+    seriesMap,
+    updateInteractiveImportItem,
+    onReprocessItems,
+    selectRowAfterChange,
+  ]);
+
   const seriesTitle = series ? series.title : '';
 
   const episodeInfo = episodes.map((episode) => {
     return (
       <div key={episode.id}>
         {episode.episodeNumber}
-
-        {episode.absoluteEpisodeNumber == null
-          ? ''
-          : ` (${episode.absoluteEpisodeNumber})`}
 
         {` - ${episode.title}`}
       </div>
@@ -456,6 +507,18 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
           episodeInfo
         )}
       </TableRowCellButton>
+
+      <TableRowCell>
+        {episodes.map((episode) => (
+          <div key={episode.id}>{episode.absoluteEpisodeNumber ?? ''}</div>
+        ))}
+      </TableRowCell>
+
+      <TableRowCell>
+        {episodes.map((episode) => (
+          <div key={episode.id}>{episode.aniDbEpisodeNumber ?? ''}</div>
+        ))}
+      </TableRowCell>
 
       <TableRowCellButton
         title={translate('ClickToChangeReleaseGroup')}
@@ -560,9 +623,28 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
         ) : null}
       </TableRowCell>
 
+      <TableRowCell>
+        <IconButton
+          name={isIdentifying ? icons.SPINNER : icons.SEARCH}
+          isSpinning={isIdentifying}
+          isDisabled={!allowSeriesChange || isIdentifying}
+          title={translate('IdentifyViaAniDb')}
+          onPress={onIdentifyPress}
+        />
+
+        {identifyMessage ? (
+          <Icon
+            name={icons.WARNING}
+            kind={kinds.WARNING}
+            title={identifyMessage}
+          />
+        ) : null}
+      </TableRowCell>
+
       <SelectSeriesModal
         isOpen={selectModalOpen === 'series'}
         modalTitle={modalTitle}
+        franchiseId={series?.franchiseId}
         onSeriesSelect={onSeriesSelect}
         onModalClose={onSelectModalClose}
       />

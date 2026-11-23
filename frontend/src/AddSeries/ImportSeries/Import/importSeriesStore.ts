@@ -33,6 +33,8 @@ export interface ImportSeriesItem {
   qualityProfileId: number;
   relativePath: string;
   selectedSeries?: Series;
+  folderEntries?: readonly Series[];
+  addAllEntries?: boolean;
   name: string;
   hasSearched: boolean;
 }

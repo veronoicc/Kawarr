@@ -34,4 +34,12 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         {
         }
     }
+
+    public class AniDbNotConfiguredException : AniDbException
+    {
+        public AniDbNotConfiguredException()
+            : base("AniDB username and password are required to identify files (Settings > Metadata Sources)")
+        {
+        }
+    }
 }

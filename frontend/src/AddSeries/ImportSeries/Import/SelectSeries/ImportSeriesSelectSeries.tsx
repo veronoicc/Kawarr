@@ -72,9 +72,11 @@ function ImportSeriesSelectSeries({
   const isCurrentLookupQueueItem = useIsCurrentLookupQueueItem(id);
   const isQueued = useIsCurrentItemQueued(id);
 
+  // The unedited folder name is cleaned server-side (release groups, quality tags); typed terms are searched as-is.
   const { isFetching, isFetched, error, data } = useLookupSeries(
     query,
-    isCurrentLookupQueueItem
+    isCurrentLookupQueueItem,
+    query === name
   );
 
   const errorMessage = getErrorMessage(error);

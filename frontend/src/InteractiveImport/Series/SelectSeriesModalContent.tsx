@@ -54,6 +54,7 @@ const bodyPadding = dimensions.pageContentBodyPadding;
 
 interface SelectSeriesModalContentProps {
   modalTitle: string;
+  franchiseId?: number;
   onSeriesSelect(series: Series): void;
   onModalClose(): void;
 }
@@ -99,12 +100,13 @@ function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
 }
 
 function SelectSeriesModalContent(props: SelectSeriesModalContentProps) {
-  const { modalTitle, onSeriesSelect, onModalClose } = props;
+  const { modalTitle, franchiseId, onSeriesSelect, onModalClose } = props;
 
   const listRef = useRef<List<RowItemData>>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { data: allSeries = [] } = useSeries();
   const [filter, setFilter] = useState('');
+  const [showAllFranchises, setShowAllFranchises] = useState(false);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const windowHeight = window.innerHeight;
 
@@ -152,6 +154,10 @@ function SelectSeriesModalContent(props: SelectSeriesModalContentProps) {
     [setFilter]
   );
 
+  const onShowAllFranchisesPress = useCallback(() => {
+    setShowAllFranchises(true);
+  }, [setShowAllFranchises]);
+
   const onSeriesSelectWrapper = useCallback(
     (seriesId: number) => {
       const series = allSeries.find((s) => s.id === seriesId) as Series;
@@ -170,11 +176,14 @@ function SelectSeriesModalContent(props: SelectSeriesModalContentProps) {
     () =>
       sortedSeries.filter(
         (item) =>
-          item.title.toLowerCase().includes(filter.toLowerCase()) ||
-          item.tvdbId.toString().includes(filter) ||
-          item.imdbId?.includes(filter)
+          (!franchiseId ||
+            showAllFranchises ||
+            item.franchiseId === franchiseId) &&
+          (item.title.toLowerCase().includes(filter.toLowerCase()) ||
+            item.tvdbId.toString().includes(filter) ||
+            item.imdbId?.includes(filter))
       ),
-    [sortedSeries, filter]
+    [sortedSeries, filter, franchiseId, showAllFranchises]
   );
 
   return (
@@ -223,6 +232,12 @@ function SelectSeriesModalContent(props: SelectSeriesModalContentProps) {
       </ModalBody>
 
       <ModalFooter>
+        {franchiseId && !showAllFranchises ? (
+          <Button onPress={onShowAllFranchisesPress}>
+            {translate('ShowEntriesFromOtherFranchises')}
+          </Button>
+        ) : null}
+
         <Button onPress={onModalClose}>{translate('Cancel')}</Button>
       </ModalFooter>
     </ModalContent>

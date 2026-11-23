@@ -103,6 +103,16 @@ const COLUMNS = [
     isVisible: true,
   },
   {
+    name: 'absoluteEpisodeNumber',
+    label: () => translate('AbsoluteNumberAbbreviation'),
+    isVisible: true,
+  },
+  {
+    name: 'aniDbEpisodeNumber',
+    label: () => translate('AniDbNumberAbbreviation'),
+    isVisible: true,
+  },
+  {
     name: 'releaseGroup',
     label: () => translate('ReleaseGroup'),
     isVisible: true,
@@ -157,6 +167,11 @@ const COLUMNS = [
       title: () => translate('Rejections'),
     }),
     isSortable: true,
+    isVisible: true,
+  },
+  {
+    name: 'identify',
+    label: '',
     isVisible: true,
   },
 ];

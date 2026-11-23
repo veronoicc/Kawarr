@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.ImportLists.Exclusions;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MetadataSource;
+using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.SeriesStats;
 using Sonarr.Http;
@@ -17,20 +18,34 @@ public class SeriesLookupController : Controller
     private readonly IBuildFileNames _fileNameBuilder;
     private readonly IMapCoversToLocal _coverMapper;
     private readonly IImportListExclusionService _importListExclusionService;
+    private readonly ILibraryFolderResolver _folderResolver;
 
-    public SeriesLookupController(ISearchForNewSeries searchProxy, IBuildFileNames fileNameBuilder, IMapCoversToLocal coverMapper, IImportListExclusionService importListExclusionService)
+    public SeriesLookupController(ISearchForNewSeries searchProxy, IBuildFileNames fileNameBuilder, IMapCoversToLocal coverMapper, IImportListExclusionService importListExclusionService, ILibraryFolderResolver folderResolver)
     {
         _searchProxy = searchProxy;
         _fileNameBuilder = fileNameBuilder;
         _coverMapper = coverMapper;
         _importListExclusionService = importListExclusionService;
+        _folderResolver = folderResolver;
     }
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<IEnumerable<SeriesResource>> Search([FromQuery] string term)
+    public Ok<IEnumerable<SeriesResource>> Search([FromQuery] string term, [FromQuery] bool isFolderName = false)
     {
-        var results = _searchProxy.SearchForNewSeries(term);
+        var results = _searchProxy.SearchForNewSeries(isFolderName ? LibraryFolderResolver.CleanFolderName(term) : term);
+        return TypedResults.Ok(MapToResource(results));
+    }
+
+    // Entries the video files of a library folder resolve to (library import "add all entries").
+    [HttpGet("folder")]
+    [Produces("application/json")]
+    public Ok<IEnumerable<SeriesResource>> LookupFolder([FromQuery] string path)
+    {
+        var results = _folderResolver.ResolveAniDbIds(path)
+            .SelectMany(_searchProxy.SearchForNewSeriesByAniDbId)
+            .ToList();
+
         return TypedResults.Ok(MapToResource(results));
     }
 

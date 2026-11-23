@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSelect } from 'App/Select/SelectContext';
 import CheckInput from 'Components/Form/CheckInput';
 import MonitorEpisodesSelectInput from 'Components/Form/Select/MonitorEpisodesSelectInput';
@@ -17,6 +17,7 @@ import {
   useImportSeriesItem,
 } from './importSeriesStore';
 import ImportSeriesSelectSeries from './SelectSeries/ImportSeriesSelectSeries';
+import useFolderEntries from './useFolderEntries';
 import styles from './ImportSeriesCard.module.css';
 
 function getMatchStatusLabel(eligibility: ImportSeriesEligibility) {
@@ -52,8 +53,13 @@ function ImportSeriesCard({
 
   const item = useImportSeriesItem(unmappedFolder.id);
 
-  const { relativePath, monitor, qualityProfileId, selectedSeries } =
-    item ?? {};
+  const {
+    relativePath,
+    monitor,
+    qualityProfileId,
+    selectedSeries,
+    addAllEntries,
+  } = item ?? {};
 
   const { setItemStates, toggleSelected, useIsSelected } =
     useSelect<ImportSeriesItem>();
@@ -95,6 +101,12 @@ function ImportSeriesCard({
   );
 
   const [isSearching, setIsSearching] = useState(false);
+
+  const folderEntries = useFolderEntries(unmappedFolder.path, !!selectedSeries);
+
+  useEffect(() => {
+    updateImportSeriesItem({ id, folderEntries });
+  }, [id, folderEntries]);
 
   return (
     <div
@@ -209,6 +221,22 @@ function ImportSeriesCard({
                 onChange={handleInputChange}
               />
             </div>
+
+            {folderEntries.length > 1 ? (
+              <div className={styles.setting}>
+                <div className={styles.settingLabel}>
+                  {translate('AddAllEntriesInFolder', {
+                    count: folderEntries.length,
+                  })}
+                </div>
+
+                <CheckInput
+                  name="addAllEntries"
+                  value={addAllEntries ?? false}
+                  onChange={handleInputChange}
+                />
+              </div>
+            ) : null}
           </div>
         )}
       </div>

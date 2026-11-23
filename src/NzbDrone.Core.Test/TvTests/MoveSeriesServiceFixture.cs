@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -350,6 +351,61 @@ namespace NzbDrone.Core.Test.TvTests
             // B is alone in the folder at the end and takes the franchise folder with it
             Mocker.GetMock<IFranchiseService>()
                   .Verify(v => v.MovePath(5, source, destinationB), Times.Once());
+        }
+
+        [Test]
+        public void should_leave_the_sibling_file_in_a_same_named_unmapped_folder_and_roll_back_on_failure()
+        {
+            var sibling = GivenSharedFolderWithSibling();
+            var source = _command.SourcePath;
+            var destination = _command.DestinationPath;
+
+            _series.PendingPath = destination;
+            sibling.PendingPath = @"C:\Test\TV3\Series".AsOsAgnostic();
+
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(b => b.GetUnmappedFolder(It.IsAny<Series>(), null))
+                  .Returns("Oreimo");
+
+            var folder = Path.Combine(source, "Oreimo", "Season 01");
+            var fileA = Path.Combine(folder, "A - S01E01.mkv");
+            var fileA2 = Path.Combine(folder, "A - S01E02.mkv");
+            var fileB = Path.Combine(folder, "B - S01E01.mkv");
+            var subtitleB = Path.Combine(folder, "B - S01E01.en.srt");
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(m => m.GetFilesBySeries(_series.Id))
+                  .Returns(new List<EpisodeFile>
+                  {
+                      new EpisodeFile { RelativePath = Path.Combine("Oreimo", "Season 01", "A - S01E01.mkv") },
+                      new EpisodeFile { RelativePath = Path.Combine("Oreimo", "Season 01", "A - S01E02.mkv") }
+                  });
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(m => m.GetFilesBySeries(sibling.Id))
+                  .Returns(new List<EpisodeFile> { new EpisodeFile { RelativePath = Path.Combine("Oreimo", "Season 01", "B - S01E01.mkv") } });
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(folder, false)).Returns(new[] { fileA, fileA2, fileB, subtitleB });
+
+            // The second transfer fails: the first one has to go back
+            Mocker.GetMock<IDiskTransferService>()
+                  .Setup(t => t.TransferFile(fileA2, It.IsAny<string>(), TransferMode.Move))
+                  .Throws(new InvalidOperationException("boom"));
+
+            Subject.Execute(_command);
+
+            var transfer = Mocker.GetMock<IDiskTransferService>();
+
+            transfer.Verify(t => t.TransferFolder(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
+            transfer.Verify(t => t.TransferFile(fileB, It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
+            transfer.Verify(t => t.TransferFile(subtitleB, It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
+            transfer.Verify(t => t.TransferFile(Path.Combine(destination, "Oreimo", "Season 01", "A - S01E01.mkv"), fileA, TransferMode.Move), Times.Once());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == _series.Id && s.Path == source && s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+
+            ExceptionVerification.ExpectedErrors(1);
         }
     }
 }

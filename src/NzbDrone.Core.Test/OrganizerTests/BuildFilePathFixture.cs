@@ -189,6 +189,28 @@ namespace NzbDrone.Core.Test.OrganizerTests
         }
 
         [Test]
+        public void should_make_the_unmapped_folder_unique_when_two_entries_of_the_franchise_render_the_same_name()
+        {
+            var series = GivenOreimoSequel();
+            series.Id = 2;
+            _namingConfig.OutputNumbering = OutputNumbering.AniDb;
+            _namingConfig.UnmappedFolderFormat = "Oreimo";
+
+            Mocker.GetMock<ISeriesRepository>()
+                  .Setup(r => r.FindByFranchiseId(5))
+                  .Returns(new List<Series> { new Series { Id = 1, AniDbId = 7525, FranchiseId = 5, Title = "Other" }, series });
+
+            Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv")
+                   .Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), "Oreimo [anidb-9134]", "Season 01"));
+
+            // A distinct name needs no suffix
+            _namingConfig.UnmappedFolderFormat = "{Entry Title}";
+
+            Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv")
+                   .Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01"));
+        }
+
+        [Test]
         public void should_not_use_the_unmapped_folder_in_entry_layout()
         {
             var series = GivenOreimoSequel();

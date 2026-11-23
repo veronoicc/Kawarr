@@ -56,6 +56,7 @@ namespace NzbDrone.Core.Organizer
         private readonly ICached<bool> _requiresAbsoluteEpisodeNumberCache;
         private readonly ICached<bool> _patternHasEpisodeIdentifierCache;
         private readonly IFranchiseRepository _franchiseRepository;
+        private readonly ISeriesRepository _seriesRepository;
         private readonly Logger _logger;
 
         private static readonly Regex TitleRegex = new Regex(@"(?<escaped>\{\{|\}\})|\{(?<prefix>[- ._\[(]*)(?<token>(?:[a-z0-9]+)(?:(?<separator>[- ._]+)(?:[a-z0-9]+)){0,2})(?::(?<customFormat>[ ,a-z0-9+-]+(?<![- ])))?(?<suffix>[- ._)\]]*)\}",
@@ -145,6 +146,7 @@ namespace NzbDrone.Core.Organizer
                                IUpdateMediaInfo mediaInfoUpdater,
                                ICustomFormatCalculationService formatCalculator,
                                IFranchiseRepository franchiseRepository,
+                               ISeriesRepository seriesRepository,
                                Logger logger)
         {
             _namingConfigService = namingConfigService;
@@ -152,6 +154,7 @@ namespace NzbDrone.Core.Organizer
             _mediaInfoUpdater = mediaInfoUpdater;
             _formatCalculator = formatCalculator;
             _franchiseRepository = franchiseRepository;
+            _seriesRepository = seriesRepository;
             _episodeFormatCache = cacheManager.GetCache<EpisodeFormat[]>(GetType(), "episodeFormat");
             _absoluteEpisodeFormatCache = cacheManager.GetCache<AbsoluteEpisodeFormat[]>(GetType(), "absoluteEpisodeFormat");
             _requiresEpisodeTitleCache = cacheManager.GetCache<bool>(GetType(), "requiresEpisodeTitle");
@@ -415,7 +418,22 @@ namespace NzbDrone.Core.Organizer
         {
             namingConfig ??= _namingConfigService.GetConfig();
 
-            return RenderFolder(namingConfig.UnmappedFolderFormat, series, namingConfig);
+            var folder = RenderFolder(namingConfig.UnmappedFolderFormat, series, namingConfig);
+
+            // AniDB numbering puts every episode of every entry below this folder, so two in-library entries of the franchise
+            // that render the same name would collide on S01E01 etc.
+            if (namingConfig.FolderGrouping == FolderGrouping.Franchise && namingConfig.OutputNumbering == OutputNumbering.AniDb && series.FranchiseId > 0)
+            {
+                var clash = (_seriesRepository.FindByFranchiseId(series.FranchiseId) ?? new List<Series>())
+                            .Any(s => s.Id != series.Id && RenderFolder(namingConfig.UnmappedFolderFormat, s, namingConfig).Equals(folder, StringComparison.OrdinalIgnoreCase));
+
+                if (clash)
+                {
+                    folder = $"{folder} [anidb-{series.AniDbId}]";
+                }
+            }
+
+            return folder;
         }
 
         public string GetMovieName(Series series, NamingConfig namingConfig = null)

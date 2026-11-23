@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FizzWare.NBuilder;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
@@ -190,20 +191,35 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         [Test]
         public void should_skip_the_scan_of_an_entry_that_was_scanned_while_waiting_for_the_folder()
         {
+            using var firstInScan = new System.Threading.ManualResetEventSlim(false);
+            using var release = new System.Threading.ManualResetEventSlim(false);
+            var listings = 0;
+
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.GetFiles(_sharedFolder, true))
                   .Returns(() =>
                   {
-                      System.Threading.Thread.Sleep(400);
+                      if (System.Threading.Interlocked.Increment(ref listings) == 1)
+                      {
+                          firstInScan.Set();
+                          release.Wait(System.TimeSpan.FromSeconds(10));
+                      }
+
                       return new[] { _firstFile, _secondFile, _newFile };
                   });
 
             var running = System.Threading.Tasks.Task.Run(() => Subject.Scan(_first));
 
-            System.Threading.Thread.Sleep(100);
+            firstInScan.Wait(System.TimeSpan.FromSeconds(10));
 
-            Subject.Scan(_second);
+            // The second scan must stay blocked on the folder lock while the first one is listing
+            var second = System.Threading.Tasks.Task.Run(() => Subject.Scan(_second));
+
+            second.Wait(System.TimeSpan.FromMilliseconds(300)).Should().BeFalse();
+
+            release.Set();
             running.Wait();
+            second.Wait();
 
             // Video and non-video listing of the first scan only
             Mocker.GetMock<IDiskProvider>()

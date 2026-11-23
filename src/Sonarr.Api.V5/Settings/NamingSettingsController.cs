@@ -30,7 +30,7 @@ public class NamingSettingsController : RestController<NamingSettingsResource>
         SharedValidator.RuleFor(c => c.EpisodeFormat).ValidEpisodeFormat();
         SharedValidator.RuleFor(c => c.FranchiseFolderFormat).ValidFranchiseFolderFormat();
         SharedValidator.RuleFor(c => c.EntryFolderFormat).ValidAnimeFolderFormat();
-        SharedValidator.RuleFor(c => c.UnmappedFolderFormat).ValidAnimeFolderFormat();
+        SharedValidator.RuleFor(c => c.UnmappedFolderFormat).ValidUnmappedFolderFormat();
         SharedValidator.RuleFor(c => c.MovieFormat).ValidAnimeFolderFormat();
         SharedValidator.RuleFor(c => c.SeasonFolderFormat).ValidSeasonFolderFormat();
         SharedValidator.RuleFor(c => c.SpecialsFolderFormat).ValidSpecialsFolderFormat();

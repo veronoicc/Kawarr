@@ -227,6 +227,19 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             validator.Validate(new NamingConfig { FranchiseFolderFormat = format }).IsValid.Should().Be(valid);
         }
 
+        [TestCase("{Entry Title}", true)]
+        [TestCase("Unmapped {AniDB Id}", true)]
+        [TestCase("{Title English}", true)]
+        [TestCase("Unmapped", false)]
+        [TestCase("{Franchise Title}", false)]
+        public void should_require_an_entry_identity_in_unmapped_folder_format(string format, bool valid)
+        {
+            var validator = new InlineValidator<NamingConfig>();
+            validator.RuleFor(c => c.UnmappedFolderFormat).ValidUnmappedFolderFormat();
+
+            validator.Validate(new NamingConfig { UnmappedFolderFormat = format }).IsValid.Should().Be(valid);
+        }
+
         [Test]
         public void should_build_entry_unmapped_and_movie_folders_from_defaults()
         {

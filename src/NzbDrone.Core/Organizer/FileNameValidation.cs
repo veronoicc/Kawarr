@@ -20,6 +20,9 @@ namespace NzbDrone.Core.Organizer
         private static readonly Regex FranchiseTitleRegex = new Regex(@"(\{franchise[- ._]title(?::[0-9-]+)?\})",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        private static readonly Regex UnmappedIdentityRegex = new Regex(@"\{(?:anidb[- ._]id|entry[- ._]title|title[- ._](?:romaji|english|native))(?::[0-9-]+)?\}",
+                                                                           RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         internal static readonly Regex OriginalTokenRegex = new Regex(@"(\{original[- ._](?:title|filename)\})",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -37,6 +40,15 @@ namespace NzbDrone.Core.Organizer
             ruleBuilder.SetValidator(new IllegalCharactersValidator());
 
             return ruleBuilder.SetValidator(new RegularExpressionValidator(FranchiseTitleRegex)).WithMessage("Must contain franchise title");
+        }
+
+        // Entries of a franchise get their own subfolder under this format, so it has to tell entries apart.
+        public static IRuleBuilderOptions<T, string> ValidUnmappedFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
+        {
+            ruleBuilder.SetValidator(new NotEmptyValidator(null));
+            ruleBuilder.SetValidator(new IllegalCharactersValidator());
+
+            return ruleBuilder.SetValidator(new RegularExpressionValidator(UnmappedIdentityRegex)).WithMessage("Must contain {AniDB Id} or an entry title");
         }
 
         public static IRuleBuilderOptions<T, string> ValidAnimeFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)

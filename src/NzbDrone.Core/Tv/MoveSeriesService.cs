@@ -70,9 +70,9 @@ namespace NzbDrone.Core.Tv
             return false;
         }
 
-        // Moves what belongs to this entry (its episode files, their extras named after them, its unmapped subfolder) and leaves the
-        // source folder to the siblings. Relative paths stay the same, so no episode file or extra row needs rewriting.
-        private void MoveOwnFiles(Series series, string sourcePath, string destinationPath)
+        // Moves what belongs to this entry (its episode files and the extras named after them, wherever they are in the folder)
+        // and leaves the source folder to the siblings. Relative paths stay the same, so no episode file or extra row needs rewriting.
+        private void MoveOwnFiles(Series series, string sourcePath, string destinationPath, List<Series> siblings)
         {
             if (!sourcePath.IsPathValid(PathValidationType.CurrentOs) || !_diskProvider.FolderExists(sourcePath))
             {
@@ -83,22 +83,22 @@ namespace NzbDrone.Core.Tv
 
             _logger.ProgressInfo("Moving the files of {0} from the shared folder '{1}' to '{2}'", series.Title, sourcePath, destinationPath);
 
+            // Video files of the siblings are never extras of this entry, even when their name starts like one of ours
+            var siblingFiles = siblings.SelectMany(s => _mediaFileService.GetFilesBySeries(s.Id))
+                                       .Select(f => Path.Combine(sourcePath, f.RelativePath))
+                                       .ToList();
+
+            var moved = new List<(string From, string To)>();
+
             try
             {
                 _diskProvider.CreateFolder(destinationPath);
-
-                var unmapped = Path.Combine(sourcePath, _filenameBuilder.GetUnmappedFolder(series));
-
-                if (_diskProvider.FolderExists(unmapped))
-                {
-                    _diskTransferService.TransferFolder(unmapped, Path.Combine(destinationPath, Path.GetFileName(unmapped)), TransferMode.Move);
-                }
 
                 foreach (var episodeFile in _mediaFileService.GetFilesBySeries(series.Id))
                 {
                     var from = Path.Combine(sourcePath, episodeFile.RelativePath);
 
-                    if (unmapped.IsParentPath(from) || !_diskProvider.FileExists(from))
+                    if (!_diskProvider.FileExists(from))
                     {
                         continue;
                     }
@@ -110,26 +110,67 @@ namespace NzbDrone.Core.Tv
 
                     var stem = Path.ChangeExtension(from, null) + ".";
                     var extras = _diskProvider.GetFiles(Path.GetDirectoryName(from), false)
-                                              .Where(f => !f.PathEquals(from) && f.StartsWith(stem, DiskProviderBase.PathStringComparison))
+                                              .Where(f => !f.PathEquals(from) &&
+                                                          f.StartsWith(stem, DiskProviderBase.PathStringComparison) &&
+                                                          !siblingFiles.Any(s => s.PathEquals(f)))
                                               .ToList();
 
                     _diskTransferService.TransferFile(from, to, TransferMode.Move);
+                    moved.Add((from, to));
 
                     foreach (var extra in extras)
                     {
-                        _diskTransferService.TransferFile(extra, Path.Combine(toFolder, Path.GetFileName(extra)), TransferMode.Move);
+                        var extraTo = Path.Combine(toFolder, Path.GetFileName(extra));
+
+                        _diskTransferService.TransferFile(extra, extraTo, TransferMode.Move);
+                        moved.Add((extra, extraTo));
                     }
                 }
 
-                var moved = UpdatePath(series.Id, destinationPath);
+                RemoveEmptyFolders(sourcePath, moved.Select(m => Path.GetDirectoryName(m.From)));
 
-                _eventAggregator.PublishEvent(new SeriesMovedEvent(moved, sourcePath, destinationPath));
+                var updated = UpdatePath(series.Id, destinationPath);
+
+                _eventAggregator.PublishEvent(new SeriesMovedEvent(updated, sourcePath, destinationPath));
             }
-            catch (IOException ex)
+            catch (Exception ex)
             {
-                _logger.Error(ex, "Unable to move the files of '{0}' from '{1}' to '{2}'. Try moving files manually", series.Title, sourcePath, destinationPath);
+                _logger.Error(ex, "Unable to move the files of '{0}' from '{1}' to '{2}', moving what was moved back. Try moving files manually", series.Title, sourcePath, destinationPath);
 
+                RollBack(moved);
+
+                // Also clears PendingPath
                 UpdatePath(series.Id, sourcePath);
+            }
+        }
+
+        private void RollBack(List<(string From, string To)> moved)
+        {
+            foreach (var (from, to) in Enumerable.Reverse(moved))
+            {
+                try
+                {
+                    _diskTransferService.TransferFile(to, from, TransferMode.Move);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error(ex, "Unable to move '{0}' back to '{1}'", to, from);
+                }
+            }
+        }
+
+        // Only directories left empty by the move, and never the shared root itself.
+        private void RemoveEmptyFolders(string root, IEnumerable<string> folders)
+        {
+            foreach (var start in folders.Distinct())
+            {
+                var folder = start;
+
+                while (folder.IsNotNullOrWhiteSpace() && root.IsParentPath(folder) && _diskProvider.FolderExists(folder) && _diskProvider.FolderEmpty(folder))
+                {
+                    _diskProvider.DeleteFolder(folder, false);
+                    folder = Path.GetDirectoryName(folder);
+                }
             }
         }
 
@@ -141,7 +182,7 @@ namespace NzbDrone.Core.Tv
 
             if (siblings.Any() && SplitsSharedFolder(siblings, destinationPath, destinationRoot))
             {
-                MoveOwnFiles(series, sourcePath, destinationPath);
+                MoveOwnFiles(series, sourcePath, destinationPath, siblings);
                 return;
             }
 

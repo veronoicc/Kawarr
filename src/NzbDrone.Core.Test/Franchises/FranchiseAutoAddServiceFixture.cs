@@ -6,6 +6,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MetadataSource.AniDb;
+using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
@@ -42,7 +43,8 @@ namespace NzbDrone.Core.Test.Franchises
                 Id = 10,
                 AniDbId = Source,
                 FranchiseId = 1,
-                FirstAired = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                FirstAired = new DateTime(2010, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Added = DateTime.UtcNow,
                 Tags = new HashSet<int>()
             };
 
@@ -76,7 +78,14 @@ namespace NzbDrone.Core.Test.Franchises
 
         private void WhenUpdated()
         {
-            Subject.HandleAsync(new SeriesUpdatedEvent(_entry));
+            Subject.HandleAsync(new SeriesUpdatedEvent(_entry, true));
+        }
+
+        private void GivenMainChain(params int[] aniDbIds)
+        {
+            Mocker.GetMock<IFranchiseService>()
+                  .Setup(f => f.GetMainStoryChain(1))
+                  .Returns(aniDbIds.Select(id => new MainStoryEntry(id, null, 12, 0)).ToList());
         }
 
         [Test]
@@ -98,11 +107,36 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_not_add_old_sequel_for_new_cours_only()
         {
-            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2019-04-01");
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2013-04-01");
 
             WhenUpdated();
 
             _added.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_add_sequel_that_aired_after_entry_was_added()
+        {
+            _entry.Added = DateTime.UtcNow.AddYears(-1);
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", DateTime.UtcNow.AddMonths(-2).ToString("yyyy-MM-dd"));
+
+            WhenUpdated();
+
+            var added = _added.Should().ContainSingle().Which;
+            added.AniDbId.Should().Be(Target);
+            added.AddOptions.Monitor.Should().Be(MonitorTypes.Future);
+        }
+
+        [Test]
+        public void should_add_future_sequel_even_when_another_entry_has_later_first_aired()
+        {
+            var other = new Series { Id = 11, AniDbId = 101, FranchiseId = 1, FirstAired = new DateTime(2098, 1, 1, 0, 0, 0, DateTimeKind.Utc), Added = DateTime.UtcNow };
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(1)).Returns(() => new List<Series> { _entry, other });
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2050-04-01");
+
+            WhenUpdated();
+
+            _added.Should().ContainSingle().Which.AniDbId.Should().Be(Target);
         }
 
         [Test]
@@ -114,6 +148,53 @@ namespace NzbDrone.Core.Test.Franchises
             WhenUpdated();
 
             _added.Should().ContainSingle().Which.AniDbId.Should().Be(Target);
+        }
+
+        [Test]
+        public void should_add_tv_sequel_for_main_story_when_source_is_on_main_chain()
+        {
+            _franchise.MonitorNewEntries = MonitorNewEntriesType.MainStory;
+            GivenMainChain(Source);
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2019-04-01");
+
+            WhenUpdated();
+
+            _added.Should().ContainSingle().Which.AniDbId.Should().Be(Target);
+        }
+
+        [Test]
+        public void should_not_add_tv_sequel_for_main_story_when_source_is_off_main_chain()
+        {
+            _franchise.MonitorNewEntries = MonitorNewEntriesType.MainStory;
+            GivenMainChain(999);
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2019-04-01");
+
+            WhenUpdated();
+
+            _added.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_not_auto_add_for_updates_that_are_not_refreshes()
+        {
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2099-04-01");
+
+            Subject.HandleAsync(new SeriesUpdatedEvent(_entry));
+
+            _added.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_fall_back_to_best_root_folder_of_source_path_when_franchise_has_none()
+        {
+            _franchise.RootFolderPath = null;
+            _entry.Path = "/anime/Source";
+            Mocker.GetMock<IRootFolderService>().Setup(r => r.GetBestRootFolderPath("/anime/Source")).Returns("/anime");
+            GivenRelation(AnimeRelationType.Sequel, "TV Series", "2099-04-01");
+
+            WhenUpdated();
+
+            _added.Should().ContainSingle().Which.RootFolderPath.Should().Be("/anime");
         }
 
         [Test]

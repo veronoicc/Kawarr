@@ -5,6 +5,7 @@ using NLog;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
+using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
 
@@ -45,6 +46,7 @@ namespace NzbDrone.Core.Franchises
         private readonly IAnimeRelationRepository _relationRepository;
         private readonly IAniDbCacheRepository _aniDbCache;
         private readonly IAddSeriesService _addSeriesService;
+        private readonly IRootFolderService _rootFolderService;
         private readonly Logger _logger;
 
         public FranchiseAutoAddService(IFranchiseService franchiseService,
@@ -52,6 +54,7 @@ namespace NzbDrone.Core.Franchises
                                        IAnimeRelationRepository relationRepository,
                                        IAniDbCacheRepository aniDbCache,
                                        IAddSeriesService addSeriesService,
+                                       IRootFolderService rootFolderService,
                                        Logger logger)
         {
             _franchiseService = franchiseService;
@@ -59,6 +62,7 @@ namespace NzbDrone.Core.Franchises
             _relationRepository = relationRepository;
             _aniDbCache = aniDbCache;
             _addSeriesService = addSeriesService;
+            _rootFolderService = rootFolderService;
             _logger = logger;
         }
 
@@ -66,7 +70,8 @@ namespace NzbDrone.Core.Franchises
         {
             var entry = message.Series;
 
-            if (entry == null || entry.FranchiseId <= 0)
+            // Only metadata refreshes look for new relatives; title re-derivation and similar updates do not.
+            if (!message.Refreshed || entry == null || entry.FranchiseId <= 0)
             {
                 return;
             }
@@ -94,11 +99,18 @@ namespace NzbDrone.Core.Franchises
             }
 
             var existing = _seriesService.AllSeriesAniDbIds().Values.ToHashSet();
-            var lastStart = _seriesService.FindByFranchiseId(franchise.Id)
-                                          .Where(s => s.FirstAired.HasValue)
-                                          .Select(s => s.FirstAired.Value)
-                                          .DefaultIfEmpty(DateTime.MinValue)
-                                          .Max();
+            var trackedSince = _seriesService.FindByFranchiseId(franchise.Id)
+                                             .Select(s => s.Added)
+                                             .DefaultIfEmpty(DateTime.UtcNow)
+                                             .Min();
+
+            bool? onChain = null;
+
+            bool SourceOnMainChain()
+            {
+                onChain ??= _franchiseService.GetMainStoryChain(franchise.Id)?.Any(c => c.AniDbId == entry.AniDbId) == true;
+                return onChain.Value;
+            }
 
             foreach (var relation in _relationRepository.FindByAniDbId(entry.AniDbId))
             {
@@ -120,7 +132,7 @@ namespace NzbDrone.Core.Franchises
                 var target = AniDbAnimeParser.Parse(cached.GetXml());
                 var format = AniDbSeriesMapper.MapFormat(target.Type, null);
 
-                if (!ShouldAdd(franchise.MonitorNewEntries, relation.RelationType, format, target.StartDate, lastStart))
+                if (!ShouldAdd(franchise.MonitorNewEntries, relation.RelationType, format, target.StartDate, trackedSince, SourceOnMainChain))
                 {
                     continue;
                 }
@@ -139,15 +151,17 @@ namespace NzbDrone.Core.Franchises
             }
         }
 
-        private static bool ShouldAdd(MonitorNewEntriesType policy, AnimeRelationType relation, AnimeFormat format, DateTime? start, DateTime lastStart)
+        // NewCoursOnly: a sequel counts as new when it has no start date yet, has not aired, or first airs after the user
+        // started tracking the franchise (earliest in-library Added), so old back-catalogue sequels are never pulled in.
+        private static bool ShouldAdd(MonitorNewEntriesType policy, AnimeRelationType relation, AnimeFormat format, DateTime? start, DateTime trackedSince, Func<bool> sourceOnMainChain)
         {
             switch (policy)
             {
                 case MonitorNewEntriesType.NewCoursOnly:
-                    return relation == AnimeRelationType.Sequel && (!start.HasValue || start.Value > lastStart);
+                    return relation == AnimeRelationType.Sequel && (!start.HasValue || start.Value > DateTime.UtcNow || start.Value > trackedSince);
 
                 case MonitorNewEntriesType.MainStory:
-                    return (MainStoryFormats.Contains(format) && relation is AnimeRelationType.Sequel or AnimeRelationType.Prequel) ||
+                    return (MainStoryFormats.Contains(format) && relation is AnimeRelationType.Sequel or AnimeRelationType.Prequel && sourceOnMainChain()) ||
                            (format == AnimeFormat.Movie && MovieRelations.Contains(relation));
 
                 case MonitorNewEntriesType.Everything:
@@ -159,7 +173,7 @@ namespace NzbDrone.Core.Franchises
         }
 
         // Unaired (or undated) entries are monitored fully; already aired ones only for future episodes.
-        private static Series CreateSeries(Franchise franchise, Series source, int aniDbId, DateTime? start)
+        private Series CreateSeries(Franchise franchise, Series source, int aniDbId, DateTime? start)
         {
             var unaired = !start.HasValue || start.Value > DateTime.UtcNow;
 
@@ -167,7 +181,7 @@ namespace NzbDrone.Core.Franchises
             {
                 AniDbId = aniDbId,
                 QualityProfileId = franchise.QualityProfileId,
-                RootFolderPath = string.IsNullOrWhiteSpace(franchise.RootFolderPath) ? source.RootFolderPath : franchise.RootFolderPath,
+                RootFolderPath = string.IsNullOrWhiteSpace(franchise.RootFolderPath) ? _rootFolderService.GetBestRootFolderPath(source.Path) : franchise.RootFolderPath,
                 SeasonFolder = source.SeasonFolder,
                 Monitored = true,
                 MonitorNewItems = source.MonitorNewItems,

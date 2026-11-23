@@ -193,7 +193,7 @@ namespace NzbDrone.Core.Tv
             RecomputeArcs(series);
 
             _logger.Debug("Finished series refresh for {0}", series.Title);
-            _eventAggregator.PublishEvent(new SeriesUpdatedEvent(series));
+            _eventAggregator.PublishEvent(new SeriesUpdatedEvent(series, true));
 
             return series;
         }

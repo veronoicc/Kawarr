@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using FluentValidation;
 using NzbDrone.Core.Annotations;
 using NzbDrone.Core.Validation;
@@ -12,11 +14,15 @@ namespace NzbDrone.Core.ImportLists.Kitsu
             RuleFor(c => c.BaseUrl).ValidRootUrl();
             RuleFor(c => c.Username).NotEmpty();
 
-            RuleFor(c => c.ListStatus).Custom((status, context) =>
+            RuleFor(c => c.ListStatuses).NotEmpty().WithMessage("At least one status must be selected");
+            RuleFor(c => c.ListStatuses).Custom((statuses, context) =>
             {
-                if (!Enum.IsDefined(typeof(KitsuStatus), status))
+                foreach (var status in statuses ?? Enumerable.Empty<int>())
                 {
-                    context.AddFailure($"Invalid status: {status}");
+                    if (!Enum.IsDefined(typeof(KitsuStatus), status))
+                    {
+                        context.AddFailure($"Invalid status: {status}");
+                    }
                 }
             });
         }
@@ -32,7 +38,7 @@ namespace NzbDrone.Core.ImportLists.Kitsu
         public string Username { get; set; }
 
         [FieldDefinition(1, Label = "ImportListsKitsuSettingsListStatus", Type = FieldType.Select, SelectOptions = typeof(KitsuStatus), HelpText = "ImportListsKitsuSettingsListStatusHelpText")]
-        public int ListStatus { get; set; } = (int)KitsuStatus.Current;
+        public IEnumerable<int> ListStatuses { get; set; } = new[] { (int)KitsuStatus.Current, (int)KitsuStatus.Planned };
 
         public override NzbDroneValidationResult Validate()
         {

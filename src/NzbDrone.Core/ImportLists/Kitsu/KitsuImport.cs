@@ -87,9 +87,14 @@ namespace NzbDrone.Core.ImportLists.Kitsu
                     b.AddQueryParam("page[limit]", PageSize);
                     b.AddQueryParam("page[offset]", offset);
 
-                    if (StatusNames.TryGetValue((KitsuStatus)Settings.ListStatus, out var status))
+                    var statuses = Settings.ListStatuses
+                        .Where(s => StatusNames.ContainsKey((KitsuStatus)s))
+                        .Select(s => StatusNames[(KitsuStatus)s])
+                        .ToList();
+
+                    if (statuses.Any())
                     {
-                        b.AddQueryParam("filter[status]", status);
+                        b.AddQueryParam("filter[status]", string.Join(",", statuses));
                     }
                 });
 
@@ -110,7 +115,7 @@ namespace NzbDrone.Core.ImportLists.Kitsu
             catch (Exception ex)
             {
                 _logger.Warn(ex, "Unable to connect to import list");
-                failures.Add(new ValidationFailure(nameof(KitsuSettings.Username), $"Unable to connect to import list: {ex.Message}. Check the log surrounding this error for details."));
+                failures.Add(new ValidationFailure(nameof(KitsuSettings.Username), _localizationService.GetLocalizedString("ImportListsValidationUnableToConnectException", new Dictionary<string, object> { { "exceptionMessage", ex.Message } })));
             }
         }
 
@@ -132,7 +137,11 @@ namespace NzbDrone.Core.ImportLists.Kitsu
             var builder = new HttpRequestBuilder(Settings.BaseUrl.Trim()).SetHeader("Accept", JsonApi);
             configure(builder);
 
-            var response = _httpClient.Get(builder.Build());
+            var request = builder.Build();
+            request.RateLimit = TimeSpan.FromSeconds(1);
+            request.RateLimitKey = "kitsu";
+
+            var response = _httpClient.Get(request);
 
             return Json.Deserialize<KitsuDocument>(response.Content);
         }

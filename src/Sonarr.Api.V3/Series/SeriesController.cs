@@ -311,20 +311,10 @@ namespace Sonarr.Api.V3.Series
             resource.RootFolderPath = _rootFolderService.GetBestRootFolderPath(resource.Path);
         }
 
-        // §10.3: the entry whose Anime-Lists default TVDB season is 1 or "a" (absolute) wins, else any entry with that TVDB id; lowest AniDB id breaks ties.
         [NonAction]
         public int ResolveAniDbId(int tvdbId)
         {
-            var candidates = _mappingService.FindByTvdbId(tvdbId).OrderBy(m => m.AniDbId).ToList();
-
-            var main = candidates.FirstOrDefault(m => m.AnimeListsMapping?.DefaultTvdbSeason is "1" or "a") ?? candidates.FirstOrDefault();
-
-            if (main == null)
-            {
-                throw new BadRequestException($"No AniDB entry maps to TVDB id {tvdbId}");
-            }
-
-            return main.AniDbId;
+            return TvdbToAniDbResolver.Resolve(_mappingService, tvdbId);
         }
 
         [NonAction]

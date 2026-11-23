@@ -8,6 +8,7 @@ using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.ImportLists.MyAnimeList;
 using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Test.Framework;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.ImportListTests
 {
@@ -53,6 +54,20 @@ namespace NzbDrone.Core.Test.ImportListTests
             sent.Url.ToString().Should().Contain("status=watching");
 
             result.Series.Single().AniDbId.Should().Be(7525);
+        }
+
+        [Test]
+        public void should_not_call_mal_without_a_client_id()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.MalClientId).Returns(string.Empty);
+
+            var result = Subject.Fetch();
+
+            ExceptionVerification.ExpectedWarns(1);
+
+            result.AnyFailure.Should().BeTrue();
+            result.Series.Should().BeEmpty();
+            Mocker.GetMock<IHttpClient>().Verify(c => c.Execute(It.IsAny<HttpRequest>()), Times.Never());
         }
     }
 }

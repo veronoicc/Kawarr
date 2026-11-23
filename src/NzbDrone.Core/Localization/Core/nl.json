@@ -995,7 +995,6 @@
     "ImportListsMyAnimeListSettingsScore": "Minimumscore",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Minimumscore voor series die geïmporteerd worden",
     "ImportListsSectionDescription": "Externe bronnen die Kawarr bewaakt en waaruit series worden toegevoegd.",
-    "ImportListsSettingsSummary": "Importeer vanuit een andere {appName}-instantie of Trakt-lijsten en beheer lijstuitsluitingen",
     "ImportListsSonarrSettingsApiKeyHelpText": "API sleutel van het {appName}-instance om van te importeren",
     "ImportListsSonarrSettingsFullUrl": "Volledige URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL, inclusief poort, van het {appName}-instance om van te importeren",

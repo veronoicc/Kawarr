@@ -912,7 +912,6 @@
     "ImportListsMyAnimeListSettingsListStatusHelpText": "Loendi tüüp, millest soovid importida; kõigi loendite valimiseks määra „Kõik“",
     "ImportListsMyAnimeListSettingsScore": "Minimaalne punktisumma",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Imporditavate sarjade minimaalne punktisumma",
-    "ImportListsSettingsSummary": "Impordi teisest {appName} instantsist või Trakti loenditest ja halda loendivälistusi",
     "ImportListsSonarrSettingsApiKeyHelpText": "Imporditava {appName}-instantsi API-võti",
     "ImportListsSonarrSettingsFullUrl": "Täielik URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "Imporditava {appName}-instantsi URL koos pordiga",

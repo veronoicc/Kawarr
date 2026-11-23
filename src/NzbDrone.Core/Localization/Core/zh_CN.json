@@ -891,7 +891,6 @@
     "ImportListsMyAnimeListSettingsListStatusHelpText": "你想要导入的列表类型，设为“全部”将导入全部列表",
     "ImportListsMyAnimeListSettingsScore": "最低分数",
     "ImportListsMyAnimeListSettingsScoreHelpText": "剧集的最低导入分数",
-    "ImportListsSettingsSummary": "从另一个 {appName} 实例或 Trakt 列表导入并管理列表排除项",
     "ImportListsSonarrSettingsApiKeyHelpText": "从 {appName} 导入所需的 API 密钥",
     "ImportListsSonarrSettingsFullUrl": "完整链接",
     "ImportListsSonarrSettingsFullUrlHelpText": "网络地址：包含 {appName} 的端口",

@@ -887,7 +887,6 @@
     "ImportListsMyAnimeListSettingsListStatusHelpText": "Тип на списъка, от който искате да импортирате, задайте 'Всички' за всички списъци",
     "ImportListsMyAnimeListSettingsScore": "Минимална оценка",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Минимална оценка за предавания, които да бъдат импортирани",
-    "ImportListsSettingsSummary": "Импортирайте от друга инстанция на {appName} или от списъци на Trakt и управлявайте изключенията в списъците",
     "ImportListsSonarrSettingsApiKeyHelpText": "API ключ на инстанцията {appName}, от която ще се импортира",
     "ImportListsSonarrSettingsFullUrl": "Пълен URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL, включително порт, на инстанцията {appName}, от която ще се импортира",

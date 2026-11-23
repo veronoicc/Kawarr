@@ -18,11 +18,13 @@ namespace NzbDrone.Core.Test.ImportListTests
         [SetUp]
         public void Setup()
         {
+            _requests.Clear();
+
             Subject.Definition = new ImportListDefinition
             {
                 Id = 1,
                 Name = "Kitsu",
-                Settings = new KitsuSettings { Username = "veronoi", ListStatus = (int)KitsuStatus.Current }
+                Settings = new KitsuSettings { Username = "veronoi", ListStatuses = new[] { (int)KitsuStatus.Current, (int)KitsuStatus.Planned } }
             };
 
             Mocker.GetMock<IHttpClient>()
@@ -50,7 +52,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             System.Uri.UnescapeDataString(_requests[0].Url.ToString()).Should().Contain("filter[slug]=veronoi");
             System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[user_id]=55555");
-            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[status]=current");
+            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[status]=current,planned");
             System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("include=anime.mappings");
 
             items.Should().HaveCount(2);
@@ -58,6 +60,25 @@ namespace NzbDrone.Core.Test.ImportListTests
             items[0].AniDbId.Should().Be(7525);
             items[1].AniDbId.Should().Be(4242);
             items[1].MalId.Should().Be(7);
+        }
+
+        [Test]
+        public void should_pace_every_request_on_the_kitsu_key()
+        {
+            Subject.GetListItems();
+
+            _requests.Should().NotBeEmpty();
+            _requests.Should().OnlyContain(r => r.RateLimit == System.TimeSpan.FromSeconds(1) && r.RateLimitKey == "kitsu");
+        }
+
+        [Test]
+        public void should_join_selected_statuses_into_the_filter()
+        {
+            ((KitsuSettings)Subject.Definition.Settings).ListStatuses = new[] { (int)KitsuStatus.Completed, (int)KitsuStatus.OnHold, (int)KitsuStatus.Dropped };
+
+            Subject.GetListItems();
+
+            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[status]=completed,on_hold,dropped");
         }
 
         [Test]

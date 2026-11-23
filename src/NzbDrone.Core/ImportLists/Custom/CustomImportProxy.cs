@@ -67,7 +67,8 @@ namespace NzbDrone.Core.ImportLists.Custom
         }
 
         // A JSON array of AniDB ids, or plain text with one AniDB id per line (blank lines and '#' comments ignored).
-        private static List<int> ParseAniDbIds(string content)
+        // Malformed lines are skipped with a warning so one typo does not fail the whole list.
+        public static List<int> ParseAniDbIds(string content, Logger logger)
         {
             content = content.Trim();
 
@@ -76,11 +77,21 @@ namespace NzbDrone.Core.ImportLists.Custom
                 return JsonConvert.DeserializeObject<List<int>>(content);
             }
 
-            return content.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                          .Select(l => l.Trim())
-                          .Where(l => l.Length > 0 && !l.StartsWith('#'))
-                          .Select(l => int.Parse(l, CultureInfo.InvariantCulture))
-                          .ToList();
+            var ids = new List<int>();
+
+            foreach (var line in content.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')))
+            {
+                if (int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0)
+                {
+                    ids.Add(id);
+                }
+                else
+                {
+                    logger.Warn("Skipping malformed AniDB id line in custom list: '{0}'", line);
+                }
+            }
+
+            return ids;
         }
 
         private List<int> Execute(CustomSettings settings)
@@ -94,7 +105,7 @@ namespace NzbDrone.Core.ImportLists.Custom
             var request = new HttpRequestBuilder(baseUrl).AllowRedirect().Build();
             var response = _httpClient.Get(request);
 
-            return ParseAniDbIds(response.Content);
+            return ParseAniDbIds(response.Content, _logger);
         }
     }
 }

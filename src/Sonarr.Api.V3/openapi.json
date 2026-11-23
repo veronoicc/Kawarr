@@ -7895,6 +7895,9 @@
           },
           "addFranchise": {
             "type": "boolean"
+          },
+          "monitorNewEntries": {
+            "$ref": "#/components/schemas/MonitorNewEntriesType"
           }
         },
         "additionalProperties": false
@@ -9476,6 +9479,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "aniDbId": {
+            "type": "integer",
+            "format": "int32"
+          },
           "tvdbId": {
             "type": "integer",
             "format": "int32"
@@ -9623,10 +9630,6 @@
       "ImportListType": {
         "enum": [
           "program",
-          "plex",
-          "trakt",
-          "simkl",
-          "tmdb",
           "other",
           "advanced"
         ],
@@ -10461,6 +10464,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "MonitorNewEntriesType": {
+        "enum": [
+          "none",
+          "newCoursOnly",
+          "mainStory",
+          "everything"
+        ],
+        "type": "string"
       },
       "MonitorTypes": {
         "enum": [

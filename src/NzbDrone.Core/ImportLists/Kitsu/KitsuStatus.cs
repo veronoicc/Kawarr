@@ -4,9 +4,6 @@ namespace NzbDrone.Core.ImportLists.Kitsu
 {
     public enum KitsuStatus
     {
-        [FieldOption(label: "All")]
-        All = 0,
-
         [FieldOption(label: "Watching")]
         Current = 1,
 

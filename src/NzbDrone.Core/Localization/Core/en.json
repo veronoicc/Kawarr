@@ -1088,6 +1088,7 @@
   "ImportListsKitsuSettingsListStatusHelpText": "Type of list you want to import from, set to 'All' for all lists",
   "ImportListsKitsuSettingsUsernameHelpText": "Kitsu profile name (slug) of the library to import from",
   "ImportListsLoadError": "Unable to load Import Lists",
+  "ImportListsMyAnimeListSettingsClientIdMissing": "MyAnimeList client id is not set, add it under Settings > Metadata Sources",
   "ImportListsMyAnimeListSettingsListStatus": "List Status",
   "ImportListsMyAnimeListSettingsListStatusHelpText": "Type of list you want to import from, set to 'All' for all lists",
   "ImportListsMyAnimeListSettingsScore": "Minimum Score",

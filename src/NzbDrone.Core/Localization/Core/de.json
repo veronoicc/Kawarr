@@ -983,7 +983,6 @@
     "ImportListsMyAnimeListSettingsScore": "Mindestpunktzahl",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Mindestpunktzahl zum Importieren von Serien",
     "ImportListsSectionDescription": "Externe Quellen, die Kawarr überwacht und von denen Kawarr Serien bezieht.",
-    "ImportListsSettingsSummary": "Importieren von einer anderen {appName}-Instanz oder Trakt-Listen und Listen-Ausnahmen verwalten",
     "ImportListsSonarrSettingsApiKeyHelpText": "API-Schlüssel der {appName}-Instanz, von der importiert werden soll",
     "ImportListsSonarrSettingsFullUrl": "Vollständige URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL, einschließlich Port, der {appName}-Instanz, von der importiert werden soll",

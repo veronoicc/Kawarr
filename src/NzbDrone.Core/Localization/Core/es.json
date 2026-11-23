@@ -991,7 +991,6 @@
     "ImportListsMyAnimeListSettingsScore": "Puntuación mínima",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Puntuación mínima para que los shows sean importados",
     "ImportListsSectionDescription": "Fuentes externas desde las que Kawarr revisa y añade series.",
-    "ImportListsSettingsSummary": "Importar desde otra instancia de {appName} o listas de Trakt y gestionar exclusiones de lista",
     "ImportListsSonarrSettingsApiKeyHelpText": "Clave API de la instancia de {appName} de la que importar",
     "ImportListsSonarrSettingsFullUrl": "URL completa",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL, incluyendo puerto, de la instancia de {appName} de la que importar",

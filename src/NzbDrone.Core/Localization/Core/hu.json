@@ -968,7 +968,6 @@
     "ImportListsMyAnimeListSettingsScore": "Minimális pontszám",
     "ImportListsMyAnimeListSettingsScoreHelpText": "A műsorok importálásához szükséges minimális pontszám",
     "ImportListsSectionDescription": "Külső források, amelyeket a Kawarr figyel és ahonnan hozzáadja a sorozatokat.",
-    "ImportListsSettingsSummary": "Import egy másik {appName} példányból vagy Trakt listákból, valamint a listakizárások kezelése",
     "ImportListsSonarrSettingsApiKeyHelpText": "A {appName} példány API‑kulcsa, ahonnan az importálás történik",
     "ImportListsSonarrSettingsFullUrl": "Teljes URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "A {appName} példány URL-je portszámmal együtt, ahonnan az importálás történik",

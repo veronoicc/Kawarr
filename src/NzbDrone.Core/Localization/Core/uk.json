@@ -863,7 +863,6 @@
     "ImportListsMyAnimeListSettingsListStatusHelpText": "Тип списку, з якого ви хочете імпортувати, встановіть для всіх списків значення «Всі»",
     "ImportListsMyAnimeListSettingsScore": "Мінімальна оцінка",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Мінімальна оцінка для імпорту серіалів",
-    "ImportListsSettingsSummary": "Імпорт з іншого екземпляра {appName} або списків Trakt та керування винятками списку",
     "ImportListsSonarrSettingsApiKeyHelpText": "Ключ API екземпляра {appName}, з якого потрібно імпортувати",
     "ImportListsSonarrSettingsFullUrl": "Повний URL-адрес",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL-адреса екземпляра {appName}, включаючи порт, з якого потрібно імпортувати",

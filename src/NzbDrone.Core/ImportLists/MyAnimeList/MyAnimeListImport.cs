@@ -8,6 +8,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.ImportLists.MyAnimeList
 {
@@ -27,6 +28,14 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
         public override ImportListFetchResult Fetch()
         {
+            if (_configService.MalClientId.IsNullOrWhiteSpace())
+            {
+                // No point calling MAL (and recording a list failure) without the client id header.
+                _logger.Warn("{0}: MyAnimeList client id is not set, add it under Settings > Metadata Sources", Definition.Name);
+
+                return new ImportListFetchResult(new List<ImportListItemInfo>(), true);
+            }
+
             return FetchItems(g => g.GetListItems());
         }
 
@@ -48,7 +57,7 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
         {
             if (_configService.MalClientId.IsNullOrWhiteSpace())
             {
-                failures.Add(new ValidationFailure(string.Empty, "MyAnimeList client id is not set, add it under Settings > Metadata Sources."));
+                failures.Add(new ValidationFailure(string.Empty, _localizationService.GetLocalizedString("ImportListsMyAnimeListSettingsClientIdMissing")));
                 return;
             }
 

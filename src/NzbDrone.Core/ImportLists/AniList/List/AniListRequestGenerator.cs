@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using NzbDrone.Common.Http;
@@ -33,6 +34,10 @@ namespace NzbDrone.Core.ImportLists.AniList.List
                 statusType = BuildStatusFilter(),
                 page
             }));
+
+            // AniList allows ~30 requests/minute; every list shares one budget.
+            request.HttpRequest.RateLimit = TimeSpan.FromMilliseconds(2000);
+            request.HttpRequest.RateLimitKey = "anilist";
 
             return request;
         }

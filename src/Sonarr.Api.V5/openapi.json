@@ -10240,6 +10240,7 @@
           "animeMappingsOutdated",
           "communityDataOutdated",
           "animeScheduleNotConfigured",
+          "fillerDataUnavailable",
           "appDataLocation",
           "downloadClientCheckNoneAvailable",
           "downloadClientCheckUnableToCommunicate",
@@ -10525,7 +10526,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "tvdbId": {
+          "aniDbId": {
             "type": "integer",
             "format": "int32"
           },
@@ -10684,10 +10685,6 @@
       "ImportListType": {
         "enum": [
           "program",
-          "plex",
-          "trakt",
-          "simkl",
-          "tmdb",
           "other",
           "advanced"
         ],

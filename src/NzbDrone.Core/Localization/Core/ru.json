@@ -956,7 +956,6 @@
     "ImportListsMyAnimeListSettingsScore": "Минимальная оценка",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Минимальная оценка для импорта сериалов",
     "ImportListsSectionDescription": "Внешние источники, из которых Kawarr автоматически добавляет сериалы.",
-    "ImportListsSettingsSummary": "Импортируйте из другого экземпляра {appName} или списков Trakt и управляйте исключениями из списков",
     "ImportListsSonarrSettingsApiKeyHelpText": "Ключ API экземпляра {appName}, из которого нужно импортировать",
     "ImportListsSonarrSettingsFullUrl": "Полный URL-адрес",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL-адрес экземпляра {appName}, включая порт, из которого необходимо импортировать",

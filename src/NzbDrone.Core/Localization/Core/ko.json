@@ -982,7 +982,6 @@
     "ImportListsMyAnimeListSettingsScore": "최소 점수",
     "ImportListsMyAnimeListSettingsScoreHelpText": "가져올 작품의 최소 점수",
     "ImportListsSectionDescription": "Kawarr가 지켜보면서 시리즈를 추가하는 외부 소스입니다.",
-    "ImportListsSettingsSummary": "다른 {appName} 인스턴스나 Trakt 목록에서 가져오고 목록 제외 항목을 관리합니다",
     "ImportListsSonarrSettingsApiKeyHelpText": "가져올 {appName} 인스턴스의 API 키",
     "ImportListsSonarrSettingsFullUrl": "전체 URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "가져올 {appName} 인스턴스의 URL(포트 포함)",

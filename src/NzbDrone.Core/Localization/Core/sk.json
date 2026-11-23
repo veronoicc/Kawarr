@@ -988,7 +988,6 @@
     "ImportListsMyAnimeListSettingsScore": "Minimálne skóre",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Minimálne skóre seriálov, ktoré sa majú importovať",
     "ImportListsSectionDescription": "Externé zdroje, ktoré Kawarr sleduje a z ktorých pridáva seriály.",
-    "ImportListsSettingsSummary": "Importovať z inej inštancie aplikácie {appName} alebo zoznamov Trakt a spravovať vylúčenia zo zoznamov",
     "ImportListsSonarrSettingsApiKeyHelpText": "API kľúč inštancie {appName}, z ktorej sa má importovať",
     "ImportListsSonarrSettingsFullUrl": "Celá URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL vrátane portu inštancie {appName}, z ktorej sa má importovať",

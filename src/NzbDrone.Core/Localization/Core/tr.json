@@ -888,7 +888,6 @@
     "ImportListsMyAnimeListSettingsListStatusHelpText": "İçe aktarmak istediğiniz liste türü, tüm listeler için 'Tümü' olarak ayarlanmalıdır",
     "ImportListsMyAnimeListSettingsScore": "Minimum Puan",
     "ImportListsMyAnimeListSettingsScoreHelpText": "İçe aktarılacak yapımlar için minimum puan",
-    "ImportListsSettingsSummary": "Başka bir {appName} örneğinden veya Trakt listelerinden içe aktarın ve liste hariç tutma işlemlerini yönetin",
     "ImportListsSonarrSettingsApiKeyHelpText": "İçe aktarılacak {appName} örneğinin API Anahtarı",
     "ImportListsSonarrSettingsFullUrl": "Tam URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "İçe aktarılacak {appName} örneğinin bağlantı noktası da dahil olmak üzere URL'si",

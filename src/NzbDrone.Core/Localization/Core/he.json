@@ -893,7 +893,6 @@
     "ImportListsMyAnimeListSettingsListStatusHelpText": "סוג הרשימה שברצונך לייבא ממנה, הגדר 'הכל' עבור כל הרשימות",
     "ImportListsMyAnimeListSettingsScore": "ציון מינימלי",
     "ImportListsMyAnimeListSettingsScoreHelpText": "ציון מינימלי עבור סדרות לייבוא",
-    "ImportListsSettingsSummary": "ייבא ממופע {appName} אחר או מרשימות Trakt ונהל החרגות רשימה",
     "ImportListsSonarrSettingsApiKeyHelpText": "מפתח API של מופע ה-{appName} לייבוא",
     "ImportListsSonarrSettingsFullUrl": "כתובת URL מלאה",
     "ImportListsSonarrSettingsFullUrlHelpText": "כתובת URL, כולל יציאה (port), של מופע ה-{appName} לייבוא",

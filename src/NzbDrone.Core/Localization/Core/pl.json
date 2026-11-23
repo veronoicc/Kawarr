@@ -995,7 +995,6 @@
     "ImportListsMyAnimeListSettingsScore": "Minimalny wynik",
     "ImportListsMyAnimeListSettingsScoreHelpText": "Minimalny wynik seriali do importu",
     "ImportListsSectionDescription": "Zewnętrzne źródła obserwowane przez Kawarr, z których dodawane są seriale.",
-    "ImportListsSettingsSummary": "Import z innej instancji {appName} lub list Trakt oraz zarządzanie wykluczeniami list",
     "ImportListsSonarrSettingsApiKeyHelpText": "Klucz API instancji {appName}, z której importować",
     "ImportListsSonarrSettingsFullUrl": "Pełny URL",
     "ImportListsSonarrSettingsFullUrlHelpText": "URL instancji {appName}, łącznie z portem, z której importować",

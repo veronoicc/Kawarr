@@ -21,7 +21,7 @@ export interface AddImportListModalContentProps {
 
 function getListGroupTitle(typeOfList: string) {
   return translate('TypeOfList', {
-    typeOfList: typeOfList === 'tmdb' ? 'TMDb' : titleCase(typeOfList),
+    typeOfList: titleCase(typeOfList),
   });
 }
 

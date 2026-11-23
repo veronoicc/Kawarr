@@ -27,6 +27,7 @@ using NzbDrone.Core.Instrumentation;
 using NzbDrone.Core.Jobs;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaServerSync;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.MetadataSource.Mappings;
@@ -132,6 +133,8 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(w => w.Items);
 
             Mapper.Entity<WatchOrderItem>("WatchOrderItems").RegisterModel();
+
+            Mapper.Entity<MediaServerSyncState>("MediaServerSyncStates").RegisterModel();
 
             Mapper.Entity<SeriesTranslation>("SeriesTranslations").RegisterModel();
 

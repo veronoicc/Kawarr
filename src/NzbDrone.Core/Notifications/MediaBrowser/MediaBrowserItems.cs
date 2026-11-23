@@ -9,10 +9,28 @@ namespace NzbDrone.Core.Notifications.Emby
 
     public class MediaBrowserItem
     {
+        public string Id { get; set; }
         public string Name { get; set; }
         public string Path { get; set; }
 
         public MediaBrowserProviderIds ProviderIds { get; set; }
+    }
+
+    public class MediaBrowserCreated
+    {
+        public string Id { get; set; }
+    }
+
+    public class MediaBrowserPlaylistItems
+    {
+        public List<MediaBrowserPlaylistItem> Items { get; set; }
+    }
+
+    public class MediaBrowserPlaylistItem
+    {
+        // Item id and the id of its entry in the playlist (needed for remove/move).
+        public string Id { get; set; }
+        public string PlaylistItemId { get; set; }
     }
 
     public class MediaBrowserProviderIds

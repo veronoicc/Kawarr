@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using NLog;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Serializer;
@@ -124,10 +126,112 @@ namespace NzbDrone.Core.Notifications.Emby
             ProcessRequest(request);
         }
 
+        public virtual List<MediaBrowserItem> GetLibraryItems(MediaBrowserSettings settings)
+        {
+            var request = BuildRequest("/Items", settings)
+                .AddQueryParam("recursive", "true")
+                .AddQueryParam("includeItemTypes", "Series,Episode,Movie")
+                .AddQueryParam("fields", "Path,ProviderIds")
+                .Build();
+
+            return ProcessGetRequest<MediaBrowserItems>(request).Items ?? new List<MediaBrowserItem>();
+        }
+
+        public virtual string CreateCollection(MediaBrowserSettings settings, string name, IEnumerable<string> itemIds)
+        {
+            var request = BuildRequest("/Collections", settings)
+                .Post()
+                .AddQueryParam("name", name)
+                .AddQueryParam("ids", string.Join(",", itemIds))
+                .Build();
+
+            return ProcessPostRequest<MediaBrowserCreated>(request).Id;
+        }
+
+        public virtual void AddToCollection(MediaBrowserSettings settings, string collectionId, IEnumerable<string> itemIds)
+        {
+            var request = BuildRequest($"/Collections/{collectionId}/Items", settings)
+                .Post()
+                .AddQueryParam("ids", string.Join(",", itemIds))
+                .Build();
+
+            ProcessRequest(request);
+        }
+
+        public virtual void RemoveFromCollection(MediaBrowserSettings settings, string collectionId, IEnumerable<string> itemIds)
+        {
+            var request = BuildRequest($"/Collections/{collectionId}/Items", settings)
+                .AddQueryParam("ids", string.Join(",", itemIds))
+                .Build();
+
+            ProcessDeleteRequest(request);
+        }
+
+        public virtual string CreatePlaylist(MediaBrowserSettings settings, string name, IEnumerable<string> itemIds)
+        {
+            var request = BuildRequest("/Playlists", settings).Post().Build();
+            request.Headers.ContentType = "application/json";
+            request.SetContent(new
+            {
+                Name = name,
+                Ids = itemIds.ToArray(),
+                settings.UserId,
+                MediaType = "Video"
+            }.ToJson());
+
+            return ProcessPostRequest<MediaBrowserCreated>(request).Id;
+        }
+
+        public virtual List<MediaBrowserPlaylistItem> GetPlaylistItems(MediaBrowserSettings settings, string playlistId)
+        {
+            var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
+                .AddQueryParam("userId", settings.UserId)
+                .Build();
+
+            return ProcessGetRequest<MediaBrowserPlaylistItems>(request).Items ?? new List<MediaBrowserPlaylistItem>();
+        }
+
+        public virtual void AddToPlaylist(MediaBrowserSettings settings, string playlistId, IEnumerable<string> itemIds)
+        {
+            var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
+                .Post()
+                .AddQueryParam("ids", string.Join(",", itemIds))
+                .AddQueryParam("userId", settings.UserId)
+                .Build();
+
+            ProcessRequest(request);
+        }
+
+        public virtual void RemoveFromPlaylist(MediaBrowserSettings settings, string playlistId, IEnumerable<string> playlistItemIds)
+        {
+            var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
+                .AddQueryParam("entryIds", string.Join(",", playlistItemIds))
+                .Build();
+
+            ProcessDeleteRequest(request);
+        }
+
+        public virtual void MovePlaylistItem(MediaBrowserSettings settings, string playlistId, string playlistItemId, int index)
+        {
+            var request = BuildRequest($"/Playlists/{playlistId}/Items/{playlistItemId}/Move/{index}", settings)
+                .Post()
+                .Build();
+
+            ProcessRequest(request);
+        }
+
+        public virtual void DeleteItem(MediaBrowserSettings settings, string itemId)
+        {
+            var request = BuildRequest($"/Items/{itemId}", settings).Build();
+
+            ProcessDeleteRequest(request);
+        }
+
+        // Jellyfin 10.9+ accepts the Authorization header; old Emby only knows X-Emby-Token, so retry once with it on 401.
         private T ProcessGetRequest<T>(HttpRequest request)
             where T : new()
         {
-            var response = _httpClient.Get<T>(request);
+            var response = SendWithTokenFallback(request, r => _httpClient.Get<T>(r));
             _logger.Trace("Response: {0}", response.Content);
 
             CheckForError(response);
@@ -137,12 +241,45 @@ namespace NzbDrone.Core.Notifications.Emby
 
         private string ProcessRequest(HttpRequest request)
         {
-            var response = _httpClient.Post(request);
+            var response = SendWithTokenFallback(request, _httpClient.Post);
             _logger.Trace("Response: {0}", response.Content);
 
             CheckForError(response);
 
             return response.Content;
+        }
+
+        private T ProcessPostRequest<T>(HttpRequest request)
+            where T : new()
+        {
+            var response = SendWithTokenFallback(request, r => _httpClient.Post<T>(r));
+            _logger.Trace("Response: {0}", response.Content);
+
+            return response.Resource;
+        }
+
+        private void ProcessDeleteRequest(HttpRequest request)
+        {
+            request.Method = HttpMethod.Delete;
+            var response = SendWithTokenFallback(request, _httpClient.Execute);
+            _logger.Trace("Response: {0}", response.Content);
+        }
+
+        private static TResponse SendWithTokenFallback<TResponse>(HttpRequest request, Func<HttpRequest, TResponse> send)
+        {
+            try
+            {
+                return send(request);
+            }
+            catch (HttpException ex) when (ex.Response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                var token = request.Headers["X-MediaBrowser-Token"];
+                request.Headers.Remove("Authorization");
+                request.Headers.Remove("X-MediaBrowser-Token");
+                request.Headers.Add("X-Emby-Token", token);
+
+                return send(request);
+            }
         }
 
         private string GetUrl(MediaBrowserSettings settings)

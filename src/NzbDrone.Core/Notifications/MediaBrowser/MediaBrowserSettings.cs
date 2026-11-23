@@ -15,6 +15,7 @@ namespace NzbDrone.Core.Notifications.Emby
             RuleFor(c => c.MapFrom).NotEmpty().Unless(c => c.MapTo.IsNullOrWhiteSpace());
             RuleFor(c => c.MapTo).NotEmpty().Unless(c => c.MapFrom.IsNullOrWhiteSpace());
             RuleFor(c => c.UrlBase).ValidUrlBase();
+            RuleFor(c => c.UserId).NotEmpty().When(c => c.SyncWatchOrderPlaylists);
         }
     }
 
@@ -59,6 +60,18 @@ namespace NzbDrone.Core.Notifications.Emby
         [FieldDefinition(8, Label = "NotificationsSettingsUpdateMapPathsTo", HelpText = "NotificationsSettingsUpdateMapPathsToSeriesHelpText", Type = FieldType.Textbox)]
         [FieldToken(TokenField.HelpText, "NotificationsSettingsUpdateMapPathsTo", "serviceName", "Emby/Jellyfin")]
         public string MapTo { get; set; }
+
+        [FieldDefinition(9, Label = "NotificationsSettingsSyncCollections", HelpText = "NotificationsSettingsSyncCollectionsHelpText", Type = FieldType.Checkbox)]
+        [FieldToken(TokenField.HelpText, "NotificationsSettingsSyncCollections", "serviceName", "Emby/Jellyfin")]
+        public bool SyncCollections { get; set; }
+
+        [FieldDefinition(10, Label = "NotificationsSettingsSyncWatchOrderPlaylists", HelpText = "NotificationsSettingsSyncWatchOrderPlaylistsHelpText", Type = FieldType.Checkbox)]
+        [FieldToken(TokenField.HelpText, "NotificationsSettingsSyncWatchOrderPlaylists", "serviceName", "Emby/Jellyfin")]
+        public bool SyncWatchOrderPlaylists { get; set; }
+
+        [FieldDefinition(11, Label = "NotificationsSettingsUserId", HelpText = "NotificationsSettingsUserIdHelpText", Type = FieldType.Textbox)]
+        [FieldToken(TokenField.HelpText, "NotificationsSettingsUserId", "serviceName", "Emby/Jellyfin")]
+        public string UserId { get; set; }
 
         [JsonIgnore]
         public string Address => $"{Host.ToUrlHost()}:{Port}{UrlBase}";

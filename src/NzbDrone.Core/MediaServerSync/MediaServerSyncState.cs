@@ -1,0 +1,30 @@
+using System;
+using NzbDrone.Core.Datastore;
+
+namespace NzbDrone.Core.MediaServerSync
+{
+    public enum MediaServerSyncKind
+    {
+        Collection = 0,
+        Playlist = 1
+    }
+
+    // What was last pushed to one media-server connection for one franchise (collection) or one watch order (playlist).
+    public class MediaServerSyncState : ModelBase
+    {
+        public int NotificationId { get; set; }
+        public MediaServerSyncKind Kind { get; set; }
+        public int FranchiseId { get; set; }
+
+        // 0 for collections
+        public int WatchOrderId { get; set; }
+        public string RemoteId { get; set; }
+
+        // SHA-256 of the ordered remote item ids; equal hash = nothing to push
+        public string ContentHash { get; set; }
+
+        // The ordered remote item ids, comma separated; diffed against the new ids to update collections
+        public string ItemIds { get; set; }
+        public DateTime LastSyncedAt { get; set; }
+    }
+}

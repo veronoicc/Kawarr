@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Download.Clients.Transmission
             Host = "localhost";
             Port = 9091;
             UrlBase = "/transmission/";
-            TvCategory = "tv-kawarr";
+            TvCategory = "kawarr";
         }
 
         // TODO: Remove this in v5

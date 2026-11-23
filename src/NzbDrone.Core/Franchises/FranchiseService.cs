@@ -88,19 +88,21 @@ namespace NzbDrone.Core.Franchises
 
         public Franchise GetOrCreateForSeries(Series series)
         {
-            var franchise = Resolve(new[] { series.AniDbId }, series);
+            var franchise = Resolve(new[] { series.AniDbId }, series, out var changed);
 
             if (series.FranchiseId != franchise.Id)
             {
                 series.FranchiseId = franchise.Id;
+                changed = true;
 
                 // Not yet inserted (Id 0) when called from the add flow; the insert persists it.
                 if (series.Id > 0)
                 {
                     _seriesService.SetFranchiseId(series);
-                    _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
                 }
             }
+
+            PublishIfChanged(changed);
 
             return franchise;
         }
@@ -111,14 +113,17 @@ namespace NzbDrone.Core.Franchises
 
             if (entries.Any())
             {
-                var franchise = Resolve(entries.Select(s => s.AniDbId), entries.First());
+                var franchise = Resolve(entries.Select(s => s.AniDbId), entries.First(), out var changed);
 
                 // A concurrent merge or a stale whole-row write can leave an entry on a deleted franchise: repoint every member.
                 foreach (var entry in entries.Where(s => s.FranchiseId != franchise.Id))
                 {
                     entry.FranchiseId = franchise.Id;
                     _seriesService.SetFranchiseId(entry);
+                    changed = true;
                 }
+
+                PublishIfChanged(changed);
             }
         }
 
@@ -269,20 +274,23 @@ namespace NzbDrone.Core.Franchises
         }
 
         // Finds or creates the franchise for the BFS membership of the start entries, merging franchises that the BFS joins.
-        private Franchise Resolve(IEnumerable<int> startAniDbIds, Series seed)
+        // changed: the franchise was created, merged, retitled or re-rooted (members or path moved).
+        private Franchise Resolve(IEnumerable<int> startAniDbIds, Series seed, out bool changed)
         {
-            Franchise franchise;
-
             // ponytail: one global lock serialises franchise resolution so concurrent adds cannot create duplicate franchises; the AniDB walk runs under it, shard per franchise if that ever hurts.
             lock (ResolveLock)
             {
-                franchise = ResolveLocked(startAniDbIds, seed);
+                return ResolveLocked(startAniDbIds, seed, out changed);
             }
+        }
 
-            // Membership, titles or merges may have changed: the title index caches per-franchise data
-            _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
-
-            return franchise;
+        // The title index caches per-franchise data, so only a real change invalidates it.
+        private void PublishIfChanged(bool changed)
+        {
+            if (changed)
+            {
+                _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
+            }
         }
 
         // Recomputes the stored title of every franchise from its root entry's cached XML (TitleLanguage changed).
@@ -317,7 +325,7 @@ namespace NzbDrone.Core.Franchises
             }
         }
 
-        private Franchise ResolveLocked(IEnumerable<int> startAniDbIds, Series seed)
+        private Franchise ResolveLocked(IEnumerable<int> startAniDbIds, Series seed, out bool changed)
         {
             var members = Walk(startAniDbIds);
             var memberIds = members.Select(m => m.AniDbId).ToHashSet();
@@ -344,6 +352,8 @@ namespace NzbDrone.Core.Franchises
 
             if (matches.Count == 0)
             {
+                changed = true;
+
                 return _franchiseRepository.Insert(new Franchise
                 {
                     Title = title,
@@ -357,6 +367,8 @@ namespace NzbDrone.Core.Franchises
 
             var franchise = matches[0];
 
+            changed = matches.Count > 1;
+
             foreach (var merged in matches.Skip(1))
             {
                 Merge(franchise, merged);
@@ -367,6 +379,7 @@ namespace NzbDrone.Core.Franchises
                 franchise.Title = title;
                 franchise.RootAniDbId = rootAniDbId;
                 _franchiseRepository.Update(franchise);
+                changed = true;
             }
 
             return franchise;

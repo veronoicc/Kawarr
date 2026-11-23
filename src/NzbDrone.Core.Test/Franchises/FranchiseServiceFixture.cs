@@ -444,6 +444,47 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_not_publish_franchise_updated_event_when_recompute_changes_nothing()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" });
+            GivenLibrarySeries(7525, 1);
+            GivenLibrarySeries(9134, 1);
+
+            Subject.Recompute(1);
+
+            Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<FranchiseUpdatedEvent>()), Times.Never());
+        }
+
+        [Test]
+        public void should_publish_franchise_updated_event_when_resolve_creates_a_franchise()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525));
+
+            Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<FranchiseUpdatedEvent>()), Times.AtLeastOnce());
+        }
+
+        [Test]
+        public void should_publish_franchise_updated_event_when_resolve_changes_the_title()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Old" });
+            GivenLibrarySeries(7525, 1);
+            GivenLibrarySeries(9134, 1);
+
+            Subject.Recompute(1);
+
+            Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<FranchiseUpdatedEvent>()), Times.Once());
+        }
+
+        [Test]
         public void should_count_missing_chain_entries()
         {
             _xml[1] = Chained(1, "TV Series", "2001-01-01", 12, (2, "Sequel"));

@@ -381,8 +381,16 @@ namespace NzbDrone.Core.WatchOrders
                 return;
             }
 
+            // Null = a community URL is set but nothing is loadable: keep what is stored. An empty list (feature disabled, or the data has no orders) deletes.
+            var data = _communityDataService.GetWatchOrders();
+
+            if (data == null)
+            {
+                return;
+            }
+
             var aniDbIds = _seriesService.FindByFranchiseId(franchiseId).Select(s => s.AniDbId).ToHashSet();
-            var wanted = _communityDataService.GetWatchOrders().Where(c => c.AniDbIds.Any(aniDbIds.Contains)).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
+            var wanted = data.Where(c => c.AniDbIds.Any(aniDbIds.Contains)).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
 
             // Same lock as the release order: concurrent syncs must not insert the same community order twice.
             lock (ReleaseLock)
@@ -399,11 +407,11 @@ namespace NzbDrone.Core.WatchOrders
 
                 foreach (var community in wanted.Values)
                 {
-                    var items = community.Items.Select(i => new WatchOrderItem { AniDbId = i.Aid, AniDbEpisodeNumber = i.Ep }).ToList();
+                    var items = community.Items.Select(i => new WatchOrderItem { AniDbId = i.Aid, AniDbEpisodeNumber = i.Ep.Trim() }).ToList();
                     var name = community.Name.Trim();
                     var order = kept.GetValueOrDefault(community.Id);
 
-                    if (order != null && order.Name == name && order.IsRoute == community.IsRoute && _itemRepository.FindByOrderId(order.Id).Select(Key).SequenceEqual(items.Select(Key)))
+                    if (order != null && order.Name == name && order.IsRoute == community.IsRoute && order.IsDefault == community.IsDefault && _itemRepository.FindByOrderId(order.Id).Select(Key).SequenceEqual(items.Select(Key)))
                     {
                         continue;
                     }
@@ -411,6 +419,7 @@ namespace NzbDrone.Core.WatchOrders
                     order ??= new WatchOrder { FranchiseId = franchiseId, Kind = WatchOrderKind.Community, SourceRef = community.Id };
                     order.Name = name;
                     order.IsRoute = community.IsRoute;
+                    order.IsDefault = community.IsDefault;
                     order.UpdatedAt = DateTime.UtcNow;
                     order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
 
@@ -488,13 +497,11 @@ namespace NzbDrone.Core.WatchOrders
             _orderRepository.Delete(order.Id);
         }
 
-        // chosen → community order flagged isDefault in the community data (derived on read, nothing persisted) → first non-route community order → release order
-        private WatchOrder ChooseDefault(List<WatchOrder> orders, int? chosen)
+        // chosen → community order flagged isDefault (persisted by the sync) → first non-route community order → release order
+        private static WatchOrder ChooseDefault(List<WatchOrder> orders, int? chosen)
         {
-            var defaultRefs = _communityDataService.GetWatchOrders().Where(c => c.IsDefault).Select(c => c.Id).ToHashSet();
-
             return orders.FirstOrDefault(o => o.Id == chosen)
-                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && defaultRefs.Contains(o.SourceRef))
+                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && o.IsDefault)
                    ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && !o.IsRoute)
                    ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Release);
         }

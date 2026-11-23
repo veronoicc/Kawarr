@@ -15,6 +15,9 @@ namespace NzbDrone.Core.WatchOrders
         public string Name { get; set; }
         public WatchOrderKind Kind { get; set; }
         public bool IsRoute { get; set; }
+
+        // Community orders only: the community data flagged it as the default; refreshed on every sync.
+        public bool IsDefault { get; set; }
         public string SourceRef { get; set; }
         public DateTime UpdatedAt { get; set; }
 

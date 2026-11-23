@@ -408,6 +408,13 @@ namespace NzbDrone.Core.Test.WatchOrders
             _service.SyncCommunityOrders();
             Db.All<WatchOrderItem>().Select(i => i.Id).Should().Equal(itemIds);
 
+            // Nothing changed: the row is not touched
+            var stamp = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            order.UpdatedAt = stamp;
+            Subject.Update(order);
+            _service.SyncCommunityOrders();
+            Subject.Get(order.Id).UpdatedAt.Should().Be(stamp);
+
             _community[0] = Community("oreimo-true-route", false, true, new[] { Tv }, (Tv, "2"));
             _service.SyncCommunityOrders();
 
@@ -446,6 +453,7 @@ namespace NzbDrone.Core.Test.WatchOrders
             _service.GetDefault(_franchise.Id).SourceRef.Should().Be("route");
 
             _community[1].IsDefault = false;
+            _service.SyncCommunityOrders(_franchise.Id);
 
             _service.GetDefault(_franchise.Id).SourceRef.Should().Be("plain");
         }
@@ -469,6 +477,62 @@ namespace NzbDrone.Core.Test.WatchOrders
             _service.MoveToFranchise(_other.Id, _franchise.Id);
 
             _service.GetForFranchise(_franchise.Id).Should().Contain(o => o.Kind == WatchOrderKind.Community && o.SourceRef == "c");
+        }
+
+        [Test]
+        public void should_keep_community_orders_and_default_when_community_data_is_unavailable()
+        {
+            _community.Add(Community("plain", false, false, new[] { Tv }, (Tv, "1")));
+            _community.Add(Community("route", true, true, new[] { Tv }, (Tv, "2")));
+            _service.RecomputeReleaseOrder(_franchise.Id);
+            _service.SyncCommunityOrders(_franchise.Id);
+            var plain = _service.GetForFranchise(_franchise.Id).Single(o => o.SourceRef == "plain");
+
+            // URL set but nothing loadable (first run offline, or stored copy invalid)
+            _community = null;
+            _service.SyncCommunityOrders();
+
+            _service.GetForFranchise(_franchise.Id).Where(o => o.Kind == WatchOrderKind.Community).Select(o => o.SourceRef).Should().BeEquivalentTo("plain", "route");
+            _service.GetDefault(_franchise.Id).SourceRef.Should().Be("route");
+
+            _franchise.DefaultWatchOrderId = plain.Id;
+            _franchises.Update(_franchise);
+            _service.SyncCommunityOrders();
+
+            _franchises.Get(_franchise.Id).DefaultWatchOrderId.Should().Be(plain.Id);
+            _service.GetDefault(_franchise.Id).Id.Should().Be(plain.Id);
+        }
+
+        [Test]
+        public void should_sync_one_community_order_into_every_matching_franchise()
+        {
+            _community.Add(Community("shared", false, false, new[] { Tv, Sequel }, (Tv, "1"), (Sequel, "1")));
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series> { new Series { Id = 3, AniDbId = Sequel, FranchiseId = _other.Id } });
+
+            _service.SyncCommunityOrders();
+
+            var first = _service.GetForFranchise(_franchise.Id).Single();
+            var second = _service.GetForFranchise(_other.Id).Single();
+
+            first.Id.Should().NotBe(second.Id);
+            first.SourceRef.Should().Be("shared");
+            second.SourceRef.Should().Be("shared");
+            Keys(second).Should().Equal($"{Tv}:1", $"{Sequel}:1");
+            Db.All<WatchOrderItem>().Should().HaveCount(4);
+        }
+
+        [Test]
+        public void should_ignore_surrounding_whitespace_in_community_episode_numbers()
+        {
+            _community.Add(Community("c", false, false, new[] { Tv }, (Tv, " 1 ")));
+            _service.SyncCommunityOrders(_franchise.Id);
+            var order = _service.GetForFranchise(_franchise.Id).Single();
+            order.UpdatedAt = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            Subject.Update(order);
+
+            _service.SyncCommunityOrders(_franchise.Id);
+
+            Subject.Get(order.Id).UpdatedAt.Should().Be(order.UpdatedAt);
         }
 
         private TmdbEpisodeGroup GivenGroup()

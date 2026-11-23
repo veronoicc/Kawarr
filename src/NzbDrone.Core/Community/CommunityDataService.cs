@@ -29,6 +29,8 @@ namespace NzbDrone.Core.Community
 
         void UpdateIfStale();
         BadReleaseList GetBadReleases();
+
+        // Empty when the feature is disabled; null when it is enabled but no valid copy is stored yet (callers keep their state then).
         List<CommunityWatchOrder> GetWatchOrders();
     }
 
@@ -92,7 +94,7 @@ namespace NzbDrone.Core.Community
         {
             var baseUrl = BaseUrl();
 
-            return baseUrl == null ? new List<CommunityWatchOrder>() : Load(baseUrl + WatchOrdersFile, ParseWatchOrders)?.Orders ?? new List<CommunityWatchOrder>();
+            return baseUrl == null ? new List<CommunityWatchOrder>() : Load(baseUrl + WatchOrdersFile, ParseWatchOrders)?.Orders;
         }
 
         // Normalized base URL with trailing slash; null when the feature is disabled.

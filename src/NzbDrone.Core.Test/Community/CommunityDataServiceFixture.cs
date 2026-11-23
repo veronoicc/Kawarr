@@ -124,7 +124,7 @@ namespace NzbDrone.Core.Test.Community
             _configuredUrl = "https://other.test/";
 
             Subject.GetBadReleases().Groups.Should().BeEmpty();
-            Subject.GetWatchOrders().Should().BeEmpty();
+            Subject.GetWatchOrders().Should().BeNull();
 
             Subject.UpdateIfStale();
 

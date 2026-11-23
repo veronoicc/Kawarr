@@ -46,10 +46,10 @@ runs:
       if: ${{ inputs.use_postgres }}
       shell: bash
       run: |
-        echo "Sonarr__Postgres__Host=localhost" >> "$GITHUB_ENV"
-        echo "Sonarr__Postgres__Port=5432" >> "$GITHUB_ENV"
-        echo "Sonarr__Postgres__User=postgres" >> "$GITHUB_ENV"
-        echo "Sonarr__Postgres__Password=postgres" >> "$GITHUB_ENV"
+        echo "Kawarr__Postgres__Host=localhost" >> "$GITHUB_ENV"
+        echo "Kawarr__Postgres__Port=5432" >> "$GITHUB_ENV"
+        echo "Kawarr__Postgres__User=postgres" >> "$GITHUB_ENV"
+        echo "Kawarr__Postgres__Password=postgres" >> "$GITHUB_ENV"
 
     - name: Download Artifact
       uses: actions/download-artifact@v8

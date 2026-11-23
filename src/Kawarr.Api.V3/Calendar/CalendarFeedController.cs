@@ -27,7 +27,7 @@ namespace Kawarr.Api.V3.Calendar
             _tagService = tagService;
         }
 
-        [HttpGet("Sonarr.ics")]
+        [HttpGet("Kawarr.ics")]
         public IActionResult GetCalendarFeed(int pastDays = 7, int futureDays = 28, string tags = "", bool unmonitored = false, bool premieresOnly = false, bool asAllDay = false)
         {
             var start = DateTime.Today.AddDays(-pastDays);

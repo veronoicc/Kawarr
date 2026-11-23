@@ -141,9 +141,9 @@ artifacts/
 **/Properties/launchSettings.json
 
 # Packages
-Sonarr_*/
-Sonarr_*.zip
-Sonarr_*.gz
+Kawarr_*/
+Kawarr_*.zip
+Kawarr_*.gz
 gecko.zip
 geckodriver.exe
 

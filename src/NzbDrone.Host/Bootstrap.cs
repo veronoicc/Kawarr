@@ -106,12 +106,12 @@ namespace NzbDrone.Host
                 })
                 .ConfigureServices(services =>
                 {
-                    services.Configure<PostgresOptions>(config.GetSection("Sonarr:Postgres"));
-                    services.Configure<AppOptions>(config.GetSection("Sonarr:App"));
-                    services.Configure<AuthOptions>(config.GetSection("Sonarr:Auth"));
-                    services.Configure<ServerOptions>(config.GetSection("Sonarr:Server"));
-                    services.Configure<LogOptions>(config.GetSection("Sonarr:Log"));
-                    services.Configure<UpdateOptions>(config.GetSection("Sonarr:Update"));
+                    services.Configure<PostgresOptions>(config.GetSection("Kawarr:Postgres"));
+                    services.Configure<AppOptions>(config.GetSection("Kawarr:App"));
+                    services.Configure<AuthOptions>(config.GetSection("Kawarr:Auth"));
+                    services.Configure<ServerOptions>(config.GetSection("Kawarr:Server"));
+                    services.Configure<LogOptions>(config.GetSection("Kawarr:Log"));
+                    services.Configure<UpdateOptions>(config.GetSection("Kawarr:Update"));
                 })
                 .Build();
         }
@@ -142,14 +142,14 @@ namespace NzbDrone.Host
         {
             var config = GetConfiguration(context);
 
-            var bindAddress = config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.BindAddress)}") ?? config.GetValue(nameof(ConfigFileProvider.BindAddress), "*");
-            var port = config.GetValue<int?>($"Sonarr:Server:{nameof(ServerOptions.Port)}") ?? config.GetValue(nameof(ConfigFileProvider.Port), 9797);
-            var sslPort = config.GetValue<int?>($"Sonarr:Server:{nameof(ServerOptions.SslPort)}") ?? config.GetValue(nameof(ConfigFileProvider.SslPort), 9798);
-            var enableSsl = config.GetValue<bool?>($"Sonarr:Server:{nameof(ServerOptions.EnableSsl)}") ?? config.GetValue(nameof(ConfigFileProvider.EnableSsl), false);
-            var sslCertPath = config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.SslCertPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPath));
-            var sslKeyPath = config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.SslKeyPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslKeyPath));
-            var sslCertPassword = config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.SslCertPassword)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPassword));
-            var logDbEnabled = config.GetValue<bool?>($"Sonarr:Log:{nameof(LogOptions.DbEnabled)}") ?? config.GetValue(nameof(ConfigFileProvider.LogDbEnabled), true);
+            var bindAddress = config.GetValue<string>($"Kawarr:Server:{nameof(ServerOptions.BindAddress)}") ?? config.GetValue(nameof(ConfigFileProvider.BindAddress), "*");
+            var port = config.GetValue<int?>($"Kawarr:Server:{nameof(ServerOptions.Port)}") ?? config.GetValue(nameof(ConfigFileProvider.Port), 9797);
+            var sslPort = config.GetValue<int?>($"Kawarr:Server:{nameof(ServerOptions.SslPort)}") ?? config.GetValue(nameof(ConfigFileProvider.SslPort), 9798);
+            var enableSsl = config.GetValue<bool?>($"Kawarr:Server:{nameof(ServerOptions.EnableSsl)}") ?? config.GetValue(nameof(ConfigFileProvider.EnableSsl), false);
+            var sslCertPath = config.GetValue<string>($"Kawarr:Server:{nameof(ServerOptions.SslCertPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPath));
+            var sslKeyPath = config.GetValue<string>($"Kawarr:Server:{nameof(ServerOptions.SslKeyPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslKeyPath));
+            var sslCertPassword = config.GetValue<string>($"Kawarr:Server:{nameof(ServerOptions.SslCertPassword)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPassword));
+            var logDbEnabled = config.GetValue<bool?>($"Kawarr:Log:{nameof(LogOptions.DbEnabled)}") ?? config.GetValue(nameof(ConfigFileProvider.LogDbEnabled), true);
 
             var urls = new List<string> { BuildUrl("http", bindAddress, port) };
 
@@ -183,12 +183,12 @@ namespace NzbDrone.Host
                 })
                 .ConfigureServices(services =>
                 {
-                    services.Configure<PostgresOptions>(config.GetSection("Sonarr:Postgres"));
-                    services.Configure<AppOptions>(config.GetSection("Sonarr:App"));
-                    services.Configure<AuthOptions>(config.GetSection("Sonarr:Auth"));
-                    services.Configure<ServerOptions>(config.GetSection("Sonarr:Server"));
-                    services.Configure<LogOptions>(config.GetSection("Sonarr:Log"));
-                    services.Configure<UpdateOptions>(config.GetSection("Sonarr:Update"));
+                    services.Configure<PostgresOptions>(config.GetSection("Kawarr:Postgres"));
+                    services.Configure<AppOptions>(config.GetSection("Kawarr:App"));
+                    services.Configure<AuthOptions>(config.GetSection("Kawarr:Auth"));
+                    services.Configure<ServerOptions>(config.GetSection("Kawarr:Server"));
+                    services.Configure<LogOptions>(config.GetSection("Kawarr:Log"));
+                    services.Configure<UpdateOptions>(config.GetSection("Kawarr:Update"));
                 })
                 .ConfigureWebHost(builder =>
                 {

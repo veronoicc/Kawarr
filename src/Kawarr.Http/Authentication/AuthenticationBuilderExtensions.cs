@@ -23,7 +23,7 @@ namespace Kawarr.Http.Authentication
 {
     public static class AuthenticationBuilderExtensions
     {
-        private const string AuthorizedProperty = "sonarr.authorized";
+        private const string AuthorizedProperty = "kawarr.authorized";
 
         private static readonly Logger Logger = LogManager.GetLogger(nameof(AuthenticationBuilderExtensions));
 
@@ -118,7 +118,7 @@ namespace Kawarr.Http.Authentication
                         !configFileProvider.IsOidcConfigured())
                     {
                         options.Authority = "https://localhost";
-                        options.ClientId = "Sonarr";
+                        options.ClientId = "Kawarr";
 
                         return;
                     }

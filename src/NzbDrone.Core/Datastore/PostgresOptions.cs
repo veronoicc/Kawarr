@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Datastore
                 .Build();
 
             var postgresOptions = new PostgresOptions();
-            config.GetSection("Sonarr:Postgres").Bind(postgresOptions);
+            config.GetSection("Kawarr:Postgres").Bind(postgresOptions);
 
             return postgresOptions;
         }

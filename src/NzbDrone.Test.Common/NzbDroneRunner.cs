@@ -141,17 +141,17 @@ namespace NzbDrone.Test.Common
             StringDictionary envVars = new();
             if (!_enableAuth)
             {
-                envVars.Add("Sonarr__Auth__Method", "None");
+                envVars.Add("Kawarr__Auth__Method", "None");
             }
 
             if (PostgresOptions?.Host != null)
             {
-                envVars.Add("Sonarr__Postgres__Host", PostgresOptions.Host);
-                envVars.Add("Sonarr__Postgres__Port", PostgresOptions.Port.ToString());
-                envVars.Add("Sonarr__Postgres__User", PostgresOptions.User);
-                envVars.Add("Sonarr__Postgres__Password", PostgresOptions.Password);
-                envVars.Add("Sonarr__Postgres__MainDb", PostgresOptions.MainDb);
-                envVars.Add("Sonarr__Postgres__LogDb", PostgresOptions.LogDb);
+                envVars.Add("Kawarr__Postgres__Host", PostgresOptions.Host);
+                envVars.Add("Kawarr__Postgres__Port", PostgresOptions.Port.ToString());
+                envVars.Add("Kawarr__Postgres__User", PostgresOptions.User);
+                envVars.Add("Kawarr__Postgres__Password", PostgresOptions.Password);
+                envVars.Add("Kawarr__Postgres__MainDb", PostgresOptions.MainDb);
+                envVars.Add("Kawarr__Postgres__LogDb", PostgresOptions.LogDb);
 
                 TestContext.Progress.WriteLine("Using env vars:\n{0}", envVars.ToJson());
             }

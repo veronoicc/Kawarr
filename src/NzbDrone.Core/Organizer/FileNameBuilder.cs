@@ -625,7 +625,7 @@ namespace NzbDrone.Core.Organizer
             };
         }
 
-        private static (int Season, int Episode) GetOutputNumber(Episode episode, NamingConfig namingConfig)
+        public static (int Season, int Episode) GetOutputNumber(Episode episode, NamingConfig namingConfig)
         {
             // Unmapped episodes fall back to AniDB addressing (season 1 regular, season 0 specials).
             switch (namingConfig.OutputNumbering)

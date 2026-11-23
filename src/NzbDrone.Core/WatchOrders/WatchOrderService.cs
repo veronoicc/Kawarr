@@ -9,6 +9,7 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Tmdb;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
+using NzbDrone.Core.WatchOrders.Events;
 
 namespace NzbDrone.Core.WatchOrders
 {
@@ -78,6 +79,7 @@ namespace NzbDrone.Core.WatchOrders
         private readonly IEpisodeService _episodeService;
         private readonly ITmdbClient _tmdbClient;
         private readonly ICommunityDataService _communityDataService;
+        private readonly IEventAggregator _eventAggregator;
 
         public WatchOrderService(IWatchOrderRepository orderRepository,
                                  IWatchOrderItemRepository itemRepository,
@@ -85,7 +87,8 @@ namespace NzbDrone.Core.WatchOrders
                                  ISeriesService seriesService,
                                  IEpisodeService episodeService,
                                  ITmdbClient tmdbClient,
-                                 ICommunityDataService communityDataService)
+                                 ICommunityDataService communityDataService,
+                                 IEventAggregator eventAggregator)
         {
             _orderRepository = orderRepository;
             _itemRepository = itemRepository;
@@ -94,6 +97,7 @@ namespace NzbDrone.Core.WatchOrders
             _episodeService = episodeService;
             _tmdbClient = tmdbClient;
             _communityDataService = communityDataService;
+            _eventAggregator = eventAggregator;
         }
 
         public List<WatchOrder> GetForFranchise(int franchiseId)
@@ -317,6 +321,7 @@ namespace NzbDrone.Core.WatchOrders
 
             RecomputeReleaseOrder(toFranchiseId);
             SyncCommunityOrders(toFranchiseId);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(toFranchiseId));
 
             return moved;
         }
@@ -530,6 +535,7 @@ namespace NzbDrone.Core.WatchOrders
             }).ToList();
 
             _itemRepository.ReplaceItems(order.Id, order.Items);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(order.FranchiseId));
 
             return order;
         }
@@ -546,6 +552,7 @@ namespace NzbDrone.Core.WatchOrders
 
             _itemRepository.ReplaceItems(order.Id, new List<WatchOrderItem>());
             _orderRepository.Delete(order.Id);
+            _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(order.FranchiseId));
         }
 
         // chosen → community order flagged isDefault (persisted by the sync) → first non-route community order → release order

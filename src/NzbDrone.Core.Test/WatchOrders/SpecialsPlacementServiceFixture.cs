@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Core.Organizer;
+using NzbDrone.Core.Test.Framework;
+using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
+
+namespace NzbDrone.Core.Test.WatchOrders
+{
+    [TestFixture]
+    public class SpecialsPlacementServiceFixture : CoreTest<SpecialsPlacementService>
+    {
+        private const int Franchise = 1;
+        private const int Tv = 7525;
+        private const int Sequel = 9134;
+
+        private List<Episode> _episodes;
+        private WatchOrder _default;
+        private WatchOrder _release;
+
+        [SetUp]
+        public void Setup()
+        {
+            _episodes = new List<Episode>();
+            _episodes.AddRange(Enumerable.Range(1, 12).Select(n => Ep(1, 1, n, n.ToString())));
+            _episodes.AddRange(Enumerable.Range(1, 4).Select(n => Ep(1, 0, n, "S" + n)));
+            _episodes.AddRange(Enumerable.Range(1, 13).Select(n => Ep(2, 1, n, n.ToString())));
+
+            // True Route: 7525:1-11, S1-S4, 9134:1-13
+            _default = Order(WatchOrderKind.Custom, Items(Tv, "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11").Concat(Items(Tv, "S1", "S2", "S3", "S4")).Concat(Items(Sequel, Enumerable.Range(1, 13).Select(n => n.ToString()).ToArray())));
+            _release = Order(WatchOrderKind.Release, Items(Tv, Enumerable.Range(1, 12).Select(n => n.ToString()).ToArray()).Concat(Items(Sequel, Enumerable.Range(1, 13).Select(n => n.ToString()).ToArray())));
+
+            Mocker.GetMock<ISeriesRepository>()
+                  .Setup(s => s.FindByFranchiseId(Franchise))
+                  .Returns(new List<Series> { new Series { Id = 1, AniDbId = Tv, FranchiseId = Franchise }, new Series { Id = 2, AniDbId = Sequel, FranchiseId = Franchise } });
+            Mocker.GetMock<IEpisodeRepository>()
+                  .Setup(e => e.GetEpisodesBySeriesIds(It.IsAny<List<int>>()))
+                  .Returns(() => _episodes);
+            Mocker.GetMock<INamingConfigService>().Setup(n => n.GetConfig()).Returns(NamingConfig.Default);
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.GetDefault(Franchise)).Returns(() => _default);
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.GetForFranchise(Franchise)).Returns(() => new List<WatchOrder> { _default, _release });
+        }
+
+        private static Episode Ep(int seriesId, int season, int number, string epno)
+        {
+            return new Episode
+            {
+                Id = (seriesId * 1000) + (season * 100) + number,
+                SeriesId = seriesId,
+                SeasonNumber = season,
+                EpisodeNumber = number,
+                AniDbEpisodeNumber = epno,
+                EpisodeType = season == 0 ? AniDbEpisodeType.Special : AniDbEpisodeType.Regular,
+                TmdbSeasonNumber = season == 0 ? (int?)null : seriesId,
+                TmdbEpisodeNumber = season == 0 ? (int?)null : number
+            };
+        }
+
+        private static IEnumerable<WatchOrderItem> Items(int aid, params string[] epnos)
+        {
+            return epnos.Select(e => new WatchOrderItem { AniDbId = aid, AniDbEpisodeNumber = e });
+        }
+
+        private static WatchOrder Order(WatchOrderKind kind, IEnumerable<WatchOrderItem> items)
+        {
+            var list = items.ToList();
+
+            for (var i = 0; i < list.Count; i++)
+            {
+                list[i].Position = i;
+            }
+
+            return new WatchOrder { FranchiseId = Franchise, Kind = kind, Items = list };
+        }
+
+        private Episode Special(int n) => _episodes.Single(e => e.SeriesId == 1 && e.SeasonNumber == 0 && e.EpisodeNumber == n);
+
+        [Test]
+        public void should_place_specials_before_next_regular_episode()
+        {
+            Subject.Recompute(Franchise);
+
+            foreach (var n in new[] { 1, 2, 3, 4 })
+            {
+                Special(n).AiredBeforeSeasonNumber.Should().Be(2);
+                Special(n).AiredBeforeEpisodeNumber.Should().Be(1);
+                Special(n).AiredAfterSeasonNumber.Should().BeNull();
+            }
+        }
+
+        [Test]
+        public void should_place_trailing_special_after_last_season()
+        {
+            _episodes.Add(Ep(1, 0, 5, "S5"));
+            _default.Items.Add(new WatchOrderItem { AniDbId = Tv, AniDbEpisodeNumber = "S5", Position = _default.Items.Count });
+
+            Subject.Recompute(Franchise);
+
+            Special(5).AiredAfterSeasonNumber.Should().Be(2);
+            Special(5).AiredBeforeSeasonNumber.Should().BeNull();
+            Special(5).AiredBeforeEpisodeNumber.Should().BeNull();
+        }
+
+        [Test]
+        public void should_skip_episodes_not_in_output_season_zero()
+        {
+            Subject.Recompute(Franchise);
+
+            _episodes.Where(e => e.SeasonNumber == 1).Should().OnlyContain(e => e.AiredAfterSeasonNumber == null && e.AiredBeforeSeasonNumber == null && e.AiredBeforeEpisodeNumber == null);
+
+            // Only the four specials changed, so only they are written
+            Mocker.GetMock<IEpisodeRepository>().Verify(
+                e => e.SetFields(It.Is<IList<Episode>>(l => l.Count == 4 && l.All(x => x.SeasonNumber == 0)), It.IsAny<Expression<Func<Episode, object>>[]>()),
+                Times.Once());
+        }
+
+        [Test]
+        public void should_not_write_when_nothing_changed()
+        {
+            Subject.Recompute(Franchise);
+            Subject.Recompute(Franchise);
+
+            Mocker.GetMock<IEpisodeRepository>().Verify(e => e.SetFields(It.IsAny<IList<Episode>>(), It.IsAny<Expression<Func<Episode, object>>[]>()), Times.Once());
+        }
+
+        [Test]
+        public void should_use_release_order_for_specials_missing_from_default_order()
+        {
+            var extra = Ep(1, 0, 5, "S5");
+            _episodes.Add(extra);
+
+            // Release order: ... 7525:12, S5, 9134:1 ...
+            var items = _release.Items.ToList();
+            items.Insert(12, new WatchOrderItem { AniDbId = Tv, AniDbEpisodeNumber = "S5" });
+            _release = Order(WatchOrderKind.Release, items);
+
+            Subject.Recompute(Franchise);
+
+            extra.AiredBeforeSeasonNumber.Should().Be(2);
+            extra.AiredBeforeEpisodeNumber.Should().Be(1);
+            Special(1).AiredBeforeSeasonNumber.Should().Be(2);
+        }
+    }
+}

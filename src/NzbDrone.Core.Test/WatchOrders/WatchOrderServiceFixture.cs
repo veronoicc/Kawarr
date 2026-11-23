@@ -70,7 +70,8 @@ namespace NzbDrone.Core.Test.WatchOrders
                 Mocker.GetMock<ISeriesService>().Object,
                 Mocker.GetMock<IEpisodeService>().Object,
                 Mocker.GetMock<ITmdbClient>().Object,
-                Mocker.GetMock<ICommunityDataService>().Object);
+                Mocker.GetMock<ICommunityDataService>().Object,
+                Mocker.GetMock<NzbDrone.Core.Messaging.Events.IEventAggregator>().Object);
         }
 
         private Episode Ep(int seriesId, int season, int number, string epno, DateTime? air)

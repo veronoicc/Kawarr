@@ -16,6 +16,7 @@ using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
+using NzbDrone.Core.WatchOrders.Events;
 
 namespace NzbDrone.Core.Franchises
 {
@@ -217,9 +218,15 @@ namespace NzbDrone.Core.Franchises
 
         public Franchise Update(Franchise franchise)
         {
+            var previousDefault = _franchiseRepository.Find(franchise.Id)?.DefaultWatchOrderId;
             var updated = _franchiseRepository.Update(franchise);
 
             _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
+
+            if (previousDefault != franchise.DefaultWatchOrderId)
+            {
+                _eventAggregator.PublishEvent(new WatchOrdersChangedEvent(franchise.Id));
+            }
 
             return updated;
         }

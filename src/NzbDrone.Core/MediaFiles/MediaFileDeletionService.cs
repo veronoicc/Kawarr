@@ -8,6 +8,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging;
@@ -38,6 +39,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IConfigService _configService;
         private readonly ICommandResultReporter _commandResultReporter;
         private readonly IEventAggregator _eventAggregator;
+        private readonly IOtherExtraFileService _otherExtraFileService;
         private readonly Logger _logger;
 
         public MediaFileDeletionService(IDiskProvider diskProvider,
@@ -48,6 +50,7 @@ namespace NzbDrone.Core.MediaFiles
                                         IConfigService configService,
                                         ICommandResultReporter commandResultReporter,
                                         IEventAggregator eventAggregator,
+                                        IOtherExtraFileService otherExtraFileService,
                                         Logger logger)
         {
             _diskProvider = diskProvider;
@@ -58,6 +61,7 @@ namespace NzbDrone.Core.MediaFiles
             _configService = configService;
             _commandResultReporter = commandResultReporter;
             _eventAggregator = eventAggregator;
+            _otherExtraFileService = otherExtraFileService;
             _logger = logger;
         }
 
@@ -218,6 +222,17 @@ namespace NzbDrone.Core.MediaFiles
 
                     // Removes the row and, through EpisodeFileDeletedEvent, the extra files of this episode file
                     _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.Manual);
+                }
+
+                // BD extras are owned by the entry (no episode file); the shared Fonts/ folder has no rows, so it stays for the siblings
+                foreach (var extra in _otherExtraFileService.GetFilesBySeries(series.Id).Where(e => e.EpisodeFileId == null))
+                {
+                    var extraPath = Path.Combine(series.Path, extra.RelativePath);
+
+                    if (_diskProvider.FileExists(extraPath))
+                    {
+                        _recycleBinProvider.DeleteFile(extraPath, _diskProvider.GetParentFolder(series.Path).GetRelativePath(_diskProvider.GetParentFolder(extraPath)));
+                    }
                 }
             }
         }

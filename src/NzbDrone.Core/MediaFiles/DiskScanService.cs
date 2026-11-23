@@ -11,6 +11,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.Events;
@@ -397,6 +398,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 filteredPaths = filteredPaths.Where(path => !ExcludedExtrasSubFolderRegex.IsMatch(basePath.GetRelativePath(path)))
                                              .Where(path => !ExcludedExtraFilesRegex.IsMatch(Path.GetFileName(path)))
+                                             .Where(path => BdExtrasClassifier.Classify(path) == BdExtraKind.None)
                                              .ToList();
             }
 

@@ -7,6 +7,8 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Extras.Files;
+using NzbDrone.Core.Extras.Fonts;
+using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
@@ -35,14 +37,20 @@ namespace NzbDrone.Core.Extras
         private readonly IConfigService _configService;
         private readonly List<IManageExtraFiles> _extraFileManagers;
         private readonly Dictionary<int, Series> _seriesWithImportedFiles;
+        private readonly IFontImportService _fontImportService;
+        private readonly IImportBdExtras _bdExtraImporter;
 
         public ExtraService(IMediaFileService mediaFileService,
                             IEpisodeService episodeService,
                             IDiskProvider diskProvider,
                             IConfigService configService,
                             IEnumerable<IManageExtraFiles> extraFileManagers,
+                            IFontImportService fontImportService,
+                            IImportBdExtras bdExtraImporter,
                             Logger logger)
         {
+            _fontImportService = fontImportService;
+            _bdExtraImporter = bdExtraImporter;
             _mediaFileService = mediaFileService;
             _episodeService = episodeService;
             _diskProvider = diskProvider;
@@ -54,6 +62,7 @@ namespace NzbDrone.Core.Extras
         public void ImportEpisode(LocalEpisode localEpisode, EpisodeFile episodeFile, bool isReadOnly)
         {
             ImportExtraFiles(localEpisode, episodeFile, isReadOnly);
+            _bdExtraImporter.ImportBdExtras(localEpisode, isReadOnly);
 
             CreateAfterEpisodeImport(localEpisode.Series, episodeFile);
         }
@@ -96,10 +105,14 @@ namespace NzbDrone.Core.Extras
                 }
             }
 
+            var importedExtras = new List<ExtraFile>();
+
             for (var i = 0; i < _extraFileManagers.Count; i++)
             {
-                _extraFileManagers[i].ImportFiles(localEpisode, episodeFile, managedFiles[i], isReadOnly);
+                importedExtras.AddRange(_extraFileManagers[i].ImportFiles(localEpisode, episodeFile, managedFiles[i], isReadOnly) ?? Enumerable.Empty<ExtraFile>());
             }
+
+            _fontImportService.ImportFonts(localEpisode, importedExtras, isReadOnly);
         }
 
         private void CreateAfterEpisodeImport(Series series, EpisodeFile episodeFile)

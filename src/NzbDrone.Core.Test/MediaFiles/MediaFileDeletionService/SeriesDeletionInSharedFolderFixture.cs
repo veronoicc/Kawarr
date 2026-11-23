@@ -4,6 +4,7 @@ using FizzWare.NBuilder;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
+using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
@@ -40,6 +41,14 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetFilesBySeries(1))
                   .Returns(new List<EpisodeFile> { _siblingFile });
 
+            // Entry-owned BD extra (no episode file) is deleted with the entry, the shared Fonts/ has no rows
+            Mocker.GetMock<IOtherExtraFileService>()
+                  .Setup(s => s.GetFilesBySeries(It.IsAny<int>()))
+                  .Returns(new List<OtherExtraFile>());
+
+            Mocker.GetMock<IOtherExtraFileService>()
+                  .Setup(s => s.GetFilesBySeries(2))
+                  .Returns(new List<OtherExtraFile> { new OtherExtraFile { SeriesId = 2, RelativePath = Path.Combine("extras", "NCOP.mkv") } });
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.FolderExists(_sharedFolder))
                   .Returns(true);
@@ -90,6 +99,12 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
 
             Mocker.GetMock<IMediaFileService>()
                   .Verify(v => v.Delete(_siblingFile, It.IsAny<DeleteMediaFileReason>()), Times.Never());
+
+            Mocker.GetMock<IRecycleBinProvider>()
+                  .Verify(v => v.DeleteFile(Path.Combine(_sharedFolder, "extras", "NCOP.mkv"), It.IsAny<string>()), Times.Once());
+
+            Mocker.GetMock<IRecycleBinProvider>()
+                  .Verify(v => v.DeleteFile(It.Is<string>(p => p.Contains("Fonts")), It.IsAny<string>()), Times.Never());
 
             Mocker.GetMock<IRecycleBinProvider>()
                   .Verify(v => v.DeleteFolder(It.IsAny<string>()), Times.Never());

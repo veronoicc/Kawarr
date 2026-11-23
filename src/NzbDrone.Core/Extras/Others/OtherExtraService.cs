@@ -14,9 +14,16 @@ using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Extras.Others
 {
-    public class OtherExtraService : ExtraFileManager<OtherExtraFile>
+    public interface IImportBdExtras
     {
+        void ImportBdExtras(LocalEpisode localEpisode, bool isReadOnly);
+    }
+
+    public class OtherExtraService : ExtraFileManager<OtherExtraFile>, IImportBdExtras
+    {
+        private readonly IConfigService _configService;
         private readonly IDiskProvider _diskProvider;
+        private readonly IDiskTransferService _diskTransferService;
         private readonly IOtherExtraFileService _otherExtraFileService;
         private readonly IMediaFileAttributeService _mediaFileAttributeService;
         private readonly Logger _logger;
@@ -29,7 +36,9 @@ namespace NzbDrone.Core.Extras.Others
                                  Logger logger)
             : base(configService, diskProvider, diskTransferService, logger)
         {
+            _configService = configService;
             _diskProvider = diskProvider;
+            _diskTransferService = diskTransferService;
             _otherExtraFileService = otherExtraFileService;
             _mediaFileAttributeService = mediaFileAttributeService;
             _logger = logger;
@@ -160,6 +169,60 @@ namespace NzbDrone.Core.Extras.Others
             }
 
             return importedFiles;
+        }
+
+        public void ImportBdExtras(LocalEpisode localEpisode, bool isReadOnly)
+        {
+            if (_configService.BdExtrasHandling == BdExtrasHandling.Ignore)
+            {
+                return;
+            }
+
+            var series = localEpisode.Series;
+            var sourceFolder = _diskProvider.GetParentFolder(localEpisode.Path);
+            var transferMode = isReadOnly ? (_configService.CopyUsingHardlinks ? TransferMode.HardLinkOrCopy : TransferMode.Copy) : TransferMode.Move;
+
+            foreach (var file in _diskProvider.GetFiles(sourceFolder, localEpisode.FolderEpisodeInfo != null))
+            {
+                var kind = BdExtrasClassifier.Classify(file);
+
+                if (kind == BdExtraKind.None || !MediaFileExtensions.Extensions.Contains(Path.GetExtension(file)))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    // Same file for every episode of the download: the first import places it, later ones find it
+                    var target = Path.Combine(series.Path, kind == BdExtraKind.Trailers ? "trailers" : "extras", Path.GetFileName(file));
+
+                    if (_diskProvider.FileExists(target) && _diskProvider.GetFileSize(target) == _diskProvider.GetFileSize(file))
+                    {
+                        continue;
+                    }
+
+                    _diskProvider.CreateFolder(Path.GetDirectoryName(target));
+                    _diskTransferService.TransferFile(file, target, transferMode, true);
+                    _mediaFileAttributeService.SetFilePermissions(file);
+
+                    var relativePath = series.Path.GetRelativePath(target);
+
+                    // Owned by the entry, not by an episode file: deleting an episode file leaves them alone
+                    if (_otherExtraFileService.FindByPath(series.Id, relativePath) == null)
+                    {
+                        _otherExtraFileService.Upsert(new OtherExtraFile
+                        {
+                            SeriesId = series.Id,
+                            RelativePath = relativePath,
+                            Extension = Path.GetExtension(file)
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warn(ex, "Failed to import BD extra: {0}", file);
+                }
+            }
         }
 
         private static string GetSuffix(int copy, bool multipleCopies = false)

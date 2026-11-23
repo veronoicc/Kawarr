@@ -1,0 +1,19 @@
+{
+  "id": 56353,
+  "results": [
+    {
+      "id": "5a1b2c3d4e5f60718293a4b5",
+      "name": "Story order",
+      "type": 5,
+      "episode_count": 5,
+      "group_count": 2
+    },
+    {
+      "id": "6b2c3d4e5f60718293a4b5c6",
+      "name": "Original air date",
+      "type": 1,
+      "episode_count": 25,
+      "group_count": 2
+    }
+  ]
+}

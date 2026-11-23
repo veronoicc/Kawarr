@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Franchises;
+using NzbDrone.Core.MetadataSource.Tmdb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
@@ -34,8 +37,8 @@ namespace NzbDrone.Core.Test.WatchOrders
 
             _entries = new List<Series>
             {
-                new Series { Id = 1, AniDbId = Tv, FranchiseId = _franchise.Id, FirstAired = new DateTime(2010, 10, 3) },
-                new Series { Id = 2, AniDbId = Sequel, FranchiseId = _franchise.Id, FirstAired = new DateTime(2013, 4, 7) }
+                new Series { Id = 1, AniDbId = Tv, FranchiseId = _franchise.Id, TmdbId = 56353, FirstAired = new DateTime(2010, 10, 3) },
+                new Series { Id = 2, AniDbId = Sequel, FranchiseId = _franchise.Id, TmdbId = 56353, FirstAired = new DateTime(2013, 4, 7) }
             };
 
             _episodes = new List<Episode>();
@@ -57,7 +60,8 @@ namespace NzbDrone.Core.Test.WatchOrders
                 Mocker.Resolve<WatchOrderItemRepository>(),
                 _franchises,
                 Mocker.GetMock<ISeriesService>().Object,
-                Mocker.GetMock<IEpisodeService>().Object);
+                Mocker.GetMock<IEpisodeService>().Object,
+                Mocker.GetMock<ITmdbClient>().Object);
         }
 
         private Episode Ep(int seriesId, int season, int number, string epno, DateTime? air)
@@ -71,7 +75,9 @@ namespace NzbDrone.Core.Test.WatchOrders
                 AniDbEpisodeNumber = epno,
                 EpisodeType = season == 0 ? AniDbEpisodeType.Special : AniDbEpisodeType.Regular,
                 AirDateUtc = air,
-                Monitored = true
+                Monitored = true,
+                TmdbSeasonNumber = season == 0 ? (int?)null : seriesId,
+                TmdbEpisodeNumber = season == 0 ? (int?)null : number
             };
         }
 
@@ -318,6 +324,117 @@ namespace NzbDrone.Core.Test.WatchOrders
 
             moved.Should().BeEmpty();
             _service.GetForFranchise(_franchise.Id).Should().ContainSingle(o => o.Kind == WatchOrderKind.Community);
+        }
+
+        [Test]
+        public void should_not_rewrite_release_order_when_nothing_moved()
+        {
+            _service.RecomputeReleaseOrder(_franchise.Id);
+            var first = _service.GetForFranchise(_franchise.Id).Single();
+            first.UpdatedAt = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            Subject.Update(first);
+            var itemIds = Db.All<WatchOrderItem>().Select(i => i.Id).ToList();
+
+            _service.RecomputeReleaseOrder(_franchise.Id);
+
+            Subject.Get(first.Id).UpdatedAt.Should().Be(first.UpdatedAt);
+            Db.All<WatchOrderItem>().Select(i => i.Id).Should().Equal(itemIds);
+
+            _episodes.RemoveAll(e => e.SeriesId == 2 && e.EpisodeNumber > 1);
+            _service.RecomputeReleaseOrder(_franchise.Id);
+
+            Subject.Get(first.Id).UpdatedAt.Should().BeAfter(first.UpdatedAt);
+            Db.All<WatchOrderItem>().Should().HaveCount(17);
+        }
+
+        [Test]
+        public void should_point_kept_default_at_counterpart_when_merged_default_is_a_dropped_duplicate()
+        {
+            var kept = Subject.Insert(new WatchOrder { FranchiseId = _franchise.Id, Name = "C", Kind = WatchOrderKind.Community, SourceRef = "same", UpdatedAt = DateTime.UtcNow });
+            var dropped = Subject.Insert(new WatchOrder { FranchiseId = _other.Id, Name = "C", Kind = WatchOrderKind.Community, SourceRef = "same", UpdatedAt = DateTime.UtcNow });
+            _other.DefaultWatchOrderId = dropped.Id;
+            _franchises.Update(_other);
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
+
+            _service.MoveToFranchise(_other.Id, _franchise.Id);
+
+            _franchises.Get(_franchise.Id).DefaultWatchOrderId.Should().Be(kept.Id);
+        }
+
+        private TmdbEpisodeGroup GivenGroup()
+        {
+            var group = JsonSerializer.Deserialize<TmdbEpisodeGroup>(ReadAllText("Files/Tmdb/episode_group.json"), STJson.GetSerializerSettings());
+
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroup(group.Id)).Returns(() => group);
+
+            return group;
+        }
+
+        [Test]
+        public void should_list_groups_for_every_distinct_tmdb_tv_id()
+        {
+            var list = JsonSerializer.Deserialize<TmdbEpisodeGroupList>(ReadAllText("Files/Tmdb/episode_groups.json"), STJson.GetSerializerSettings());
+            _entries.Add(new Series { Id = 3, AniDbId = 3, FranchiseId = _franchise.Id, TmdbId = 77 });
+            _entries.Add(new Series { Id = 4, AniDbId = 4, FranchiseId = _franchise.Id, TmdbId = 0 });
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(56353)).Returns(list.Results);
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(77)).Returns(new List<TmdbEpisodeGroupSummary>());
+
+            _service.ListTmdbGroups(_franchise.Id).Select(g => g.Name).Should().Equal("Story order", "Original air date");
+
+            Mocker.GetMock<ITmdbClient>().Verify(t => t.GetEpisodeGroups(56353), Times.Once());
+            Mocker.GetMock<ITmdbClient>().Verify(t => t.GetEpisodeGroups(77), Times.Once());
+            Mocker.GetMock<ITmdbClient>().VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void should_import_group_in_group_then_episode_order()
+        {
+            var group = GivenGroup();
+
+            var result = _service.ImportTmdbGroup(_franchise.Id, group.Id);
+
+            result.Order.Kind.Should().Be(WatchOrderKind.Tmdb);
+            result.Order.SourceRef.Should().Be(group.Id);
+            result.Order.Name.Should().Be("Story order");
+            Keys(_service.Get(result.Order.Id)).Should().Equal($"{Tv}:1", $"{Tv}:2", $"{Sequel}:1", $"{Sequel}:2");
+        }
+
+        [Test]
+        public void should_report_unmapped_count()
+        {
+            var result = _service.ImportTmdbGroup(_franchise.Id, GivenGroup().Id);
+
+            result.UnmappedCount.Should().Be(1);
+        }
+
+        [Test]
+        public void should_replace_items_on_reimport()
+        {
+            var group = GivenGroup();
+            var first = _service.ImportTmdbGroup(_franchise.Id, group.Id);
+
+            group.Groups.RemoveAll(g => g.Order == 2);
+            var second = _service.ImportTmdbGroup(_franchise.Id, group.Id);
+
+            second.Order.Id.Should().Be(first.Order.Id);
+            second.UnmappedCount.Should().Be(0);
+            _service.GetForFranchise(_franchise.Id).Should().ContainSingle(o => o.Kind == WatchOrderKind.Tmdb);
+            Keys(_service.Get(first.Order.Id)).Should().Equal($"{Tv}:1", $"{Tv}:2");
+            Db.All<WatchOrderItem>().Should().HaveCount(2);
+        }
+
+        [Test]
+        public void should_throw_when_tmdb_not_configured()
+        {
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(It.IsAny<int>())).Throws(new TmdbNotConfiguredException());
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroup(It.IsAny<string>())).Throws(new TmdbNotConfiguredException());
+
+            Action list = () => _service.ListTmdbGroups(_franchise.Id);
+            Action import = () => _service.ImportTmdbGroup(_franchise.Id, "x");
+
+            list.Should().Throw<TmdbNotConfiguredException>();
+            import.Should().Throw<TmdbNotConfiguredException>();
+            _service.GetForFranchise(_franchise.Id).Should().BeEmpty();
         }
     }
 }

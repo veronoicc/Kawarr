@@ -5,6 +5,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.MetadataSource.Tmdb;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
 
@@ -30,6 +31,18 @@ namespace NzbDrone.Core.WatchOrders
         // Franchise merge: moves the orders of `fromFranchiseId` to `toFranchiseId` and returns the ids of the moved ones.
         // The release order of the merged franchise is dropped, the kept one is recomputed.
         List<int> MoveToFranchise(int fromFranchiseId, int toFranchiseId);
+
+        // Episode groups of every distinct TMDB tv id in the franchise; throws TmdbNotConfiguredException without a key
+        List<TmdbEpisodeGroupSummary> ListTmdbGroups(int franchiseId);
+
+        // Creates or replaces (same group id) the franchise's Tmdb order; TMDB episodes without a franchise counterpart are counted, not stored
+        TmdbImportResult ImportTmdbGroup(int franchiseId, string groupId);
+    }
+
+    public class TmdbImportResult
+    {
+        public WatchOrder Order { get; set; }
+        public int UnmappedCount { get; set; }
     }
 
     public class WatchOrderService : IWatchOrderService,
@@ -46,18 +59,21 @@ namespace NzbDrone.Core.WatchOrders
         private readonly IFranchiseRepository _franchiseRepository;
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
+        private readonly ITmdbClient _tmdbClient;
 
         public WatchOrderService(IWatchOrderRepository orderRepository,
                                  IWatchOrderItemRepository itemRepository,
                                  IFranchiseRepository franchiseRepository,
                                  ISeriesService seriesService,
-                                 IEpisodeService episodeService)
+                                 IEpisodeService episodeService,
+                                 ITmdbClient tmdbClient)
         {
             _orderRepository = orderRepository;
             _itemRepository = itemRepository;
             _franchiseRepository = franchiseRepository;
             _seriesService = seriesService;
             _episodeService = episodeService;
+            _tmdbClient = tmdbClient;
         }
 
         public List<WatchOrder> GetForFranchise(int franchiseId)
@@ -158,6 +174,13 @@ namespace NzbDrone.Core.WatchOrders
                 }
 
                 var order = releaseOrders.FirstOrDefault() ?? new WatchOrder { FranchiseId = franchiseId, Name = ReleaseOrderName, Kind = WatchOrderKind.Release };
+
+                // Nothing moved: keep the row and its items untouched.
+                if (order.Id != 0 && _itemRepository.FindByOrderId(order.Id).Select(Key).SequenceEqual(items.Select(Key)))
+                {
+                    return;
+                }
+
                 order.UpdatedAt = DateTime.UtcNow;
                 order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
 
@@ -167,18 +190,13 @@ namespace NzbDrone.Core.WatchOrders
 
         public WatchOrder GetDefault(int franchiseId)
         {
-            var orders = GetForFranchise(franchiseId);
-            var chosen = _franchiseRepository.Find(franchiseId)?.DefaultWatchOrderId;
-
-            return orders.FirstOrDefault(o => o.Id == chosen)
-                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && !o.IsRoute)
-                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Release);
+            return ChooseDefault(GetForFranchise(franchiseId), _franchiseRepository.Find(franchiseId)?.DefaultWatchOrderId);
         }
 
         public Dictionary<int, List<string>> GetAlternateEpisodes(int franchiseId)
         {
             var orders = GetForFranchise(franchiseId);
-            var defaultId = GetDefault(franchiseId)?.Id;
+            var defaultId = ChooseDefault(orders, _franchiseRepository.Find(franchiseId)?.DefaultWatchOrderId)?.Id;
             var inDefault = orders.Where(o => o.Id == defaultId).SelectMany(o => o.Items).Select(Key).ToHashSet();
             var routes = orders.Where(o => o.IsRoute && o.Id != defaultId)
                                .Select(o => (o.Name, Keys: o.Items.Select(Key).ToHashSet()))
@@ -236,16 +254,27 @@ namespace NzbDrone.Core.WatchOrders
         {
             var moved = new List<int>();
             var keep = _orderRepository.FindByFranchiseId(toFranchiseId);
+            var keepFranchise = _franchiseRepository.Find(toFranchiseId);
+            var mergedDefault = _franchiseRepository.Find(fromFranchiseId)?.DefaultWatchOrderId;
 
             foreach (var order in _orderRepository.FindByFranchiseId(fromFranchiseId))
             {
                 // The kept franchise has its own release order; a source order it already carries must not appear twice.
-                var duplicate = order.Kind == WatchOrderKind.Release ||
-                                (order.SourceRef.IsNotNullOrWhiteSpace() && keep.Any(k => k.Kind == order.Kind && k.SourceRef == order.SourceRef));
+                var counterpart = order.Kind == WatchOrderKind.Release || order.SourceRef.IsNullOrWhiteSpace()
+                    ? null
+                    : keep.FirstOrDefault(k => k.Kind == order.Kind && k.SourceRef == order.SourceRef);
 
-                if (duplicate)
+                if (order.Kind == WatchOrderKind.Release || counterpart != null)
                 {
                     DeleteOrder(order);
+
+                    // The user's default was a dropped duplicate: keep it pointing at the same order in the kept franchise.
+                    if (counterpart != null && order.Id == mergedDefault && keepFranchise != null && keepFranchise.DefaultWatchOrderId == null)
+                    {
+                        keepFranchise.DefaultWatchOrderId = counterpart.Id;
+                        _franchiseRepository.SetFields(keepFranchise, f => f.DefaultWatchOrderId);
+                    }
+
                     continue;
                 }
 
@@ -257,6 +286,42 @@ namespace NzbDrone.Core.WatchOrders
             RecomputeReleaseOrder(toFranchiseId);
 
             return moved;
+        }
+
+        public List<TmdbEpisodeGroupSummary> ListTmdbGroups(int franchiseId)
+        {
+            var ids = _seriesService.FindByFranchiseId(franchiseId).Select(s => s.TmdbId).Where(id => id > 0).Distinct();
+
+            return ids.SelectMany(id => _tmdbClient.GetEpisodeGroups(id) ?? new List<TmdbEpisodeGroupSummary>()).ToList();
+        }
+
+        public TmdbImportResult ImportTmdbGroup(int franchiseId, string groupId)
+        {
+            // Throws when the franchise does not exist
+            _franchiseRepository.Get(franchiseId);
+
+            var group = _tmdbClient.GetEpisodeGroup(groupId);
+            var byTmdb = new Dictionary<(int, int), WatchOrderItem>();
+
+            foreach (var (episode, aniDbId) in FranchiseEpisodes(franchiseId))
+            {
+                if (episode.TmdbSeasonNumber.HasValue && episode.TmdbEpisodeNumber.HasValue)
+                {
+                    byTmdb.TryAdd((episode.TmdbSeasonNumber.Value, episode.TmdbEpisodeNumber.Value), new WatchOrderItem { AniDbId = aniDbId, AniDbEpisodeNumber = EpisodeNumber(episode) });
+                }
+            }
+
+            var tmdbEpisodes = group.Groups.OrderBy(g => g.Order).SelectMany(g => g.Episodes.OrderBy(e => e.Order)).ToList();
+            var items = tmdbEpisodes.Select(e => byTmdb.GetValueOrDefault((e.SeasonNumber, e.EpisodeNumber))).Where(i => i != null).ToList();
+
+            var order = _orderRepository.FindByFranchiseId(franchiseId).OrderBy(o => o.Id).FirstOrDefault(o => o.Kind == WatchOrderKind.Tmdb && o.SourceRef == groupId)
+                        ?? new WatchOrder { FranchiseId = franchiseId, Kind = WatchOrderKind.Tmdb, SourceRef = groupId };
+
+            order.Name = group.Name.IsNotNullOrWhiteSpace() ? group.Name.Trim() : groupId;
+            order.UpdatedAt = DateTime.UtcNow;
+            order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
+
+            return new TmdbImportResult { Order = SetItems(order, items), UnmappedCount = tmdbEpisodes.Count - items.Count };
         }
 
         public void Handle(EpisodeInfoRefreshedEvent message)
@@ -342,6 +407,13 @@ namespace NzbDrone.Core.WatchOrders
 
             _itemRepository.ReplaceItems(order.Id, new List<WatchOrderItem>());
             _orderRepository.Delete(order.Id);
+        }
+
+        private static WatchOrder ChooseDefault(List<WatchOrder> orders, int? chosen)
+        {
+            return orders.FirstOrDefault(o => o.Id == chosen)
+                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && !o.IsRoute)
+                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Release);
         }
 
         private static string RequireName(string name)

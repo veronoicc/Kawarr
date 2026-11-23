@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MediaFiles.Commands;
+using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
@@ -22,13 +25,15 @@ namespace NzbDrone.Core.WatchOrders
     public class SpecialsPlacementService : ISpecialsPlacementService,
                                             IHandle<WatchOrdersChangedEvent>,
                                             IHandle<EpisodeInfoRefreshedEvent>,
-                                            IHandle<SeriesAddedEvent>,
+                                            IHandle<SeriesScannedEvent>,
                                             IHandle<SeriesDeletedEvent>
     {
         private readonly IWatchOrderService _watchOrderService;
         private readonly ISeriesRepository _seriesRepository;
         private readonly IEpisodeRepository _episodeRepository;
         private readonly INamingConfigService _namingConfigService;
+        private readonly IConfigService _configService;
+        private readonly IFranchiseRepository _franchiseRepository;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly Logger _logger;
 
@@ -36,6 +41,8 @@ namespace NzbDrone.Core.WatchOrders
                                         ISeriesRepository seriesRepository,
                                         IEpisodeRepository episodeRepository,
                                         INamingConfigService namingConfigService,
+                                        IConfigService configService,
+                                        IFranchiseRepository franchiseRepository,
                                         IManageCommandQueue commandQueueManager,
                                         Logger logger)
         {
@@ -43,6 +50,8 @@ namespace NzbDrone.Core.WatchOrders
             _seriesRepository = seriesRepository;
             _episodeRepository = episodeRepository;
             _namingConfigService = namingConfigService;
+            _configService = configService;
+            _franchiseRepository = franchiseRepository;
             _commandQueueManager = commandQueueManager;
             _logger = logger;
         }
@@ -115,15 +124,26 @@ namespace NzbDrone.Core.WatchOrders
 
         public void Handle(EpisodeInfoRefreshedEvent message)
         {
+            if (message.Series.FranchiseId <= 0)
+            {
+                return;
+            }
+
+            Recompute(message.Series.FranchiseId);
+
+            // Entries joined/left the shared tvshow.nfo, or the root entry (which fills it) was refreshed: the owner rewrites it. Episodes exist by now.
+            if (message.Added.Any() || message.Removed.Any() || _franchiseRepository.Find(message.Series.FranchiseId)?.RootAniDbId == message.Series.AniDbId)
+            {
+                QueueFolderOwner(message.Series);
+            }
+        }
+
+        public void Handle(SeriesScannedEvent message)
+        {
             if (message.Series.FranchiseId > 0)
             {
                 Recompute(message.Series.FranchiseId);
             }
-        }
-
-        public void Handle(SeriesAddedEvent message)
-        {
-            QueueFolderOwner(message.Series);
         }
 
         public void Handle(SeriesDeletedEvent message)
@@ -155,6 +175,11 @@ namespace NzbDrone.Core.WatchOrders
 
         private void Rescan(IEnumerable<int> seriesIds)
         {
+            if (_configService.RescanAfterRefresh == RescanAfterRefreshType.Never)
+            {
+                return;
+            }
+
             _commandQueueManager.PushMany(seriesIds.Select(id => new RescanSeriesCommand(id)).ToList());
         }
 

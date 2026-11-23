@@ -5,7 +5,10 @@ using System.Linq.Expressions;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MediaFiles.Commands;
+using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Test.Framework;
@@ -178,14 +181,6 @@ namespace NzbDrone.Core.Test.WatchOrders
         }
 
         [Test]
-        public void should_rescan_the_folder_owner_when_an_entry_is_added()
-        {
-            Subject.Handle(new SeriesAddedEvent(new Series { Id = 2, FranchiseId = Franchise, Path = "/anime" }));
-
-            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.Is<List<RescanSeriesCommand>>(l => l.Count == 1 && l[0].SeriesId == 1)), Times.Once());
-        }
-
-        [Test]
         public void should_rescan_the_folder_owner_when_an_entry_is_removed()
         {
             Subject.Handle(new SeriesDeletedEvent(new List<Series> { new Series { Id = 2, FranchiseId = Franchise, Path = "/anime" } }, false, false));
@@ -194,11 +189,73 @@ namespace NzbDrone.Core.Test.WatchOrders
         }
 
         [Test]
-        public void should_not_rescan_when_the_added_entry_owns_the_folder_itself()
+        public void should_rescan_the_folder_owner_from_the_refresh_event_once_episodes_exist()
         {
-            Subject.Handle(new SeriesAddedEvent(new Series { Id = 1, FranchiseId = Franchise, Path = "/anime" }));
+            Settle();
+
+            Subject.Handle(new EpisodeInfoRefreshedEvent(Entry(2, Sequel), new List<Episode> { Ep(2, 1, 99, "99") }, new List<Episode>(), new List<Episode>()));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.Is<List<RescanSeriesCommand>>(l => l.Count == 1 && l[0].SeriesId == 1)), Times.Once());
+        }
+
+        [Test]
+        public void should_not_rescan_the_owner_when_a_non_root_entry_is_refreshed_without_episode_changes()
+        {
+            Settle();
+
+            Subject.Handle(new EpisodeInfoRefreshedEvent(Entry(2, Sequel), new List<Episode>(), new List<Episode>(), new List<Episode>()));
 
             Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.IsAny<List<RescanSeriesCommand>>()), Times.Never());
+        }
+
+        [Test]
+        public void should_rescan_the_owner_when_the_non_owner_root_entry_is_refreshed()
+        {
+            Settle();
+            Mocker.GetMock<IFranchiseRepository>().Setup(f => f.Find(Franchise)).Returns(new Franchise { Id = Franchise, RootAniDbId = Sequel });
+
+            Subject.Handle(new EpisodeInfoRefreshedEvent(Entry(2, Sequel), new List<Episode>(), new List<Episode>(), new List<Episode>()));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.Is<List<RescanSeriesCommand>>(l => l.Count == 1 && l[0].SeriesId == 1)), Times.Once());
+        }
+
+        [Test]
+        public void should_not_rescan_when_the_refreshed_entry_owns_the_folder_itself()
+        {
+            Settle();
+
+            Subject.Handle(new EpisodeInfoRefreshedEvent(Entry(1, Tv), new List<Episode> { Ep(1, 1, 99, "99") }, new List<Episode>(), new List<Episode>()));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.IsAny<List<RescanSeriesCommand>>()), Times.Never());
+        }
+
+        [Test]
+        public void should_queue_nothing_on_a_second_scan_pass()
+        {
+            Subject.Handle(new SeriesScannedEvent(Entry(1, Tv), new List<string>()));
+            Subject.Handle(new SeriesScannedEvent(Entry(1, Tv), new List<string>()));
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.IsAny<List<RescanSeriesCommand>>()), Times.Once());
+        }
+
+        [Test]
+        public void should_not_queue_rescans_when_rescan_after_refresh_is_never()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.RescanAfterRefresh).Returns(RescanAfterRefreshType.Never);
+
+            Subject.Recompute(Franchise);
+
+            Special(1).AiredBeforeSeasonNumber.Should().Be(2);
+            Mocker.GetMock<IManageCommandQueue>().Verify(m => m.PushMany(It.IsAny<List<RescanSeriesCommand>>()), Times.Never());
+        }
+
+        private static Series Entry(int id, int aniDbId) => new Series { Id = id, AniDbId = aniDbId, FranchiseId = Franchise, Path = "/anime" };
+
+        // Placement computed once, queue history cleared: what follows is the event under test
+        private void Settle()
+        {
+            Subject.Recompute(Franchise);
+            Mocker.GetMock<IManageCommandQueue>().Invocations.Clear();
         }
     }
 }

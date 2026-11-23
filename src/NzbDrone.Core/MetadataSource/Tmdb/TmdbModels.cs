@@ -72,6 +72,9 @@ namespace NzbDrone.Core.MetadataSource.Tmdb
 
     public class TmdbGroupEpisode
     {
+        [JsonPropertyName("show_id")]
+        public int ShowId { get; set; }
+
         [JsonPropertyName("season_number")]
         public int SeasonNumber { get; set; }
 

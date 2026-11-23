@@ -424,6 +424,75 @@ namespace NzbDrone.Core.Test.WatchOrders
         }
 
         [Test]
+        public void should_keep_default_pointing_at_the_order_across_reimport()
+        {
+            var group = GivenGroup();
+            var first = _service.ImportTmdbGroup(_franchise.Id, group.Id);
+            _franchise.DefaultWatchOrderId = first.Order.Id;
+            _franchises.Update(_franchise);
+
+            _service.ImportTmdbGroup(_franchise.Id, group.Id);
+
+            _franchises.Get(_franchise.Id).DefaultWatchOrderId.Should().Be(first.Order.Id);
+        }
+
+        [Test]
+        public void should_key_lookup_by_tmdb_show_id()
+        {
+            _entries[0].TmdbId = 1;
+            _entries[1].TmdbId = 2;
+            _episodes.Clear();
+            _episodes.Add(new Episode { Id = 1, SeriesId = 1, EpisodeNumber = 1, AniDbEpisodeNumber = "1", TmdbSeasonNumber = 1, TmdbEpisodeNumber = 1 });
+            _episodes.Add(new Episode { Id = 2, SeriesId = 2, EpisodeNumber = 1, AniDbEpisodeNumber = "1", TmdbSeasonNumber = 1, TmdbEpisodeNumber = 1 });
+
+            var group = new TmdbEpisodeGroup
+            {
+                Id = "g",
+                Name = "G",
+                Groups = new List<TmdbEpisodeGroupEntry>
+                {
+                    new TmdbEpisodeGroupEntry
+                    {
+                        Order = 1,
+                        Episodes = new List<TmdbGroupEpisode>
+                        {
+                            new TmdbGroupEpisode { ShowId = 1, SeasonNumber = 1, EpisodeNumber = 1, Order = 0 },
+                            new TmdbGroupEpisode { ShowId = 3, SeasonNumber = 1, EpisodeNumber = 1, Order = 1 }
+                        }
+                    }
+                }
+            };
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroup("g")).Returns(group);
+
+            var result = _service.ImportTmdbGroup(_franchise.Id, "g");
+
+            Keys(_service.Get(result.Order.Id)).Should().Equal($"{Tv}:1");
+            result.UnmappedCount.Should().Be(1);
+        }
+
+        [Test]
+        public void should_prefer_earliest_entry_when_split_cours_share_a_tmdb_episode()
+        {
+            // Entry 2 aired later but is listed first
+            _episodes.Clear();
+            _episodes.Add(new Episode { Id = 1, SeriesId = 2, EpisodeNumber = 1, AniDbEpisodeNumber = "1", TmdbSeasonNumber = 1, TmdbEpisodeNumber = 1 });
+            _episodes.Add(new Episode { Id = 2, SeriesId = 1, EpisodeNumber = 1, AniDbEpisodeNumber = "1", TmdbSeasonNumber = 1, TmdbEpisodeNumber = 1 });
+
+            var group = new TmdbEpisodeGroup
+            {
+                Id = "g",
+                Name = "G",
+                Groups = new List<TmdbEpisodeGroupEntry>
+                {
+                    new TmdbEpisodeGroupEntry { Order = 1, Episodes = new List<TmdbGroupEpisode> { new TmdbGroupEpisode { ShowId = 56353, SeasonNumber = 1, EpisodeNumber = 1 } } }
+                }
+            };
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroup("g")).Returns(group);
+
+            Keys(_service.Get(_service.ImportTmdbGroup(_franchise.Id, "g").Order.Id)).Should().Equal($"{Tv}:1");
+        }
+
+        [Test]
         public void should_throw_when_tmdb_not_configured()
         {
             Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(It.IsAny<int>())).Throws(new TmdbNotConfiguredException());

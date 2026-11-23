@@ -292,7 +292,7 @@ namespace NzbDrone.Core.WatchOrders
         {
             var ids = _seriesService.FindByFranchiseId(franchiseId).Select(s => s.TmdbId).Where(id => id > 0).Distinct();
 
-            return ids.SelectMany(id => _tmdbClient.GetEpisodeGroups(id) ?? new List<TmdbEpisodeGroupSummary>()).ToList();
+            return ids.SelectMany(id => _tmdbClient.GetEpisodeGroups(id)).ToList();
         }
 
         public TmdbImportResult ImportTmdbGroup(int franchiseId, string groupId)
@@ -301,27 +301,35 @@ namespace NzbDrone.Core.WatchOrders
             _franchiseRepository.Get(franchiseId);
 
             var group = _tmdbClient.GetEpisodeGroup(groupId);
-            var byTmdb = new Dictionary<(int, int), WatchOrderItem>();
+            var entries = _seriesService.FindByFranchiseId(franchiseId);
+            var tmdbIds = entries.ToDictionary(s => s.Id, s => s.TmdbId);
+            var start = entries.ToDictionary(s => s.Id, s => s.FirstAired ?? DateTime.MaxValue);
+            var byTmdb = new Dictionary<(int, int, int), WatchOrderItem>();
 
-            foreach (var (episode, aniDbId) in FranchiseEpisodes(franchiseId))
+            // Split cours can share a TMDB episode: the earliest entry (then lowest episode) wins, deterministically.
+            foreach (var (episode, aniDbId) in FranchiseEpisodes(franchiseId).OrderBy(x => start[x.Episode.SeriesId]).ThenBy(x => x.Episode.SeriesId).ThenBy(x => x.Episode.EpisodeNumber))
             {
                 if (episode.TmdbSeasonNumber.HasValue && episode.TmdbEpisodeNumber.HasValue)
                 {
-                    byTmdb.TryAdd((episode.TmdbSeasonNumber.Value, episode.TmdbEpisodeNumber.Value), new WatchOrderItem { AniDbId = aniDbId, AniDbEpisodeNumber = EpisodeNumber(episode) });
+                    byTmdb.TryAdd((tmdbIds[episode.SeriesId], episode.TmdbSeasonNumber.Value, episode.TmdbEpisodeNumber.Value), new WatchOrderItem { AniDbId = aniDbId, AniDbEpisodeNumber = EpisodeNumber(episode) });
                 }
             }
 
             var tmdbEpisodes = group.Groups.OrderBy(g => g.Order).SelectMany(g => g.Episodes.OrderBy(e => e.Order)).ToList();
-            var items = tmdbEpisodes.Select(e => byTmdb.GetValueOrDefault((e.SeasonNumber, e.EpisodeNumber))).Where(i => i != null).ToList();
+            var items = tmdbEpisodes.Select(e => byTmdb.GetValueOrDefault((e.ShowId, e.SeasonNumber, e.EpisodeNumber))).Where(i => i != null).ToList();
 
-            var order = _orderRepository.FindByFranchiseId(franchiseId).OrderBy(o => o.Id).FirstOrDefault(o => o.Kind == WatchOrderKind.Tmdb && o.SourceRef == groupId)
-                        ?? new WatchOrder { FranchiseId = franchiseId, Kind = WatchOrderKind.Tmdb, SourceRef = groupId };
+            // Same lock as the release order: two concurrent imports must not insert the same group twice.
+            lock (ReleaseLock)
+            {
+                var order = _orderRepository.FindByFranchiseId(franchiseId).OrderBy(o => o.Id).FirstOrDefault(o => o.Kind == WatchOrderKind.Tmdb && o.SourceRef == groupId)
+                            ?? new WatchOrder { FranchiseId = franchiseId, Kind = WatchOrderKind.Tmdb, SourceRef = groupId };
 
-            order.Name = group.Name.IsNotNullOrWhiteSpace() ? group.Name.Trim() : groupId;
-            order.UpdatedAt = DateTime.UtcNow;
-            order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
+                order.Name = group.Name.IsNotNullOrWhiteSpace() ? group.Name.Trim() : groupId;
+                order.UpdatedAt = DateTime.UtcNow;
+                order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
 
-            return new TmdbImportResult { Order = SetItems(order, items), UnmappedCount = tmdbEpisodes.Count - items.Count };
+                return new TmdbImportResult { Order = SetItems(order, items), UnmappedCount = tmdbEpisodes.Count - items.Count };
+            }
         }
 
         public void Handle(EpisodeInfoRefreshedEvent message)

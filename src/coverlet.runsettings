@@ -5,7 +5,7 @@
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
           <Format>cobertura</Format>
-          <Exclude>[Sonarr.*.Test]*,[Sonarr.Test.*]*,[Sonarr.Api*]*</Exclude>
+          <Exclude>[Kawarr.*.Test]*,[Kawarr.Test.*]*,[Kawarr.Api*]*</Exclude>
         </Configuration>
       </DataCollector>
     </DataCollectors>

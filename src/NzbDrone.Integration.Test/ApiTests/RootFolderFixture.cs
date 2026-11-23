@@ -1,7 +1,7 @@
 ﻿using System;
 using FluentAssertions;
+using Kawarr.Api.V3.RootFolders;
 using NUnit.Framework;
-using Sonarr.Api.V3.RootFolders;
 
 namespace NzbDrone.Integration.Test.ApiTests
 {

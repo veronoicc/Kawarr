@@ -318,7 +318,7 @@ function PageSidebar() {
             <Link className={styles.logoLink} to="/">
               <img
                 className={styles.logo}
-                src={`${window.Sonarr.urlBase}/Content/Images/logo.svg`}
+                src={`${window.Kawarr.urlBase}/Content/Images/logo.svg`}
                 alt=""
               />
               <span className={styles.brandName}>Kawarr</span>

@@ -5,13 +5,13 @@ on:
     branches:
       - main
     paths-ignore:
-      - "src/Sonarr.Api.*/openapi.json"
+      - "src/Kawarr.Api.*/openapi.json"
   pull_request:
     branches:
       - main
     paths-ignore:
       - "src/NzbDrone.Core/Localization/Core/**"
-      - "src/Sonarr.Api.*/openapi.json"
+      - "src/Kawarr.Api.*/openapi.json"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -20,7 +20,7 @@ concurrency:
 env:
   FRAMEWORK: net10.0
   RAW_BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-  SONARR_MAJOR_VERSION: 5
+  KAWARR_MAJOR_VERSION: 5
   VERSION: 5.0.0
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           echo "framework=${{ env.FRAMEWORK }}" >> "$GITHUB_OUTPUT"
-          echo "major_version=${{ env.SONARR_MAJOR_VERSION }}" >> "$GITHUB_OUTPUT"
+          echo "major_version=${{ env.KAWARR_MAJOR_VERSION }}" >> "$GITHUB_OUTPUT"
           echo "version=${{ env.VERSION }}.$((${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
           echo "branch=${RAW_BRANCH_NAME//\//-}" >> "$GITHUB_OUTPUT"
 
@@ -149,7 +149,7 @@ jobs:
         with:
           os: ${{ matrix.os }}
           artifact: ${{ matrix.artifact }}
-          pattern: Sonarr.*.Test.dll
+          pattern: Kawarr.*.Test.dll
           filter: ${{ matrix.filter }}
 
   unit_test_postgres:
@@ -168,7 +168,7 @@ jobs:
         with:
           os: ubuntu-latest
           artifact: tests-linux-x64
-          pattern: Sonarr.*.Test.dll
+          pattern: Kawarr.*.Test.dll
           filter: TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest
           use_postgres: true
           postgres-version: ${{ matrix.postgres-version }}
@@ -205,7 +205,7 @@ jobs:
         with:
           os: ${{ matrix.os }}
           artifact: ${{ matrix.artifact }}
-          pattern: Sonarr.*.Test.dll
+          pattern: Kawarr.*.Test.dll
           filter: ${{ matrix.filter }}
           integration_tests: true
           binary_artifact: ${{ matrix.binary_artifact }}

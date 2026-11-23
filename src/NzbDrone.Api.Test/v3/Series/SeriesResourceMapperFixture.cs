@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V3.Series;
 using NUnit.Framework;
 using NzbDrone.Core.Tv;
-using Sonarr.Api.V3.Series;
 
 namespace NzbDrone.Api.Test.v3.Series
 {

@@ -1,7 +1,7 @@
 using FluentAssertions;
+using Kawarr.Api.V3.Parse;
 using NUnit.Framework;
 using NzbDrone.Core.Parser.Model;
-using Sonarr.Api.V3.Parse;
 
 namespace NzbDrone.Api.Test.v3.Parse
 {

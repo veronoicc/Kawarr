@@ -1,8 +1,8 @@
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V3.Series;
 using NUnit.Framework;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V3.Series;
 
 namespace NzbDrone.Integration.Test.ApiTests
 {

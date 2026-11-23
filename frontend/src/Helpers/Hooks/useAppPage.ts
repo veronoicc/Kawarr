@@ -91,7 +91,7 @@ const useAppPage = () => {
   ]);
 
   const isLocalStorageSupported = useMemo(() => {
-    const key = 'sonarrTest';
+    const key = 'kawarrTest';
 
     try {
       localStorage.setItem(key, key);

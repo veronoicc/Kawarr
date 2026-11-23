@@ -37,12 +37,12 @@ namespace NzbDrone.Host
 
         public static readonly List<string> ASSEMBLIES = new()
         {
-            "Sonarr.Host",
-            "Sonarr.Core",
-            "Sonarr.SignalR",
-            "Sonarr.Api.V3",
-            "Sonarr.Api.V5",
-            "Sonarr.Http"
+            "Kawarr.Host",
+            "Kawarr.Core",
+            "Kawarr.SignalR",
+            "Kawarr.Api.V3",
+            "Kawarr.Api.V5",
+            "Kawarr.Http"
         };
 
         public static void Start(string[] args, Action<IHostBuilder> trayCallback = null)

@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V3.Episodes;
 using NUnit.Framework;
 using NzbDrone.Integration.Test.Client;
-using Sonarr.Api.V3.Episodes;
 
 namespace NzbDrone.Integration.Test.ApiTests
 {

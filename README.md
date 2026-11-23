@@ -24,13 +24,13 @@ Kawarr listens on port **9797** by default (SSL port 9798) and stores its data i
 Requirements: .NET SDK 10.0.404, Node.js and Yarn 1.22.22 (via `corepack`).
 
 ```bash
-dotnet build src/Sonarr.sln
+dotnet build src/Kawarr.sln
 corepack yarn install --frozen-lockfile
 corepack yarn build
 _output/net10.0/Kawarr -nobrowser -data=/tmp/kawarr-data
 ```
 
-Tests: `dotnet test src/Sonarr.sln --no-build --filter "TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest"`
+Tests: `dotnet test src/Kawarr.sln --no-build --filter "TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest"`
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -7,8 +7,8 @@
 #define ForumsURL "https://github.com/veronoicc/kawarr/issues"
 #define AppExeName "Kawarr.exe"
 #define BuildNumber "4.0"
-#define BuildNumber GetEnv('SONARR_VERSION')
-#define MajorVersion GetEnv('SONARR_MAJOR_VERSION')
+#define BuildNumber GetEnv('KAWARR_VERSION')
+#define MajorVersion GetEnv('KAWARR_MAJOR_VERSION')
 #define BranchName GetEnv('BRANCH')
 #define Framework GetEnv('FRAMEWORK')
 #define Runtime GetEnv('RUNTIME')

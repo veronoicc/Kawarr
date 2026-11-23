@@ -4,6 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using DryIoc;
+using Kawarr.Api.V3.System;
+using Kawarr.Api.V5.Series;
+using Kawarr.Http;
+using Kawarr.Http.Authentication;
+using Kawarr.Http.ClientSchema;
+using Kawarr.Http.ErrorManagement;
+using Kawarr.Http.Frontend;
+using Kawarr.Http.Middleware;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -25,14 +33,6 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Host.AccessControl;
 using NzbDrone.Http.Authentication;
 using NzbDrone.SignalR;
-using Sonarr.Api.V3.System;
-using Sonarr.Api.V5.Series;
-using Sonarr.Http;
-using Sonarr.Http.Authentication;
-using Sonarr.Http.ClientSchema;
-using Sonarr.Http.ErrorManagement;
-using Sonarr.Http.Frontend;
-using Sonarr.Http.Middleware;
 using StackExchange.Profiling;
 using LogLevel = Microsoft.Extensions.Logging.LogLevel;
 
@@ -56,7 +56,7 @@ namespace NzbDrone.Host
                 b.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
                 b.AddFilter("Microsoft.AspNetCore.HostFiltering", LogLevel.Information);
                 b.AddFilter("Microsoft.AspNetCore.HttpOverrides", LogLevel.Debug);
-                b.AddFilter("Sonarr.Http.Authentication.ApiKeyAuthenticationHandler", LogLevel.Information);
+                b.AddFilter("Kawarr.Http.Authentication.ApiKeyAuthenticationHandler", LogLevel.Information);
                 b.AddFilter("Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager", LogLevel.Error);
                 b.AddNLog();
             });
@@ -293,7 +293,7 @@ namespace NzbDrone.Host
                               IRuntimeInfo runtimeInfo,
                               IFirewallAdapter firewallAdapter,
                               IEventAggregator eventAggregator,
-                              SonarrErrorPipeline errorHandler)
+                              KawarrErrorPipeline errorHandler)
         {
             appFolderFactory.Register();
             pidFileProvider.Write();

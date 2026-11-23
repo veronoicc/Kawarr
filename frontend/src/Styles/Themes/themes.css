@@ -41,7 +41,7 @@
   --infoColor: oklch(50% 0.130 215);
   --purple: oklch(54% 0.200 305);
   --pink: oklch(74% 0.180 0);
-  --sonarrBlue: oklch(78% 0.130 215);
+  --kawarrBlue: oklch(78% 0.130 215);
   --helpTextColor: oklch(52% 0.010 260);
   --darkGray: oklch(52% 0.010 260);
   --gray: oklch(72% 0.007 260);
@@ -262,7 +262,7 @@
   --infoColor: oklch(82% 0.115 215);
   --purple: oklch(58% 0.190 305);
   --pink: oklch(74% 0.180 0);
-  --sonarrBlue: oklch(82% 0.115 215);
+  --kawarrBlue: oklch(82% 0.115 215);
   --helpTextColor: oklch(66% 0.011 260);
   --darkGray: oklch(53% 0.011 260);
   --gray: oklch(66% 0.011 260);

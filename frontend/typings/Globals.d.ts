@@ -1,7 +1,7 @@
 declare module '*.module.css';
 
 interface Window {
-  Sonarr: {
+  Kawarr: {
     apiKey: string;
     apiRoot: string;
     instanceName: string;

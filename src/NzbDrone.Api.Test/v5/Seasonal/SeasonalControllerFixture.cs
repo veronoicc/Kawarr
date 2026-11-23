@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using FluentAssertions;
+using Kawarr.Api.V5.Seasonal;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Moq;
 using NUnit.Framework;
@@ -9,7 +10,6 @@ using NzbDrone.Core.MetadataSource.AniList;
 using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Seasonal;
 
 namespace NzbDrone.Api.Test.v5.Seasonal
 {

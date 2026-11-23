@@ -3,7 +3,7 @@ import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import LoadingMessage from 'Components/Loading/LoadingMessage';
 import styles from './LoadingPage.module.css';
 
-const kawarrLogo = `${window.Sonarr.urlBase}/Content/Images/logo.svg`;
+const kawarrLogo = `${window.Kawarr.urlBase}/Content/Images/logo.svg`;
 
 function LoadingPage() {
   return (

@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V5.Episodes;
+using Kawarr.Api.V5.WatchOrders;
+using Kawarr.Http;
+using Kawarr.Http.REST;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Datastore.Events;
@@ -10,10 +14,6 @@ using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
 using NzbDrone.SignalR;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Episodes;
-using Sonarr.Api.V5.WatchOrders;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
 namespace NzbDrone.Api.Test.v5.WatchOrders
 {

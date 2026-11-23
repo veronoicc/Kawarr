@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using FluentAssertions;
+using Kawarr.Api.V5.Config;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Config;
 
 namespace NzbDrone.Api.Test.v5.Config
 {

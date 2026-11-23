@@ -2,11 +2,11 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using FluentAssertions;
+using Kawarr.Api.V3.Queue;
+using Kawarr.Http;
 using NUnit.Framework;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Integration.Test.Client;
-using Sonarr.Api.V3.Queue;
-using Sonarr.Http;
 
 namespace NzbDrone.Integration.Test.ApiTests
 {

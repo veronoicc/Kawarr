@@ -81,8 +81,8 @@ export const useRestoreBackupUpload = () => {
         {
           method: 'POST',
           headers: {
-            'X-Api-Key': window.Sonarr.apiKey,
-            'X-Sonarr-Client': 'Sonarr',
+            'X-Api-Key': window.Kawarr.apiKey,
+            'X-Kawarr-Client': 'Kawarr',
             // Don't set Content-Type, let browser set it with boundary for multipart/form-data
           },
           body: formData,

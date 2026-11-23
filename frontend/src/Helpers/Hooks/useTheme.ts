@@ -3,7 +3,7 @@ import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 
 const useTheme = (): 'dark' | 'light' => {
   const { theme } = useUiSettingsValues();
-  const selectedTheme = theme ?? window.Sonarr.theme;
+  const selectedTheme = theme ?? window.Kawarr.theme;
   const [resolvedTheme, setResolvedTheme] = useState(() => {
     if (selectedTheme === 'auto') {
       return window.matchMedia('(prefers-color-scheme: dark)').matches

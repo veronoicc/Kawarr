@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NzbDrone.Test.Common\Kawarr.Test.Common.csproj" />
+    <ProjectReference Include="..\Kawarr.Api.V3\Kawarr.Api.V3.csproj" />
+    <ProjectReference Include="..\Kawarr.Http\Kawarr.Http.csproj" />
+  </ItemGroup>
+</Project>

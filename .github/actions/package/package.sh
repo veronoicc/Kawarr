@@ -12,8 +12,8 @@ for runtime in _output/*
 do
   name="${runtime##*/}"
   folderName="$runtime/$framework"
-  sonarrFolder="$folderName/Kawarr"
-  archiveName="Kawarr.$BRANCH.$SONARR_VERSION.$name"
+  kawarrFolder="$folderName/Kawarr"
+  archiveName="Kawarr.$BRANCH.$KAWARR_VERSION.$name"
 
   if [[ "$name" == 'UI' ]]; then
     continue
@@ -22,11 +22,11 @@ do
   echo "Creating package for $name"
 
   echo "Copying UI"
-  cp -r $uiFolder $sonarrFolder
+  cp -r $uiFolder $kawarrFolder
   
   echo "Setting permissions"
-  find $sonarrFolder -name "ffprobe" -exec chmod a+x {} \;
-  find $sonarrFolder -name "Kawarr" -exec chmod a+x {} \;
+  find $kawarrFolder -name "ffprobe" -exec chmod a+x {} \;
+  find $kawarrFolder -name "Kawarr" -exec chmod a+x {} \;
   
   if [[ "$name" == *"osx"* ]]; then
     echo "Creating macOS package"
@@ -41,7 +41,7 @@ do
     mkdir -p $packageFolder/Kawarr.app/Contents/MacOS
       
     echo "Copying Binaries"
-    cp -r $sonarrFolder/* $packageFolder/Kawarr.app/Contents/MacOS
+    cp -r $kawarrFolder/* $packageFolder/Kawarr.app/Contents/MacOS
     echo "Packaging macOS app Artifact"
     (cd $packageFolder; zip -rq "../../$artifactsFolder/$archiveName-app.zip" ./Kawarr.app)
   fi

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V5.Franchises;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Franchises;
@@ -8,7 +9,6 @@ using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Franchises;
 
 namespace NzbDrone.Api.Test.v5.Franchises
 {

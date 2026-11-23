@@ -44,7 +44,7 @@ runs:
         DOTNET_VERSION=$(jq -r '.sdk.version' global.json)
 
         echo "SDK_PATH=${{ env.DOTNET_ROOT }}/sdk/${DOTNET_VERSION}" >> "$GITHUB_ENV"
-        echo "SONARR_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
+        echo "KAWARR_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
         echo "BRANCH=${{ inputs.branch }}" >> "$GITHUB_ENV"
 
     - name: Enable Extra Platforms In SDK
@@ -67,11 +67,11 @@ runs:
     - name: Update Version Number
       shell: bash
       run: |
-        if [ "$SONARR_VERSION" != "" ]; then
-          echo "Updating version info to: $SONARR_VERSION"
-          sed -i'' -e "s/<AssemblyVersion>[0-9.*]\+<\/AssemblyVersion>/<AssemblyVersion>$SONARR_VERSION<\/AssemblyVersion>/g" src/Directory.Build.props
+        if [ "$KAWARR_VERSION" != "" ]; then
+          echo "Updating version info to: $KAWARR_VERSION"
+          sed -i'' -e "s/<AssemblyVersion>[0-9.*]\+<\/AssemblyVersion>/<AssemblyVersion>$KAWARR_VERSION<\/AssemblyVersion>/g" src/Directory.Build.props
           sed -i'' -e "s/<AssemblyConfiguration>[\$()A-Za-z-]\+<\/AssemblyConfiguration>/<AssemblyConfiguration>${BRANCH}<\/AssemblyConfiguration>/g" src/Directory.Build.props
-          sed -i'' -e "s/<string>10.0.0.0<\/string>/<string>$SONARR_VERSION<\/string>/g" distribution/macOS/Kawarr.app/Contents/Info.plist
+          sed -i'' -e "s/<string>10.0.0.0<\/string>/<string>$KAWARR_VERSION<\/string>/g" distribution/macOS/Kawarr.app/Contents/Info.plist
         fi
 
     - name: Build Backend
@@ -79,7 +79,7 @@ runs:
       run: |
         runtime="${{ inputs.runtime }}"
         platform=Windows
-        slnFile=src/Sonarr.sln
+        slnFile=src/Kawarr.sln
         targetingWindows=false
 
         IFS='-' read -ra SPLIT <<< "$runtime"
@@ -120,8 +120,8 @@ runs:
             rm -f $folder/ServiceUninstall.*
             rm -f $folder/ServiceInstall.*
 
-            echo "Removing Sonarr.Windows"
-            rm $folder/Sonarr.Windows.*
+            echo "Removing Kawarr.Windows"
+            rm $folder/Kawarr.Windows.*
             ;;
           win)
             folder=_artifacts/$runtime/$framework/Kawarr
@@ -133,8 +133,8 @@ runs:
             cp LICENSE.md $folder
             cp -r _output/$framework-windows/$runtime/publish/* $folder
 
-            echo "Removing Sonarr.Mono"
-            rm -f $folder/Sonarr.Mono.*
+            echo "Removing Kawarr.Mono"
+            rm -f $folder/Kawarr.Mono.*
             rm -f $folder/Openur.Mono.Unix.*
             rm -f $folder/libMono.Unix.*
 
@@ -152,8 +152,8 @@ runs:
             rm -f $folder/ServiceUninstall.*
             rm -f $folder/ServiceInstall.*
 
-            echo "Removing Sonarr.Windows"
-            rm $folder/Sonarr.Windows.*
+            echo "Removing Kawarr.Windows"
+            rm $folder/Kawarr.Windows.*
             ;;
         esac
 

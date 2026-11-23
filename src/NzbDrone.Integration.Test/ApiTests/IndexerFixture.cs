@@ -1,10 +1,10 @@
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V3.Indexers;
+using Kawarr.Http.ClientSchema;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using NzbDrone.Core.ThingiProvider;
-using Sonarr.Api.V3.Indexers;
-using Sonarr.Http.ClientSchema;
 
 namespace NzbDrone.Integration.Test.ApiTests
 {

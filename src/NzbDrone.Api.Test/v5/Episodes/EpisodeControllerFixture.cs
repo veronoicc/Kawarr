@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Kawarr.Api.V5.Episodes;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Moq;
 using NUnit.Framework;
@@ -9,7 +10,6 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Episodes;
 
 namespace NzbDrone.Api.Test.v5.Episodes
 {

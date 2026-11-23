@@ -1,7 +1,7 @@
 ﻿using FluentValidation.TestHelper;
+using Kawarr.Api.V3.Qualities;
 using NUnit.Framework;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V3.Qualities;
 
 namespace NzbDrone.Api.Test.v3.Qualities;
 

@@ -4,7 +4,7 @@ TYPE=$2
 COVERAGE=$3
 WHERE="Category!=ManualTest"
 TEST_PATTERN="*Test.dll"
-FILES=( "Sonarr.Api.Test.dll" "Sonarr.Automation.Test.dll" "Sonarr.Common.Test.dll" "Sonarr.Core.Test.dll" "Sonarr.Host.Test.dll" "Sonarr.Integration.Test.dll" "Sonarr.Libraries.Test.dll" "Sonarr.Mono.Test.dll" "Sonarr.Windows.Test.dll" )
+FILES=( "Kawarr.Api.Test.dll" "Kawarr.Automation.Test.dll" "Kawarr.Common.Test.dll" "Kawarr.Core.Test.dll" "Kawarr.Host.Test.dll" "Kawarr.Integration.Test.dll" "Kawarr.Libraries.Test.dll" "Kawarr.Mono.Test.dll" "Kawarr.Windows.Test.dll" )
 ASSMEBLIES=""
 TEST_LOG_FILE="TestLog.txt"
 
@@ -20,7 +20,7 @@ fi
 rm -f "$TEST_LOG_FILE"
 
 # Uncomment to log test output to a file instead of the console
-export SONARR_TESTS_LOG_OUTPUT="File"
+export KAWARR_TESTS_LOG_OUTPUT="File"
 
 VSTEST_PARAMS="--logger:nunit;LogFilePath=TestResult.xml"
 

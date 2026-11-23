@@ -1,8 +1,8 @@
 using FluentAssertions;
+using Kawarr.Api.V3.Profiles.Release;
+using Kawarr.Http.REST;
 using NUnit.Framework;
 using NzbDrone.Common.Serializer;
-using Sonarr.Api.V3.Profiles.Release;
-using Sonarr.Http.REST;
 
 namespace NzbDrone.Api.Test.v3.ReleaseProfiles
 {

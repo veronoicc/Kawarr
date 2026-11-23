@@ -1,7 +1,7 @@
 ﻿using FluentAssertions;
+using Kawarr.Http.Extensions;
 using NUnit.Framework;
 using RestSharp;
-using Sonarr.Http.Extensions;
 
 namespace NzbDrone.Integration.Test
 {

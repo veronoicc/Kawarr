@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Net;
+using Kawarr.Api.V3.Series;
 using RestSharp;
-using Sonarr.Api.V3.Series;
 
 namespace NzbDrone.Integration.Test.Client
 {

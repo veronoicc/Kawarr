@@ -63,11 +63,11 @@ namespace NzbDrone.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Icon similar to (Icon).
         /// </summary>
-        internal static System.Drawing.Icon Sonarr
+        internal static System.Drawing.Icon Kawarr
         {
             get
             {
-                object obj = ResourceManager.GetObject("Sonarr", resourceCulture);
+                object obj = ResourceManager.GetObject("Kawarr", resourceCulture);
                 return ((System.Drawing.Icon)(obj));
             }
         }

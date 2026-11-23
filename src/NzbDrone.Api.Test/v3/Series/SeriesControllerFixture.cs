@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using FluentAssertions;
+using Kawarr.Api.V3.Series;
+using Kawarr.Http.REST;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.MetadataSource.Mappings;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V3.Series;
-using Sonarr.Http.REST;
 
 namespace NzbDrone.Api.Test.v3.Series
 {

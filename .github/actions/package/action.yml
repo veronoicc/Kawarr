@@ -41,8 +41,8 @@ runs:
       run: |
         echo "FRAMEWORK=${{ inputs.framework }}" >> "$GITHUB_ENV"
         echo "BRANCH=${{ inputs.branch }}" >> "$GITHUB_ENV"
-        echo "SONARR_MAJOR_VERSION=${{ inputs.major_version }}" >> "$GITHUB_ENV"
-        echo "SONARR_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
+        echo "KAWARR_MAJOR_VERSION=${{ inputs.major_version }}" >> "$GITHUB_ENV"
+        echo "KAWARR_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
 
     - name: Create Packages
       shell: bash

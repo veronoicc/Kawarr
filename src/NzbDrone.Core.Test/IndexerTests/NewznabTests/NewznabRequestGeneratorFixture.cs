@@ -208,6 +208,50 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         }
 
         [Test]
+        public void should_add_aid_tier_after_eid_tier()
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q", "aid", "eid" };
+            _capabilities.SupportsAniDbEpisodeSearch = true;
+            _capabilities.SupportsAniDbAnimeSearch = true;
+            _animeSearchCriteria.AniDbEpisodeId = 126577;
+            _animeSearchCriteria.AniDbId = 7525;
+
+            var tiers = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().ToList();
+
+            tiers.Should().HaveCount(2);
+            tiers[0].First().Url.FullUri.Should().Contain("&eid=126577");
+            tiers[1].First().Url.FullUri.Should().Contain("&aid=7525").And.NotContain("eid=");
+        }
+
+        [Test]
+        public void should_search_only_aid_when_eid_not_supported()
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q", "aid" };
+            _capabilities.SupportsAniDbAnimeSearch = true;
+            _animeSearchCriteria.AniDbEpisodeId = 126577;
+            _animeSearchCriteria.AniDbId = 7525;
+
+            var tiers = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().ToList();
+
+            tiers.Should().HaveCount(1);
+            tiers[0].First().Url.FullUri.Should().Contain("&aid=7525").And.NotContain("eid=");
+        }
+
+        [Test]
+        public void should_search_only_eid_when_aid_not_supported()
+        {
+            _capabilities.SupportedSearchParameters = new[] { "q", "eid" };
+            _capabilities.SupportsAniDbEpisodeSearch = true;
+            _animeSearchCriteria.AniDbEpisodeId = 126577;
+            _animeSearchCriteria.AniDbId = 7525;
+
+            var tiers = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().ToList();
+
+            tiers.Should().HaveCount(1);
+            tiers[0].First().Url.FullUri.Should().Contain("&eid=126577");
+        }
+
+        [Test]
         public void should_search_by_aid_for_entry_search()
         {
             _capabilities.SupportedSearchParameters = new[] { "q", "aid", "eid" };

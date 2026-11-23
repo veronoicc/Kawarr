@@ -132,9 +132,22 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
-            if (SupportsAniDbEpisodeSearch && searchCriteria.AniDbEpisodeId > 0)
+            var eidSearch = SupportsAniDbEpisodeSearch && searchCriteria.AniDbEpisodeId > 0;
+            var aidSearch = SupportsAniDbAnimeSearch && searchCriteria.AniDbId > 0;
+
+            // Tier 2 (aid) only runs when the episode id finds nothing: some indexers lack eid coverage.
+            if (eidSearch || aidSearch)
             {
-                pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", $"&eid={searchCriteria.AniDbEpisodeId}"));
+                if (eidSearch)
+                {
+                    pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", $"&eid={searchCriteria.AniDbEpisodeId}"));
+                }
+
+                if (aidSearch)
+                {
+                    pageableRequests.AddTier();
+                    pageableRequests.Add(GetPagedRequests(MaxPages, Settings.AnimeCategories, "search", $"&aid={searchCriteria.AniDbId}"));
+                }
 
                 return pageableRequests;
             }

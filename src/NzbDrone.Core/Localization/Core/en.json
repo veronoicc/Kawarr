@@ -2275,7 +2275,7 @@
   "RssIsNotSupportedWithThisIndexer": "RSS is not supported with this indexer",
   "RssSync": "RSS Sync",
   "RssSyncInterval": "RSS Sync Interval",
-  "RssSyncIntervalHelpText": "Interval in minutes. Set to zero to disable (this will stop all automatic release grabbing)",
+  "RssSyncIntervalHelpText": "Interval in minutes (5-120). Set to zero to disable (this will stop all automatic release grabbing)",
   "RssSyncIntervalHelpTextWarning": "This will apply to all indexers, please follow the rules set forth by them",
   "Run": "Run",
   "RunTaskWithName": "Run {name}",

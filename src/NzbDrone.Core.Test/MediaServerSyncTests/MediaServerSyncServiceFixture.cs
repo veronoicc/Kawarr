@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
@@ -11,6 +12,7 @@ using NzbDrone.Core.Notifications.Emby;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.MediaServerSyncTests
 {
@@ -20,7 +22,12 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
         private MediaBrowserSettings _settings;
         private List<MediaBrowserItem> _library;
         private List<Series> _series;
+        private List<Episode> _episodes;
+        private List<EpisodeFile> _files;
+        private List<WatchOrderItem> _order;
+        private List<Franchise> _franchises;
         private List<MediaServerSyncState> _states;
+        private List<MediaBrowserPlaylistItem> _remotePlaylist;
 
         private Mock<MediaBrowserProxy> _proxy;
 
@@ -29,10 +36,23 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
         {
             _settings = new MediaBrowserSettings { Host = "jellyfin", ApiKey = "k", SyncCollections = true, SyncWatchOrderPlaylists = true, UserId = "u" };
 
+            // EpisodeFile.Path is never loaded from the database; only RelativePath is set.
             _series = new List<Series>
             {
                 new() { Id = 1, AniDbId = 10, FranchiseId = 1, Path = "/anime/A" },
                 new() { Id = 2, AniDbId = 20, FranchiseId = 1, Path = "/anime/B" }
+            };
+
+            _episodes = new List<Episode>
+            {
+                new() { SeriesId = 1, AniDbEpisodeNumber = "1", EpisodeFileId = 1 },
+                new() { SeriesId = 2, AniDbEpisodeNumber = "1", EpisodeFileId = 2 }
+            };
+
+            _files = new List<EpisodeFile>
+            {
+                new() { Id = 1, RelativePath = "e1.mkv" },
+                new() { Id = 2, RelativePath = "e1.mkv" }
             };
 
             _library = new List<MediaBrowserItem>
@@ -43,74 +63,73 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
                 new() { Id = "eB", Path = "/anime/B/e1.mkv" }
             };
 
+            // watch order: B before A
+            _order = new List<WatchOrderItem>
+            {
+                new() { Position = 1, AniDbId = 20, AniDbEpisodeNumber = "1" },
+                new() { Position = 2, AniDbId = 10, AniDbEpisodeNumber = "1" }
+            };
+
+            _franchises = new List<Franchise> { new() { Id = 1, Title = "Frieren" } };
             _states = new List<MediaServerSyncState>();
+            _remotePlaylist = new List<MediaBrowserPlaylistItem>
+            {
+                new() { Id = "eB", PlaylistItemId = "pB" },
+                new() { Id = "eA", PlaylistItemId = "pA" }
+            };
 
             Mocker.GetMock<INotificationFactory>()
                   .Setup(f => f.All())
                   .Returns(() => new List<NotificationDefinition> { new() { Id = 5, Name = "Jellyfin", Settings = _settings } });
 
-            Mocker.GetMock<IFranchiseService>()
-                  .Setup(f => f.All())
-                  .Returns(new List<Franchise> { new() { Id = 1, Title = "Frieren" } });
+            Mocker.GetMock<IFranchiseService>().Setup(f => f.All()).Returns(() => _franchises.ToList());
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(1)).Returns(() => _series.ToList());
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodesBySeries(It.IsAny<List<int>>())).Returns(() => _episodes.ToList());
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>())).Returns(() => _files.ToList());
 
-            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(1)).Returns(() => _series);
-
-            Mocker.GetMock<IEpisodeService>()
-                  .Setup(e => e.GetEpisodesBySeries(It.IsAny<List<int>>()))
-                  .Returns(new List<Episode>
-                  {
-                      new() { SeriesId = 1, AniDbEpisodeNumber = "1", EpisodeFileId = 1 },
-                      new() { SeriesId = 2, AniDbEpisodeNumber = "1", EpisodeFileId = 2 }
-                  });
-
-            Mocker.GetMock<IMediaFileService>()
-                  .Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>()))
-                  .Returns(new List<EpisodeFile>
-                  {
-                      new() { Id = 1, Path = "/anime/A/e1.mkv" },
-                      new() { Id = 2, Path = "/anime/B/e1.mkv" }
-                  });
-
-            // watch order: B before A
             Mocker.GetMock<IWatchOrderService>()
                   .Setup(w => w.GetForFranchise(1))
-                  .Returns(new List<WatchOrder>
-                  {
-                      new()
-                      {
-                          Id = 7,
-                          FranchiseId = 1,
-                          Name = "Release",
-                          Items = new List<WatchOrderItem>
-                          {
-                              new() { Position = 1, AniDbId = 20, AniDbEpisodeNumber = "1" },
-                              new() { Position = 2, AniDbId = 10, AniDbEpisodeNumber = "1" }
-                          }
-                      }
-                  });
+                  .Returns(() => new List<WatchOrder> { new() { Id = 7, FranchiseId = 1, Name = "Release", Items = _order.ToList() } });
 
-            Mocker.GetMock<IMediaServerSyncStateRepository>()
-                  .Setup(r => r.FindByFranchise(5, 1))
-                  .Returns(() => _states.ToList());
-            Mocker.GetMock<IMediaServerSyncStateRepository>()
-                  .Setup(r => r.Insert(It.IsAny<MediaServerSyncState>()))
-                  .Callback<MediaServerSyncState>(s =>
-                  {
-                      s.Id = _states.Count + 1;
-                      _states.Add(s);
-                  })
-                  .Returns<MediaServerSyncState>(s => s);
+            var repo = Mocker.GetMock<IMediaServerSyncStateRepository>();
+            repo.Setup(r => r.FindByFranchise(5, It.IsAny<int>())).Returns<int, int>((_, f) => _states.Where(s => s.FranchiseId == f).ToList());
+            repo.Setup(r => r.FindByNotification(5)).Returns(() => _states.ToList());
+            repo.Setup(r => r.Insert(It.IsAny<MediaServerSyncState>()))
+                .Callback<MediaServerSyncState>(s =>
+                {
+                    s.Id = _states.Count + 1;
+                    _states.Add(s);
+                })
+                .Returns<MediaServerSyncState>(s => s);
+            repo.Setup(r => r.Delete(It.IsAny<MediaServerSyncState>())).Callback<MediaServerSyncState>(s => _states.Remove(s));
+            repo.Setup(r => r.DeleteMany(It.IsAny<List<MediaServerSyncState>>())).Callback<List<MediaServerSyncState>>(l => _states.RemoveAll(l.Contains));
 
             // AutoMoqer builds mocks without constructor arguments, which the proxy needs.
             _proxy = new Mock<MediaBrowserProxy>(Mock.Of<IHttpClient>(), null);
             Mocker.SetConstant(_proxy.Object);
-            var proxy = _proxy;
-            proxy.Setup(p => p.GetLibraryItems(It.IsAny<MediaBrowserSettings>())).Returns(() => _library);
-            proxy.Setup(p => p.CreateCollection(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>())).Returns("collection-1");
-            proxy.Setup(p => p.CreatePlaylist(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>())).Returns("playlist-1");
+            _proxy.Setup(p => p.GetLibraryItems(It.IsAny<MediaBrowserSettings>())).Returns(() => _library);
+            _proxy.Setup(p => p.CreateCollection(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>())).Returns("collection-1");
+            _proxy.Setup(p => p.CreatePlaylist(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>())).Returns("playlist-1");
+            _proxy.Setup(p => p.GetPlaylistItems(It.IsAny<MediaBrowserSettings>(), "playlist-1")).Returns(() => _remotePlaylist.ToList());
         }
 
         private static bool Ids(IEnumerable<string> actual, params string[] expected) => actual.SequenceEqual(expected);
+
+        private static HttpException Http(HttpStatusCode code)
+        {
+            var request = new HttpRequest("http://jellyfin");
+
+            return new HttpException(request, new HttpResponse(request, new HttpHeader(), string.Empty, code));
+        }
+
+        private void AddSeriesC()
+        {
+            _series.Add(new Series { Id = 3, AniDbId = 30, FranchiseId = 1, Path = "/anime/C" });
+            _episodes.Add(new Episode { SeriesId = 3, AniDbEpisodeNumber = "1", EpisodeFileId = 3 });
+            _files.Add(new EpisodeFile { Id = 3, RelativePath = "e1.mkv" });
+            _library.Add(new MediaBrowserItem { Id = "sC", Path = "/anime/C" });
+            _library.Add(new MediaBrowserItem { Id = "eC", Path = "/anime/C/e1.mkv" });
+        }
 
         [Test]
         public void should_create_collection_once_and_update_later()
@@ -119,8 +138,7 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
 
             _proxy.Verify(p => p.CreateCollection(_settings, "Frieren", It.Is<IEnumerable<string>>(i => Ids(i, "sA", "sB"))), Times.Once());
 
-            _series.Add(new Series { Id = 3, AniDbId = 30, FranchiseId = 1, Path = "/anime/C" });
-            _library.Add(new MediaBrowserItem { Id = "sC", Path = "/anime/C" });
+            AddSeriesC();
 
             Subject.Sync(new[] { 1 });
 
@@ -130,7 +148,7 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
         }
 
         [Test]
-        public void should_create_playlist_in_watch_order()
+        public void should_create_playlist_in_watch_order_using_relative_paths()
         {
             Subject.Sync(new[] { 1 });
 
@@ -143,11 +161,10 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
             Subject.Sync(new[] { 1 });
             Subject.Sync(new[] { 1 });
 
-            var proxy = _proxy;
-            proxy.Verify(p => p.CreateCollection(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Once());
-            proxy.Verify(p => p.CreatePlaylist(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Once());
-            proxy.Verify(p => p.AddToCollection(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never());
-            proxy.Verify(p => p.GetPlaylistItems(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>()), Times.Never());
+            _proxy.Verify(p => p.CreateCollection(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Once());
+            _proxy.Verify(p => p.CreatePlaylist(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Once());
+            _proxy.Verify(p => p.AddToCollection(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never());
+            _proxy.Verify(p => p.GetPlaylistItems(It.IsAny<MediaBrowserSettings>(), It.IsAny<string>()), Times.Never());
             Mocker.GetMock<IMediaServerSyncStateRepository>().Verify(r => r.Update(It.IsAny<MediaServerSyncState>()), Times.Never());
         }
 
@@ -158,9 +175,112 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
 
             Subject.Sync(new[] { 1 });
 
-            var proxy = _proxy;
-            proxy.Verify(p => p.CreateCollection(_settings, "Frieren", It.Is<IEnumerable<string>>(i => Ids(i, "sB"))), Times.Once());
-            proxy.Verify(p => p.CreatePlaylist(_settings, "Frieren — Release", It.Is<IEnumerable<string>>(i => Ids(i, "eB"))), Times.Once());
+            _proxy.Verify(p => p.CreateCollection(_settings, "Frieren", It.Is<IEnumerable<string>>(i => Ids(i, "sB"))), Times.Once());
+            _proxy.Verify(p => p.CreatePlaylist(_settings, "Frieren — Release", It.Is<IEnumerable<string>>(i => Ids(i, "eB"))), Times.Once());
+        }
+
+        [Test]
+        public void should_recreate_playlist_when_order_changed()
+        {
+            Subject.Sync(new[] { 1 });
+
+            _order[0].Position = 2;
+            _order[1].Position = 1;
+
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Verify(p => p.DeleteItem(_settings, "playlist-1"), Times.Once());
+            _proxy.Verify(p => p.CreatePlaylist(_settings, "Frieren — Release", It.Is<IEnumerable<string>>(i => Ids(i, "eA", "eB"))), Times.Once());
+        }
+
+        [Test]
+        public void should_append_to_playlist_when_existing_prefix_matches()
+        {
+            Subject.Sync(new[] { 1 });
+
+            AddSeriesC();
+            _order.Add(new WatchOrderItem { Position = 3, AniDbId = 30, AniDbEpisodeNumber = "1" });
+
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Verify(p => p.AddToPlaylist(_settings, "playlist-1", It.Is<IEnumerable<string>>(i => Ids(i, "eC"))), Times.Once());
+            _proxy.Verify(p => p.DeleteItem(It.IsAny<MediaBrowserSettings>(), "playlist-1"), Times.Never());
+        }
+
+        [Test]
+        public void should_recreate_collection_when_it_is_gone_on_the_server()
+        {
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Setup(p => p.AddToCollection(It.IsAny<MediaBrowserSettings>(), "collection-1", It.IsAny<IEnumerable<string>>())).Throws(Http(HttpStatusCode.BadRequest));
+
+            AddSeriesC();
+
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Verify(p => p.CreateCollection(_settings, "Frieren", It.Is<IEnumerable<string>>(i => Ids(i, "sA", "sB", "sC"))), Times.Once());
+        }
+
+        [Test]
+        public void should_recreate_when_franchise_title_changed()
+        {
+            Subject.Sync(new[] { 1 });
+
+            _franchises[0].Title = "Sousou no Frieren";
+
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Verify(p => p.DeleteItem(_settings, "collection-1"), Times.Once());
+            _proxy.Verify(p => p.DeleteItem(_settings, "playlist-1"), Times.Once());
+            _proxy.Verify(p => p.CreateCollection(_settings, "Sousou no Frieren", It.IsAny<IEnumerable<string>>()), Times.Once());
+            _proxy.Verify(p => p.CreatePlaylist(_settings, "Sousou no Frieren — Release", It.IsAny<IEnumerable<string>>()), Times.Once());
+        }
+
+        [Test]
+        public void should_remove_remote_objects_of_franchises_that_no_longer_exist()
+        {
+            Subject.Sync(new[] { 1 });
+
+            _franchises.Clear();
+
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Verify(p => p.DeleteItem(_settings, "collection-1"), Times.Once());
+            _proxy.Verify(p => p.DeleteItem(_settings, "playlist-1"), Times.Once());
+            Assert.That(_states, Is.Empty);
+        }
+
+        [Test]
+        public void should_remove_remote_objects_once_when_both_flags_are_off()
+        {
+            Subject.Sync(new[] { 1 });
+
+            _settings.SyncCollections = false;
+            _settings.SyncWatchOrderPlaylists = false;
+
+            Subject.Sync(new[] { 1 });
+            Subject.Sync(new[] { 1 });
+
+            _proxy.Verify(p => p.DeleteItem(_settings, "collection-1"), Times.Once());
+            _proxy.Verify(p => p.DeleteItem(_settings, "playlist-1"), Times.Once());
+            Assert.That(_states, Is.Empty);
+        }
+
+        [Test]
+        public void should_keep_syncing_other_franchises_when_one_fails()
+        {
+            _franchises.Add(new Franchise { Id = 2, Title = "Other" });
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(1)).Throws(new System.InvalidOperationException("boom"));
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(2)).Returns(new List<Series> { new() { Id = 9, AniDbId = 90, FranchiseId = 2, Path = "/anime/B" } });
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodesBySeries(It.IsAny<List<int>>())).Returns(new List<Episode>());
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>())).Returns(new List<EpisodeFile>());
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.GetForFranchise(2)).Returns(new List<WatchOrder>());
+            Mocker.GetMock<IMediaServerSyncStateRepository>().Setup(r => r.FindByFranchise(5, 2)).Returns(new List<MediaServerSyncState>());
+
+            Subject.Sync(new[] { 1, 2 });
+
+            ExceptionVerification.ExpectedWarns(1);
+            _proxy.Verify(p => p.CreateCollection(_settings, "Other", It.Is<IEnumerable<string>>(i => Ids(i, "sB"))), Times.Once());
         }
     }
 }

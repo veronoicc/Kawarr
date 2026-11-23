@@ -13,6 +13,7 @@ namespace NzbDrone.Core.Datastore.Migration
                   .WithColumn("Kind").AsInt32().NotNullable()
                   .WithColumn("FranchiseId").AsInt32().NotNullable()
                   .WithColumn("WatchOrderId").AsInt32().NotNullable()
+                  .WithColumn("RemoteName").AsString().NotNullable()
                   .WithColumn("RemoteId").AsString().NotNullable()
                   .WithColumn("ContentHash").AsString().NotNullable()
                   .WithColumn("ItemIds").AsString().NotNullable()

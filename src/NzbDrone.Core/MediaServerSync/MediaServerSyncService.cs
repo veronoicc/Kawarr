@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using NLog;
-using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.TPL;
@@ -16,6 +16,7 @@ using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Notifications.Emby;
+using NzbDrone.Core.ThingiProvider.Events;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
 using NzbDrone.Core.WatchOrders.Events;
@@ -31,7 +32,8 @@ namespace NzbDrone.Core.MediaServerSync
     public class MediaServerSyncService : IMediaServerSyncService,
                                           IHandle<WatchOrdersChangedEvent>,
                                           IHandle<FranchiseUpdatedEvent>,
-                                          IHandle<EpisodeImportedEvent>
+                                          IHandle<EpisodeImportedEvent>,
+                                          IHandle<ProviderDeletedEvent<INotification>>
     {
         private static readonly TimeSpan DebounceDuration = TimeSpan.FromSeconds(60);
 
@@ -48,6 +50,7 @@ namespace NzbDrone.Core.MediaServerSync
         // ponytail: one shared 60 s window (fires 60 s after the first change) over a set of franchise ids; per-id timers if one busy franchise should not delay the others.
         private readonly Debouncer _debouncer;
         private readonly object _pendingLock = new();
+        private readonly object _syncLock = new();
         private readonly HashSet<int> _pending = new();
         private bool _pendingAll;
 
@@ -99,18 +102,44 @@ namespace NzbDrone.Core.MediaServerSync
             }
         }
 
+        // The remote collections/playlists stay on the server; only our bookkeeping goes.
+        public void Handle(ProviderDeletedEvent<INotification> message)
+        {
+            lock (_syncLock)
+            {
+                _stateRepository.DeleteMany(_stateRepository.FindByNotification(message.ProviderId));
+            }
+        }
+
         public void Sync(IEnumerable<int> franchiseIds)
         {
             var ids = franchiseIds.Distinct().ToList();
 
-            // Connection seam: one branch per server type (Plex joins with its own proxy).
-            foreach (var definition in _notificationFactory.All())
+            // One sync at a time: the debounce timer, manual calls and the remote state must not interleave.
+            lock (_syncLock)
             {
-                if (definition.Settings is MediaBrowserSettings { IsValid: true } settings && (settings.SyncCollections || settings.SyncWatchOrderPlaylists))
+                // Connection seam: one branch per server type (Plex joins with its own proxy).
+                foreach (var definition in _notificationFactory.All())
                 {
+                    if (definition.Settings is not MediaBrowserSettings { IsValid: true } settings)
+                    {
+                        continue;
+                    }
+
                     try
                     {
-                        SyncJellyfin(definition.Id, settings, ids);
+                        if (settings.SyncCollections || settings.SyncWatchOrderPlaylists)
+                        {
+                            SyncJellyfin(definition.Id, settings, ids);
+                        }
+                        else
+                        {
+                            // Both switched off: take down what was pushed earlier (nothing is left after the first time).
+                            foreach (var state in _stateRepository.FindByNotification(definition.Id))
+                            {
+                                TryRemove(settings, state);
+                            }
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -153,6 +182,14 @@ namespace NzbDrone.Core.MediaServerSync
 
         private void SyncJellyfin(int notificationId, MediaBrowserSettings settings, List<int> franchiseIds)
         {
+            var franchises = _franchiseService.All().ToDictionary(f => f.Id);
+
+            // Franchises that were merged away or deleted: their remote objects go too.
+            foreach (var orphan in _stateRepository.FindByNotification(notificationId).Where(s => !franchises.ContainsKey(s.FranchiseId)).ToList())
+            {
+                TryRemove(settings, orphan);
+            }
+
             var idByPath = new Dictionary<string, string>(StringComparer.Ordinal);
 
             foreach (var item in _jellyfinProxy.GetLibraryItems(settings))
@@ -163,8 +200,6 @@ namespace NzbDrone.Core.MediaServerSync
                 }
             }
 
-            var franchises = _franchiseService.All().ToDictionary(f => f.Id);
-
             foreach (var franchiseId in franchiseIds)
             {
                 if (!franchises.TryGetValue(franchiseId, out var franchise))
@@ -172,75 +207,91 @@ namespace NzbDrone.Core.MediaServerSync
                     continue;
                 }
 
-                var series = _seriesService.FindByFranchiseId(franchiseId).OrderBy(s => s.Id).ToList();
-                var seriesIds = series.Select(s => s.Id).ToList();
-                var episodes = _episodeService.GetEpisodesBySeries(seriesIds);
-                var filesById = _mediaFileService.GetFilesBySeriesIds(seriesIds).ToDictionary(f => f.Id);
-
-                string Resolve(string path)
+                try
                 {
-                    return idByPath.GetValueOrDefault(MapPath(settings, path));
+                    SyncFranchise(notificationId, settings, franchise, idByPath);
                 }
-
-                string ResolveEpisode(Episode episode)
+                catch (Exception ex)
                 {
-                    return filesById.TryGetValue(episode.EpisodeFileId, out var file) ? Resolve(file.Path) : null;
-                }
-
-                var states = _stateRepository.FindByFranchise(notificationId, franchiseId);
-
-                var collectionIds = new List<string>();
-
-                if (settings.SyncCollections)
-                {
-                    foreach (var s in series)
-                    {
-                        // Series item by folder; movies only exist as items of their file.
-                        var seriesItemId = Resolve(s.Path);
-
-                        if (seriesItemId != null)
-                        {
-                            collectionIds.Add(seriesItemId);
-                        }
-                        else
-                        {
-                            collectionIds.AddRange(episodes.Where(e => e.SeriesId == s.Id).Select(ResolveEpisode).Where(id => id != null));
-                        }
-                    }
-                }
-
-                SyncList(notificationId, settings, states, MediaServerSyncKind.Collection, franchiseId, 0, franchise.Title, collectionIds.Distinct().ToList());
-
-                var orders = settings.SyncWatchOrderPlaylists ? _watchOrderService.GetForFranchise(franchiseId) : new List<WatchOrder>();
-                var seriesByAniDbId = series.GroupBy(s => s.AniDbId).ToDictionary(g => g.Key, g => g.First());
-                var episodeLookup = episodes.ToLookup(e => (e.SeriesId, e.AniDbEpisodeNumber));
-
-                foreach (var order in orders)
-                {
-                    var ids = order.Items
-                                   .OrderBy(i => i.Position)
-                                   .Select(i => seriesByAniDbId.TryGetValue(i.AniDbId, out var s)
-                                       ? episodeLookup[(s.Id, i.AniDbEpisodeNumber)].Select(ResolveEpisode).FirstOrDefault(id => id != null)
-                                       : null)
-                                   .Where(id => id != null)
-                                   .Distinct()
-                                   .ToList();
-
-                    SyncList(notificationId, settings, states, MediaServerSyncKind.Playlist, franchiseId, order.Id, $"{franchise.Title} — {order.Name}", ids);
-                }
-
-                // Playlists of deleted orders (or of everything when syncing was switched off) and collections no longer wanted
-                var keptOrderIds = orders.Select(o => o.Id).ToHashSet();
-
-                foreach (var stale in states.Where(s => s.Kind == MediaServerSyncKind.Playlist ? !keptOrderIds.Contains(s.WatchOrderId) : !settings.SyncCollections).ToList())
-                {
-                    Remove(settings, stale);
+                    _logger.Warn(ex, "Failed to sync franchise {0} to connection {1}", franchise.Title, notificationId);
                 }
             }
         }
 
+        private void SyncFranchise(int notificationId, MediaBrowserSettings settings, Franchise franchise, Dictionary<string, string> idByPath)
+        {
+            var series = _seriesService.FindByFranchiseId(franchise.Id).OrderBy(s => s.Id).ToList();
+            var seriesById = series.ToDictionary(s => s.Id);
+            var seriesIds = seriesById.Keys.ToList();
+            var episodes = _episodeService.GetEpisodesBySeries(seriesIds);
+            var filesById = _mediaFileService.GetFilesBySeriesIds(seriesIds).ToDictionary(f => f.Id);
+
+            string Resolve(string path)
+            {
+                return path.IsNullOrWhiteSpace() ? null : idByPath.GetValueOrDefault(MediaBrowserService.MapPath(settings, path));
+            }
+
+            // EpisodeFile.Path is not loaded from the database; the file lives at series path + RelativePath.
+            string ResolveEpisode(Episode episode)
+            {
+                return filesById.TryGetValue(episode.EpisodeFileId, out var file) && seriesById.TryGetValue(episode.SeriesId, out var s) && file.RelativePath.IsNotNullOrWhiteSpace()
+                    ? Resolve(Path.Combine(s.Path, file.RelativePath))
+                    : null;
+            }
+
+            var states = _stateRepository.FindByFranchise(notificationId, franchise.Id);
+            var collectionIds = new List<string>();
+
+            if (settings.SyncCollections)
+            {
+                foreach (var s in series)
+                {
+                    // Series item by folder; movies only exist as items of their file.
+                    var seriesItemId = Resolve(s.Path);
+
+                    if (seriesItemId != null)
+                    {
+                        collectionIds.Add(seriesItemId);
+                    }
+                    else
+                    {
+                        collectionIds.AddRange(episodes.Where(e => e.SeriesId == s.Id).Select(ResolveEpisode).Where(id => id != null));
+                    }
+                }
+            }
+
+            SyncList(settings, states, notificationId, MediaServerSyncKind.Collection, franchise.Id, 0, franchise.Title, collectionIds.Distinct().ToList());
+
+            var orders = settings.SyncWatchOrderPlaylists ? _watchOrderService.GetForFranchise(franchise.Id) : new List<WatchOrder>();
+            var seriesByAniDbId = series.GroupBy(s => s.AniDbId).ToDictionary(g => g.Key, g => g.First());
+            var episodeLookup = episodes.ToLookup(e => (e.SeriesId, e.AniDbEpisodeNumber));
+
+            foreach (var order in orders)
+            {
+                var ids = order.Items
+                               .OrderBy(i => i.Position)
+                               .Select(i => seriesByAniDbId.TryGetValue(i.AniDbId, out var s)
+                                   ? episodeLookup[(s.Id, i.AniDbEpisodeNumber)].Select(ResolveEpisode).FirstOrDefault(id => id != null)
+                                   : null)
+                               .Where(id => id != null)
+                               .Distinct()
+                               .ToList();
+
+                SyncList(settings, states, notificationId, MediaServerSyncKind.Playlist, franchise.Id, order.Id, $"{franchise.Title} — {order.Name}", ids);
+            }
+
+            // Playlists of deleted orders (or of everything when playlists were switched off) and collections no longer wanted
+            var keptOrderIds = orders.Select(o => o.Id).ToHashSet();
+
+            foreach (var stale in states.Where(s => s.Kind == MediaServerSyncKind.Playlist ? !keptOrderIds.Contains(s.WatchOrderId) : !settings.SyncCollections).ToList())
+            {
+                Remove(settings, stale);
+                states.Remove(stale);
+            }
+        }
+
         // `ids` empty = nothing of it is in the server library: no remote object should exist.
-        private void SyncList(int notificationId, MediaBrowserSettings settings, List<MediaServerSyncState> states, MediaServerSyncKind kind, int franchiseId, int watchOrderId, string name, List<string> ids)
+        private void SyncList(MediaBrowserSettings settings, List<MediaServerSyncState> states, int notificationId, MediaServerSyncKind kind, int franchiseId, int watchOrderId, string name, List<string> ids)
         {
             if (kind == MediaServerSyncKind.Collection && !settings.SyncCollections)
             {
@@ -262,35 +313,40 @@ namespace NzbDrone.Core.MediaServerSync
 
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(",", ids))));
 
-            if (state?.ContentHash == hash)
+            if (state?.ContentHash == hash && state.RemoteName == name)
             {
                 return;
             }
 
-            if (state != null)
+            string remoteId = null;
+
+            if (state != null && state.RemoteName != name)
             {
-                try
-                {
-                    Update(settings, state, ids);
-                }
-                catch (HttpException ex) when (ex.Response.StatusCode == HttpStatusCode.NotFound)
-                {
-                    // deleted on the server: start over
-                    state.RemoteId = Create(settings, kind, name, ids);
-                }
+                // Renaming needs the full item DTO on Jellyfin; delete and recreate instead.
+                DeleteRemote(settings, state.RemoteId);
             }
-            else
+            else if (state != null)
+            {
+                remoteId = Update(settings, state, ids);
+            }
+
+            remoteId ??= kind == MediaServerSyncKind.Collection
+                ? _jellyfinProxy.CreateCollection(settings, name, ids)
+                : _jellyfinProxy.CreatePlaylist(settings, name, ids);
+
+            if (state == null)
             {
                 state = new MediaServerSyncState
                 {
                     NotificationId = notificationId,
                     Kind = kind,
                     FranchiseId = franchiseId,
-                    WatchOrderId = watchOrderId,
-                    RemoteId = Create(settings, kind, name, ids)
+                    WatchOrderId = watchOrderId
                 };
             }
 
+            state.RemoteId = remoteId;
+            state.RemoteName = name;
             state.ContentHash = hash;
             state.ItemIds = string.Join(",", ids);
             state.LastSyncedAt = DateTime.UtcNow;
@@ -306,97 +362,89 @@ namespace NzbDrone.Core.MediaServerSync
             }
         }
 
-        private string Create(MediaBrowserSettings settings, MediaServerSyncKind kind, string name, List<string> ids)
+        // Brings the existing remote object up to date; returns its id, or null when it was deleted/gone and must be created again.
+        private string Update(MediaBrowserSettings settings, MediaServerSyncState state, List<string> ids)
         {
-            return kind == MediaServerSyncKind.Collection
-                ? _jellyfinProxy.CreateCollection(settings, name, ids)
-                : _jellyfinProxy.CreatePlaylist(settings, name, ids);
+            try
+            {
+                if (state.Kind == MediaServerSyncKind.Collection)
+                {
+                    var old = state.ItemIds.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                    var added = ids.Except(old).ToList();
+                    var removed = old.Except(ids).ToList();
+
+                    if (added.Any())
+                    {
+                        _jellyfinProxy.AddToCollection(settings, state.RemoteId, added);
+                    }
+
+                    if (removed.Any())
+                    {
+                        _jellyfinProxy.RemoveFromCollection(settings, state.RemoteId, removed);
+                    }
+
+                    return state.RemoteId;
+                }
+
+                // The playlist Move endpoint rejects API-key auth, so only appends are done in place; any other order change recreates it.
+                var current = _jellyfinProxy.GetPlaylistItems(settings, state.RemoteId).Select(c => c.Id).ToList();
+
+                if (ids.Count >= current.Count && ids.Take(current.Count).SequenceEqual(current))
+                {
+                    var tail = ids.Skip(current.Count).ToList();
+
+                    if (tail.Any())
+                    {
+                        _jellyfinProxy.AddToPlaylist(settings, state.RemoteId, tail);
+                    }
+
+                    return state.RemoteId;
+                }
+
+                DeleteRemote(settings, state.RemoteId);
+
+                return null;
+            }
+            catch (HttpException ex) when (IsGone(ex))
+            {
+                return null;
+            }
         }
 
-        private void Update(MediaBrowserSettings settings, MediaServerSyncState state, List<string> ids)
+        // Jellyfin answers 404, or 400 for ids it cannot resolve, once the collection/playlist was deleted on the server.
+        private static bool IsGone(HttpException ex)
         {
-            if (state.Kind == MediaServerSyncKind.Collection)
+            return ex.Response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest;
+        }
+
+        private void DeleteRemote(MediaBrowserSettings settings, string remoteId)
+        {
+            try
             {
-                var old = state.ItemIds.Split(',', StringSplitOptions.RemoveEmptyEntries);
-                var added = ids.Except(old).ToList();
-                var removed = old.Except(ids).ToList();
-
-                if (added.Any())
-                {
-                    _jellyfinProxy.AddToCollection(settings, state.RemoteId, added);
-                }
-
-                if (removed.Any())
-                {
-                    _jellyfinProxy.RemoveFromCollection(settings, state.RemoteId, removed);
-                }
-
-                return;
+                _jellyfinProxy.DeleteItem(settings, remoteId);
             }
-
-            var current = _jellyfinProxy.GetPlaylistItems(settings, state.RemoteId);
-            var stale = current.Where(c => !ids.Contains(c.Id)).Select(c => c.PlaylistItemId).ToList();
-            var missing = ids.Except(current.Select(c => c.Id)).ToList();
-
-            if (stale.Any())
+            catch (HttpException ex) when (IsGone(ex))
             {
-                _jellyfinProxy.RemoveFromPlaylist(settings, state.RemoteId, stale);
-            }
-
-            if (missing.Any())
-            {
-                _jellyfinProxy.AddToPlaylist(settings, state.RemoteId, missing);
-            }
-
-            if (stale.Any() || missing.Any())
-            {
-                current = _jellyfinProxy.GetPlaylistItems(settings, state.RemoteId);
-            }
-
-            for (var i = 0; i < ids.Count && i < current.Count; i++)
-            {
-                if (current[i].Id == ids[i])
-                {
-                    continue;
-                }
-
-                var entry = current.FirstOrDefault(c => c.Id == ids[i]);
-
-                if (entry == null)
-                {
-                    continue;
-                }
-
-                _jellyfinProxy.MovePlaylistItem(settings, state.RemoteId, entry.PlaylistItemId, i);
-                current.Remove(entry);
-                current.Insert(i, entry);
+                // already gone
             }
         }
 
         private void Remove(MediaBrowserSettings settings, MediaServerSyncState state)
         {
-            try
-            {
-                _jellyfinProxy.DeleteItem(settings, state.RemoteId);
-            }
-            catch (HttpException ex) when (ex.Response.StatusCode == HttpStatusCode.NotFound)
-            {
-                // already gone
-            }
-
+            DeleteRemote(settings, state.RemoteId);
             _stateRepository.Delete(state);
         }
 
-        private static string MapPath(MediaBrowserSettings settings, string path)
+        private void TryRemove(MediaBrowserSettings settings, MediaServerSyncState state)
         {
-            var mapped = new OsPath(path);
-
-            if (settings.MapTo.IsNotNullOrWhiteSpace())
+            try
             {
-                mapped = new OsPath(settings.MapTo) + (mapped - new OsPath(settings.MapFrom));
+                Remove(settings, state);
             }
-
-            return mapped.ToString();
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "Failed to remove {0} {1} from the media server", state.Kind, state.RemoteName);
+            }
         }
     }
 }

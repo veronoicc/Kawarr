@@ -7,6 +7,7 @@ namespace NzbDrone.Core.MediaServerSync
     public interface IMediaServerSyncStateRepository : IBasicRepository<MediaServerSyncState>
     {
         List<MediaServerSyncState> FindByFranchise(int notificationId, int franchiseId);
+        List<MediaServerSyncState> FindByNotification(int notificationId);
     }
 
     public class MediaServerSyncStateRepository : BasicRepository<MediaServerSyncState>, IMediaServerSyncStateRepository
@@ -19,6 +20,11 @@ namespace NzbDrone.Core.MediaServerSync
         public List<MediaServerSyncState> FindByFranchise(int notificationId, int franchiseId)
         {
             return Query(x => x.NotificationId == notificationId && x.FranchiseId == franchiseId);
+        }
+
+        public List<MediaServerSyncState> FindByNotification(int notificationId)
+        {
+            return Query(x => x.NotificationId == notificationId);
         }
     }
 }

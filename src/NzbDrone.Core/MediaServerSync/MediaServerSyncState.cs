@@ -18,6 +18,9 @@ namespace NzbDrone.Core.MediaServerSync
 
         // 0 for collections
         public int WatchOrderId { get; set; }
+
+        // Name the remote object was created with; a different name means recreate
+        public string RemoteName { get; set; }
         public string RemoteId { get; set; }
 
         // SHA-256 of the ordered remote item ids; equal hash = nothing to push

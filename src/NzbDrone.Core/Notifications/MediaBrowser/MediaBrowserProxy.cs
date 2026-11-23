@@ -12,6 +12,8 @@ namespace NzbDrone.Core.Notifications.Emby
 {
     public class MediaBrowserProxy
     {
+        private const int IdChunkSize = 50;
+
         private readonly IHttpClient _httpClient;
         private readonly Logger _logger;
 
@@ -26,8 +28,8 @@ namespace NzbDrone.Core.Notifications.Emby
             var path = "/System/Configuration";
             var request = BuildRequest(path, settings).Build();
 
-            var response = _httpClient.Get(request);
-            _logger.Trace("Response: {0}", response.Content);
+            SendWithTokenFallback(request, _httpClient.Get);
+            _logger.Trace("Connection test succeeded");
         }
 
         public void Notify(MediaBrowserSettings settings, string title, string message)
@@ -132,6 +134,8 @@ namespace NzbDrone.Core.Notifications.Emby
                 .AddQueryParam("recursive", "true")
                 .AddQueryParam("includeItemTypes", "Series,Episode,Movie")
                 .AddQueryParam("fields", "Path,ProviderIds")
+                .AddQueryParam("enableImages", "false")
+                .AddQueryParam("enableUserData", "false")
                 .Build();
 
             return ProcessGetRequest<MediaBrowserItems>(request).Items ?? new List<MediaBrowserItem>();
@@ -139,32 +143,46 @@ namespace NzbDrone.Core.Notifications.Emby
 
         public virtual string CreateCollection(MediaBrowserSettings settings, string name, IEnumerable<string> itemIds)
         {
+            var chunks = itemIds.Chunk(IdChunkSize).ToList();
             var request = BuildRequest("/Collections", settings)
                 .Post()
                 .AddQueryParam("name", name)
-                .AddQueryParam("ids", string.Join(",", itemIds))
+                .AddQueryParam("ids", string.Join(",", chunks.FirstOrDefault() ?? Array.Empty<string>()))
                 .Build();
 
-            return ProcessPostRequest<MediaBrowserCreated>(request).Id;
+            var id = ProcessPostRequest<MediaBrowserCreated>(request).Id;
+
+            foreach (var rest in chunks.Skip(1))
+            {
+                AddToCollection(settings, id, rest);
+            }
+
+            return id;
         }
 
         public virtual void AddToCollection(MediaBrowserSettings settings, string collectionId, IEnumerable<string> itemIds)
         {
-            var request = BuildRequest($"/Collections/{collectionId}/Items", settings)
-                .Post()
-                .AddQueryParam("ids", string.Join(",", itemIds))
-                .Build();
+            foreach (var chunk in itemIds.Chunk(IdChunkSize))
+            {
+                var request = BuildRequest($"/Collections/{collectionId}/Items", settings)
+                    .Post()
+                    .AddQueryParam("ids", string.Join(",", chunk))
+                    .Build();
 
-            ProcessRequest(request);
+                ProcessRequest(request);
+            }
         }
 
         public virtual void RemoveFromCollection(MediaBrowserSettings settings, string collectionId, IEnumerable<string> itemIds)
         {
-            var request = BuildRequest($"/Collections/{collectionId}/Items", settings)
-                .AddQueryParam("ids", string.Join(",", itemIds))
-                .Build();
+            foreach (var chunk in itemIds.Chunk(IdChunkSize))
+            {
+                var request = BuildRequest($"/Collections/{collectionId}/Items", settings)
+                    .AddQueryParam("ids", string.Join(",", chunk))
+                    .Build();
 
-            ProcessDeleteRequest(request);
+                ProcessDeleteRequest(request);
+            }
         }
 
         public virtual string CreatePlaylist(MediaBrowserSettings settings, string name, IEnumerable<string> itemIds)
@@ -193,31 +211,28 @@ namespace NzbDrone.Core.Notifications.Emby
 
         public virtual void AddToPlaylist(MediaBrowserSettings settings, string playlistId, IEnumerable<string> itemIds)
         {
-            var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
-                .Post()
-                .AddQueryParam("ids", string.Join(",", itemIds))
-                .AddQueryParam("userId", settings.UserId)
-                .Build();
+            foreach (var chunk in itemIds.Chunk(IdChunkSize))
+            {
+                var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
+                    .Post()
+                    .AddQueryParam("ids", string.Join(",", chunk))
+                    .AddQueryParam("userId", settings.UserId)
+                    .Build();
 
-            ProcessRequest(request);
+                ProcessRequest(request);
+            }
         }
 
         public virtual void RemoveFromPlaylist(MediaBrowserSettings settings, string playlistId, IEnumerable<string> playlistItemIds)
         {
-            var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
-                .AddQueryParam("entryIds", string.Join(",", playlistItemIds))
-                .Build();
+            foreach (var chunk in playlistItemIds.Chunk(IdChunkSize))
+            {
+                var request = BuildRequest($"/Playlists/{playlistId}/Items", settings)
+                    .AddQueryParam("entryIds", string.Join(",", chunk))
+                    .Build();
 
-            ProcessDeleteRequest(request);
-        }
-
-        public virtual void MovePlaylistItem(MediaBrowserSettings settings, string playlistId, string playlistItemId, int index)
-        {
-            var request = BuildRequest($"/Playlists/{playlistId}/Items/{playlistItemId}/Move/{index}", settings)
-                .Post()
-                .Build();
-
-            ProcessRequest(request);
+                ProcessDeleteRequest(request);
+            }
         }
 
         public virtual void DeleteItem(MediaBrowserSettings settings, string itemId)
@@ -266,20 +281,29 @@ namespace NzbDrone.Core.Notifications.Emby
         }
 
         private static TResponse SendWithTokenFallback<TResponse>(HttpRequest request, Func<HttpRequest, TResponse> send)
+            where TResponse : HttpResponse
         {
-            try
-            {
-                return send(request);
-            }
-            catch (HttpException ex) when (ex.Response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                var token = request.Headers["X-MediaBrowser-Token"];
-                request.Headers.Remove("Authorization");
-                request.Headers.Remove("X-MediaBrowser-Token");
-                request.Headers.Add("X-Emby-Token", token);
+            request.RateLimit = TimeSpan.FromMilliseconds(250);
+            request.RateLimitKey = $"jellyfin-{request.Url.Host}";
 
-                return send(request);
+            // The first 401 is expected on servers that only know X-Emby-Token; don't log it as an error.
+            var suppressed = request.SuppressHttpErrorStatusCodes;
+            request.SuppressHttpErrorStatusCodes = (suppressed ?? Enumerable.Empty<HttpStatusCode>()).Append(HttpStatusCode.Unauthorized).ToList();
+
+            var response = send(request);
+
+            if (response.StatusCode != HttpStatusCode.Unauthorized)
+            {
+                return response;
             }
+
+            var token = request.Headers["X-MediaBrowser-Token"];
+            request.Headers.Remove("Authorization");
+            request.Headers.Remove("X-MediaBrowser-Token");
+            request.Headers.Add("X-Emby-Token", token);
+            request.SuppressHttpErrorStatusCodes = suppressed;
+
+            return send(request);
         }
 
         private string GetUrl(MediaBrowserSettings settings)

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using FluentAssertions;
 using Moq;
@@ -31,11 +34,12 @@ namespace NzbDrone.Core.Test.NotificationTests
         }
 
         [Test]
-        public void should_retry_once_with_emby_token_header_on_401()
+        public void should_retry_once_with_emby_token_header_on_401_without_logging_the_first_one()
         {
             var calls = 0;
             var authorization = "unset";
             string embyToken = null;
+            HttpRequest first = null;
 
             Mocker.GetMock<IHttpClient>()
                   .Setup(c => c.Get<MediaBrowserItems>(It.IsAny<HttpRequest>()))
@@ -43,7 +47,10 @@ namespace NzbDrone.Core.Test.NotificationTests
                   {
                       if (++calls == 1)
                       {
-                          throw new HttpException(r, new HttpResponse(r, new HttpHeader(), "", HttpStatusCode.Unauthorized));
+                          first = r;
+                          r.SuppressHttpErrorStatusCodes.Should().Contain(HttpStatusCode.Unauthorized);
+
+                          return new HttpResponse<MediaBrowserItems>(new HttpResponse(r, new HttpHeader(), string.Empty, HttpStatusCode.Unauthorized));
                       }
 
                       authorization = r.Headers["Authorization"];
@@ -57,6 +64,27 @@ namespace NzbDrone.Core.Test.NotificationTests
             calls.Should().Be(2);
             authorization.Should().BeNull();
             embyToken.Should().Be("secret");
+            first.RateLimit.Should().Be(TimeSpan.FromMilliseconds(250));
+            first.RateLimitKey.Should().Be("jellyfin-jellyfin");
+        }
+
+        [Test]
+        public void should_chunk_ids_when_adding_to_a_collection()
+        {
+            var calls = new List<string>();
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Post(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r =>
+                  {
+                      calls.Add(r.Url.FullUri);
+
+                      return new HttpResponse(r, new HttpHeader(), string.Empty);
+                  });
+
+            Subject.AddToCollection(_settings, "c1", Enumerable.Range(0, 120).Select(i => i.ToString()));
+
+            calls.Should().HaveCount(3);
         }
     }
 }

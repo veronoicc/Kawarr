@@ -42,19 +42,25 @@ namespace NzbDrone.Core.Notifications.Emby
 
             paths = _proxy.GetPaths(settings, series);
 
-            var mappedPath = new OsPath(series.Path);
+            paths.Add(MapPath(settings, series.Path));
+
+            foreach (var path in paths)
+            {
+                _proxy.Update(settings, path, updateType);
+            }
+        }
+
+        // Library path as the media server sees it (Map Paths From/To).
+        public static string MapPath(MediaBrowserSettings settings, string path)
+        {
+            var mappedPath = new OsPath(path);
 
             if (settings.MapTo.IsNotNullOrWhiteSpace())
             {
                 mappedPath = new OsPath(settings.MapTo) + (mappedPath - new OsPath(settings.MapFrom));
             }
 
-            paths.Add(mappedPath.ToString());
-
-            foreach (var path in paths)
-            {
-                _proxy.Update(settings, path, updateType);
-            }
+            return mappedPath.ToString();
         }
 
         public ValidationFailure Test(MediaBrowserSettings settings)

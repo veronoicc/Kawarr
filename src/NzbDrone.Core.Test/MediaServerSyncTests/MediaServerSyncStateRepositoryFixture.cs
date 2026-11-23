@@ -17,6 +17,7 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
                 NotificationId = 5,
                 Kind = MediaServerSyncKind.Playlist,
                 FranchiseId = 1,
+                RemoteName = "Frieren",
                 WatchOrderId = 7,
                 RemoteId = "abc",
                 ContentHash = "h",

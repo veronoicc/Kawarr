@@ -138,6 +138,50 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         }
 
         [Test]
+        public void should_not_complete_a_grab_when_only_other_entries_files_were_imported()
+        {
+            // Grabbed entry 2 (one episode); the batch's entry-1 files import, the entry-2 file was rejected
+            var grabbed = new Episode { Id = 20, SeriesId = 2, SeasonNumber = 1, EpisodeNumber = 1 };
+            var sibling1 = new Episode { Id = 10, SeriesId = 1, SeasonNumber = 1, EpisodeNumber = 1 };
+            var sibling2 = new Episode { Id = 11, SeriesId = 1, SeasonNumber = 1, EpisodeNumber = 2 };
+
+            _trackedDownload.RemoteEpisode.Series = new Series { Id = 2 };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Episode> { grabbed };
+
+            var results = new List<ImportResult>
+            {
+                new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.01.mkv", Episodes = { sibling1 } })),
+                new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.02.mkv", Episodes = { sibling2 } })),
+                new ImportResult(
+                    new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.13.mkv", Episodes = { grabbed } }, new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
+                    "Test Failure")
+            };
+
+            Subject.VerifyImport(_trackedDownload, results).Should().BeFalse();
+
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent<DownloadCompletedEvent>(It.IsAny<DownloadCompletedEvent>()), Times.Never());
+        }
+
+        [Test]
+        public void should_complete_a_grab_when_its_own_episode_was_imported_next_to_other_entries_files()
+        {
+            var grabbed = new Episode { Id = 20, SeriesId = 2, SeasonNumber = 1, EpisodeNumber = 1 };
+            var sibling = new Episode { Id = 10, SeriesId = 1, SeasonNumber = 1, EpisodeNumber = 1 };
+
+            _trackedDownload.RemoteEpisode.Series = new Series { Id = 2 };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Episode> { grabbed };
+
+            var results = new List<ImportResult>
+            {
+                new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.01.mkv", Episodes = { sibling } })),
+                new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.13.mkv", Episodes = { grabbed } }))
+            };
+
+            Subject.VerifyImport(_trackedDownload, results).Should().BeTrue();
+        }
+
+        [Test]
         public void should_not_mark_as_imported_if_all_files_were_rejected()
         {
             Mocker.GetMock<IDownloadedEpisodesImportService>()

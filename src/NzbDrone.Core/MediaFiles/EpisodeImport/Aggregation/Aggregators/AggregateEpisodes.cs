@@ -106,22 +106,9 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation.Aggregators
                 return _parsingService.ResolveBatchFileEpisodes(info, localEpisode.Series);
             }
 
-            var resolution = localEpisode.GrabResolution is { } mode
+            return localEpisode.GrabResolution is { } mode
                 ? _parsingService.ResolveGrabbedEpisodes(info, localEpisode.Series, mode)
                 : _parsingService.ResolveEpisodes(info, localEpisode.Series, null, true);
-
-            // A file of a grabbed batch may belong to a sibling entry: look for it there before giving up
-            if (resolution.Episodes.Empty() && localEpisode.GrabResolution is GrabResolutionMode.Title or GrabResolutionMode.Explicit)
-            {
-                var sibling = _parsingService.ResolveBatchFileEpisodes(info, localEpisode.Series);
-
-                if (sibling?.Episodes.Any() == true)
-                {
-                    return sibling;
-                }
-            }
-
-            return resolution;
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

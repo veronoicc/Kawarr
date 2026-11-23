@@ -224,19 +224,23 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             result.AmbiguousSeries.Select(s => s.Id).Should().BeEquivalentTo(new[] { 1, 2, 3 });
         }
 
-        private List<ImportDecision> ImportBatch(int grabbedEntry, GrabResolutionMode mode)
+        private Mock<IParsingService> _parsing;
+
+        private List<ImportDecision> ImportBatch(int grabbedEntry, GrabResolutionMode? mode, IEnumerable<string> batchFiles = null, bool untracked = false, bool diskScan = false)
         {
             var series = _library.First(s => s.Id == grabbedEntry);
-            var files = Enumerable.Range(1, 24).Select(n => $"/downloads/batch/Title - {n:00}.mkv").ToList();
+            var files = (batchFiles ?? Enumerable.Range(1, 24).Select(n => $"/downloads/batch/Title - {n:00}.mkv")).ToList();
 
             foreach (var entry in _library)
             {
                 entry.Path = "/library/Title";
             }
 
-            var parsing = new Mock<IParsingService>();
+            var parsing = _parsing = new Mock<IParsingService>();
             parsing.Setup(p => p.ParsePath(It.IsAny<string>()))
-                   .Returns((string path) => Absolute("Title", int.Parse(System.IO.Path.GetFileNameWithoutExtension(path).Split(' ').Last())));
+                   .Returns((string path) => Absolute("Title", FileNumber(path)));
+            parsing.Setup(p => p.ResolveEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), null, true))
+                   .Returns((ParsedEpisodeInfo i, Series s, IndexerSearch.Definitions.SearchCriteriaBase c, bool r) => Subject.ResolveEpisodes(i, s, c, r));
             parsing.Setup(p => p.ResolveGrabbedEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>(), It.IsAny<GrabResolutionMode>()))
                    .Returns((ParsedEpisodeInfo i, Series s, GrabResolutionMode m) => Subject.ResolveGrabbedEpisodes(i, s, m));
             parsing.Setup(p => p.ResolveBatchFileEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>()))
@@ -247,12 +251,19 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             aggregation.Setup(a => a.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
                        .Returns((LocalEpisode e, DownloadClientItem d) => aggregator.Aggregate(e, d));
 
+            var mediaFiles = new Mock<IMediaFileService>();
+            mediaFiles.Setup(m => m.FilterExistingFiles(It.IsAny<List<string>>(), It.IsAny<Series>())).Returns((List<string> f, Series s) => f);
+
             var tracked = new Mock<ITrackedDownloadService>();
-            tracked.Setup(t => t.Find("abc")).Returns(new TrackedDownload { RemoteEpisode = new RemoteEpisode { Series = series, ResolutionMode = mode } });
+
+            if (mode.HasValue)
+            {
+                tracked.Setup(t => t.Find("abc")).Returns(new TrackedDownload { RemoteEpisode = new RemoteEpisode { Series = series, ResolutionMode = mode.Value } });
+            }
 
             var decisionMaker = new ImportDecisionMaker(
                 new List<IImportDecisionEngineSpecification>(),
-                new Mock<IMediaFileService>().Object,
+                mediaFiles.Object,
                 aggregation.Object,
                 new Mock<IDiskProvider>().Object,
                 new Mock<IDetectSample>().Object,
@@ -261,7 +272,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 parsing.Object,
                 NLog.LogManager.GetCurrentClassLogger());
 
-            return decisionMaker.GetImportDecisions(files, series, new DownloadClientItem { DownloadId = "abc" }, null, null, false, false);
+            if (diskScan)
+            {
+                return decisionMaker.GetImportDecisions(files, series, false);
+            }
+
+            return untracked
+                ? decisionMaker.GetImportDecisions(files, series, null, null, null, true)
+                : decisionMaker.GetImportDecisions(files, series, new DownloadClientItem { DownloadId = "abc" }, null, null, false, false);
         }
 
         [TestCase(1)]
@@ -294,5 +312,55 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             decisions.Skip(12).Should().OnlyContain(d => !d.Approved);
             decisions.Skip(12).Should().OnlyContain(d => d.Rejections.Single().Message == "Entry not in library: Title Second (add it?)");
         }
+
+        [Test]
+        public void should_reject_base_title_files_of_a_sibling_grab_instead_of_importing_them_into_the_first_entry()
+        {
+            // The grab was entry 2, the files are named "Title - 01..12": no file belongs to entry 2, so nothing may be redirected into entry 1
+            var files = Enumerable.Range(1, 12).Select(n => $"/downloads/batch/Title - {n:00}.mkv");
+
+            var decisions = ImportBatch(2, GrabResolutionMode.Title, files);
+
+            decisions.Should().HaveCount(12).And.OnlyContain(d => !d.Approved);
+            decisions.Should().OnlyContain(d => d.LocalEpisode.Series.Id == 2);
+        }
+
+        [Test]
+        public void should_not_redirect_when_files_only_repeat_the_same_episode()
+        {
+            var files = new[] { "/downloads/batch/Title - 05.mkv", "/downloads/batch/Title - 05v2.mkv", "/downloads/batch/Title - 06.mkv" };
+
+            var decisions = ImportBatch(1, GrabResolutionMode.Explicit, files);
+
+            decisions.Should().OnlyContain(d => d.Approved && d.LocalEpisode.Series.Id == 1 && !d.LocalEpisode.ResolvedToSiblingEntry);
+            _parsing.Verify(p => p.ResolveBatchFileEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>()), Times.Never());
+        }
+
+        [Test]
+        public void should_split_an_untracked_download_folder_batch_across_entries()
+        {
+            var decisions = ImportBatch(1, null, untracked: true);
+
+            decisions.Should().HaveCount(24).And.OnlyContain(d => d.Approved);
+
+            foreach (var decision in decisions)
+            {
+                var n = FileNumber(decision.LocalEpisode.Path);
+
+                decision.LocalEpisode.Series.Id.Should().Be(n <= 12 ? 1 : 2, $"file {n}");
+            }
+        }
+
+        [Test]
+        public void should_not_redirect_disk_scan_files()
+        {
+            var decisions = ImportBatch(1, null, untracked: true, diskScan: true);
+
+            decisions.Take(12).Should().OnlyContain(d => d.Approved && d.LocalEpisode.Series.Id == 1);
+            decisions.Skip(12).Should().OnlyContain(d => !d.Approved);
+            _parsing.Verify(p => p.ResolveBatchFileEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>()), Times.Never());
+        }
+
+        private static int FileNumber(string path) => int.Parse(System.Text.RegularExpressions.Regex.Match(System.IO.Path.GetFileName(path), @"- (\d+)").Groups[1].Value);
     }
 }

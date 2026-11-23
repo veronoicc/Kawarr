@@ -67,10 +67,15 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
 
         public List<ImportDecision> GetImportDecisions(List<string> videoFiles, Series series, DownloadClientItem downloadClientItem, ParsedEpisodeInfo downloadClientItemInfo, ParsedEpisodeInfo folderInfo, bool sceneSource)
         {
-            return GetImportDecisions(videoFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, true);
+            return GetImportDecisions(videoFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, true, true);
         }
 
         public List<ImportDecision> GetImportDecisions(List<string> videoFiles, Series series, DownloadClientItem downloadClientItem, ParsedEpisodeInfo downloadClientItemInfo, ParsedEpisodeInfo folderInfo, bool sceneSource, bool filterExistingFiles)
+        {
+            return GetImportDecisions(videoFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, filterExistingFiles, false);
+        }
+
+        private List<ImportDecision> GetImportDecisions(List<string> videoFiles, Series series, DownloadClientItem downloadClientItem, ParsedEpisodeInfo downloadClientItemInfo, ParsedEpisodeInfo folderInfo, bool sceneSource, bool filterExistingFiles, bool downloadFolder)
         {
             var newFiles = filterExistingFiles ? _mediaFileService.FilterExistingFiles(videoFiles.ToList(), series) : videoFiles.ToList();
 
@@ -86,35 +91,11 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                 : null;
             GrabResolutionMode? grabbed = trackedRemote?.Series?.Id == series.Id ? trackedRemote.ResolutionMode : null;
 
-            var decisions = MakeDecisions(newFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, nonSampleVideoFileCount, grabbed, false);
+            // A grabbed entry (Title/Explicit) or an untracked download folder may hold a franchise batch; disk scans, manual and existing files never leave their entry
+            var mayHoldBatch = grabbed is GrabResolutionMode.Title or GrabResolutionMode.Explicit || (grabbed == null && trackedRemote == null && downloadFolder);
 
-            // Two files claiming the same episode of this entry: the download spans several entries and its numbers are franchise-wide
-            if (grabbed is GrabResolutionMode.Title or GrabResolutionMode.Explicit && HasCollidingEpisodes(decisions))
-            {
-                _logger.Debug("Files of the download claim the same episodes, resolving each file across the franchise");
-
-                decisions = MakeDecisions(newFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, sceneSource, nonSampleVideoFileCount, grabbed, true);
-            }
-
-            return decisions;
-        }
-
-        private static bool HasCollidingEpisodes(List<ImportDecision> decisions)
-        {
-            var seen = new HashSet<int>();
-
-            return decisions.Where(d => d.LocalEpisode?.Episodes != null)
-                            .SelectMany(d => d.LocalEpisode.Episodes.Select(e => e.Id).Distinct())
-                            .Any(id => !seen.Add(id));
-        }
-
-        private List<ImportDecision> MakeDecisions(List<string> files, Series series, DownloadClientItem downloadClientItem, ParsedEpisodeInfo downloadClientItemInfo, ParsedEpisodeInfo folderInfo, bool sceneSource, int nonSampleVideoFileCount, GrabResolutionMode? grabbed, bool acrossFranchise)
-        {
-            var decisions = new List<ImportDecision>();
-
-            foreach (var file in files)
-            {
-                var localEpisode = new LocalEpisode
+            Func<bool, List<PendingDecision>> aggregate = acrossFranchise => newFiles.Select(file => Aggregate(
+                new LocalEpisode
                 {
                     Series = series,
                     DownloadClientEpisodeInfo = downloadClientItemInfo,
@@ -125,13 +106,79 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                     ExistingFile = series.Path.IsParentPath(file),
                     OtherVideoFiles = nonSampleVideoFileCount > 1,
                     GrabResolution = grabbed,
-                    ResolveAcrossFranchise = acrossFranchise
-                };
+                    ResolveAcrossFranchise = acrossFranchise && !series.Path.IsParentPath(file)
+                },
+                downloadClientItem)).ToList();
 
-                decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, nonSampleVideoFileCount > 1));
+            var pending = aggregate(false);
+
+            // The download spans several entries when some files resolve inside this one and others collide with them or resolve to nothing
+            if (mayHoldBatch && SpansEntries(pending))
+            {
+                var second = aggregate(true);
+
+                if (SecondPassIsBetter(pending, second, series))
+                {
+                    _logger.Debug("Download spans several entries, files resolved across the franchise");
+
+                    pending = second;
+                }
             }
 
-            return decisions;
+            return pending.Select(p => Complete(p, downloadClientItem)).ToList();
+        }
+
+        private static bool SpansEntries(List<PendingDecision> pending)
+        {
+            var resolved = pending.Any(p => p.LocalEpisode.Episodes.Any());
+            var unresolved = pending.Any(p => p.LocalEpisode.Episodes.Empty() && !p.LocalEpisode.ExistingFile);
+
+            return resolved && (unresolved || HasCollidingEpisodes(pending));
+        }
+
+        // Adopted only when every file keeps a unique episode, no file that resolved before is lost, and files stay in the grabbed entry
+        private static bool SecondPassIsBetter(List<PendingDecision> first, List<PendingDecision> second, Series series)
+        {
+            return !HasCollidingEpisodes(second) &&
+                   second.Any(p => p.LocalEpisode.Episodes.Any() && p.LocalEpisode.Series.Id == series.Id) &&
+                   second.Count(p => p.LocalEpisode.Episodes.Any()) >= first.Count(p => p.LocalEpisode.Episodes.Any());
+        }
+
+        // Two files claiming the same episode with different numbers (05 and 17 both landing on S2e5); 05 + 05v2 or 720p + 1080p are plain duplicates
+        private static bool HasCollidingEpisodes(List<PendingDecision> pending)
+        {
+            var claims = new Dictionary<int, string>();
+
+            foreach (var local in pending.Select(p => p.LocalEpisode).Where(l => l.Episodes.Any()))
+            {
+                var signature = NumberSignature(local);
+
+                foreach (var id in local.Episodes.Select(e => e.Id).Distinct())
+                {
+                    if (claims.TryGetValue(id, out var other))
+                    {
+                        if (other != signature)
+                        {
+                            return true;
+                        }
+                    }
+                    else
+                    {
+                        claims[id] = signature;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static string NumberSignature(LocalEpisode local)
+        {
+            var info = local.FileEpisodeInfo;
+
+            return info == null
+                ? local.Path
+                : $"{info.FullSeason}|{string.Join(",", info.SeasonNumbers)}|{string.Join(",", info.EpisodeNumbers ?? Array.Empty<int>())}|{string.Join(",", info.AbsoluteEpisodeNumbers ?? Array.Empty<int>())}|{string.Join(",", info.SpecialAbsoluteEpisodeNumbers ?? Array.Empty<decimal>())}";
         }
 
         public ImportDecision GetDecision(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
@@ -142,9 +189,10 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
             return new ImportDecision(localEpisode, reasons.ToArray());
         }
 
-        private ImportDecision GetDecision(LocalEpisode localEpisode, DownloadClientItem downloadClientItem, bool otherFiles)
+        // Everything up to and including the episode lookup; the specifications run later, once per file, after the entry decision is final
+        private PendingDecision Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
         {
-            ImportDecision decision = null;
+            ImportDecision early = null;
 
             try
             {
@@ -163,22 +211,46 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                 {
                     if (localEpisode.MissingSiblingAniDbId.HasValue)
                     {
-                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, $"Entry not in library: {localEpisode.MissingSiblingTitle ?? $"AniDB {localEpisode.MissingSiblingAniDbId}"} (add it?)"));
+                        var title = localEpisode.MissingSiblingTitle.IsNullOrWhiteSpace() ? $"AniDB {localEpisode.MissingSiblingAniDbId}" : localEpisode.MissingSiblingTitle;
+
+                        early = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.EntryNotInLibrary, $"Entry not in library: {title} (add it?)"));
                     }
                     else if (IsPartialSeason(localEpisode))
                     {
-                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.PartialSeason, "Partial season packs are not supported"));
+                        early = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.PartialSeason, "Partial season packs are not supported"));
                     }
                     else if (IsSeasonExtra(localEpisode))
                     {
-                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.SeasonExtra, "Extras are not supported"));
+                        early = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.SeasonExtra, "Extras are not supported"));
                     }
                     else
                     {
-                        decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.InvalidSeasonOrEpisode, "Invalid season or episode"));
+                        early = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.InvalidSeasonOrEpisode, "Invalid season or episode"));
                     }
                 }
-                else
+            }
+            catch (AugmentingFailedException)
+            {
+                early = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.UnableToParse, "Unable to parse file"));
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Couldn't import file. {0}", localEpisode.Path);
+
+                early = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.Error, "Unexpected error processing file"));
+            }
+
+            return new PendingDecision(localEpisode, early);
+        }
+
+        private ImportDecision Complete(PendingDecision pending, DownloadClientItem downloadClientItem)
+        {
+            var localEpisode = pending.LocalEpisode;
+            var decision = pending.Early;
+
+            if (decision == null)
+            {
+                try
                 {
                     if (downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true)
                     {
@@ -194,23 +266,15 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
 
                     decision = GetDecision(localEpisode, downloadClientItem);
                 }
-            }
-            catch (AugmentingFailedException)
-            {
-                decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.UnableToParse, "Unable to parse file"));
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Couldn't import file. {0}", localEpisode.Path);
+                catch (Exception ex)
+                {
+                    _logger.Error(ex, "Couldn't import file. {0}", localEpisode.Path);
 
-                decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.Error, "Unexpected error processing file"));
+                    decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.Error, "Unexpected error processing file"));
+                }
             }
 
-            if (decision == null)
-            {
-                _logger.Error("Unable to make a decision on {0}", localEpisode.Path);
-            }
-            else if (decision.Rejections.Any())
+            if (decision.Rejections.Any())
             {
                 _logger.Debug("File rejected for the following reasons: {0}", string.Join(", ", decision.Rejections));
             }
@@ -221,6 +285,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
 
             return decision;
         }
+
+        private sealed record PendingDecision(LocalEpisode LocalEpisode, ImportDecision Early);
 
         private ImportRejection EvaluateSpec(IImportDecisionEngineSpecification spec, LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
         {

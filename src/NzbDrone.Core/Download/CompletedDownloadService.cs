@@ -223,10 +223,12 @@ namespace NzbDrone.Core.Download
 
         public bool VerifyImport(TrackedDownload trackedDownload, List<ImportResult> importResults)
         {
+            // Files of sibling entries in a franchise batch do not count towards the grabbed entry's episodes
+            var grabbedSeriesId = trackedDownload.RemoteEpisode.Series?.Id;
             var allEpisodesImported = importResults.Where(c => c.Result == ImportResultType.Imported)
                                                    .SelectMany(c => c.ImportDecision.LocalEpisode.Episodes)
-                                                   .Count() >= Math.Max(1,
-                                          trackedDownload.RemoteEpisode.Episodes.Count);
+                                                   .Count(e => e.SeriesId == grabbedSeriesId || trackedDownload.RemoteEpisode.Episodes.Any(r => r.Id == e.Id)) >=
+                                      Math.Max(1, trackedDownload.RemoteEpisode.Episodes.Count);
 
             var historyItems = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
                 .OrderByDescending(h => h.Date)

@@ -271,7 +271,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
 
         [TestCase(GrabResolutionMode.Title)]
         [TestCase(GrabResolutionMode.Explicit)]
-        public void should_import_a_grabbed_batch_file_into_the_sibling_entry_that_owns_it(GrabResolutionMode mode)
+        public void should_import_a_second_pass_file_into_the_sibling_entry_that_owns_it(GrabResolutionMode mode)
         {
             var sibling = new Series { Id = _series.Id + 1 };
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
@@ -280,12 +280,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                                    FileEpisodeInfo = fileEpisodeInfo,
                                    Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
                                    Series = _series,
-                                   GrabResolution = mode
+                                   GrabResolution = mode,
+                                   ResolveAcrossFranchise = true
                                };
 
-            Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, mode))
-                  .Returns(new FranchiseResolution { Entry = _series });
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.ResolveBatchFileEpisodes(fileEpisodeInfo, _series))
                   .Returns(new FranchiseResolution { Entry = sibling, Episodes = new List<Episode> { new Episode { Id = 2005, SeriesId = sibling.Id } } });
@@ -295,6 +293,28 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             localEpisode.Series.Should().BeSameAs(sibling);
             localEpisode.ResolvedToSiblingEntry.Should().BeTrue();
             localEpisode.Episodes.Select(e => e.Id).Should().Equal(2005);
+        }
+
+        [Test]
+        public void should_not_look_in_sibling_entries_on_the_first_pass()
+        {
+            var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
+            var localEpisode = new LocalEpisode
+                               {
+                                   FileEpisodeInfo = fileEpisodeInfo,
+                                   Path = @"C:\Test\Unsorted TV\Series.Title.S01E01.mkv".AsOsAgnostic(),
+                                   Series = _series,
+                                   GrabResolution = GrabResolutionMode.Title
+                               };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.ResolveGrabbedEpisodes(fileEpisodeInfo, _series, GrabResolutionMode.Title))
+                  .Returns(new FranchiseResolution { Entry = _series });
+
+            Subject.Aggregate(localEpisode, null);
+
+            localEpisode.Episodes.Should().BeEmpty();
+            Mocker.GetMock<IParsingService>().Verify(v => v.ResolveBatchFileEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Series>()), Times.Never());
         }
 
         [Test]

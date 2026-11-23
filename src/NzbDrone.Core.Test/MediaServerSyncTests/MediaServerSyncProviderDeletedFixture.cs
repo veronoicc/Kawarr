@@ -22,5 +22,17 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
 
             Mocker.GetMock<IMediaServerSyncStateRepository>().Verify(r => r.DeleteMany(rows), Times.Once());
         }
+
+        [Test]
+        public void should_forget_the_cursors_a_deleted_progress_target_had_on_other_connections()
+        {
+            var cursors = new List<MediaServerSyncState> { new() { Id = 2, NotificationId = 5, Kind = MediaServerSyncKind.PlayStateCursor, WatchOrderId = 9 } };
+
+            Mocker.GetMock<IMediaServerSyncStateRepository>().Setup(r => r.FindPlayStateCursorsOfTarget(9)).Returns(cursors);
+
+            Subject.Handle(new ProviderDeletedEvent<INotification>(9));
+
+            Mocker.GetMock<IMediaServerSyncStateRepository>().Verify(r => r.DeleteMany(cursors), Times.Once());
+        }
     }
 }

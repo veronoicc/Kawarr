@@ -8,6 +8,9 @@ namespace NzbDrone.Core.MediaServerSync
     {
         List<MediaServerSyncState> FindByFranchise(int notificationId, int franchiseId);
         List<MediaServerSyncState> FindByNotification(int notificationId);
+
+        // Cursors kept for one progress target on every media server connection
+        List<MediaServerSyncState> FindPlayStateCursorsOfTarget(int targetId);
     }
 
     public class MediaServerSyncStateRepository : BasicRepository<MediaServerSyncState>, IMediaServerSyncStateRepository
@@ -25,6 +28,11 @@ namespace NzbDrone.Core.MediaServerSync
         public List<MediaServerSyncState> FindByNotification(int notificationId)
         {
             return Query(x => x.NotificationId == notificationId);
+        }
+
+        public List<MediaServerSyncState> FindPlayStateCursorsOfTarget(int targetId)
+        {
+            return Query(x => x.Kind == MediaServerSyncKind.PlayStateCursor && x.WatchOrderId == targetId);
         }
     }
 }

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Http;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Notifications;
@@ -24,6 +26,9 @@ namespace NzbDrone.Core.MediaServerSync
     {
         private const int PlexMovieType = 1;
         private const int PlexEpisodeType = 4;
+
+        // Plays are read from a little before the cursor: the cursor is Kawarr's clock, the play dates are the server's.
+        private static readonly TimeSpan CursorMargin = TimeSpan.FromMinutes(5);
 
         private readonly INotificationFactory _notificationFactory;
         private readonly IMediaServerSyncStateRepository _stateRepository;
@@ -137,8 +142,8 @@ namespace NzbDrone.Core.MediaServerSync
                 return;
             }
 
-            // The oldest cursor decides what is read; a target that is further along re-reads plays it already has, which is harmless (progress never goes down).
-            var played = fetch(active.Min(t => cursors[t.Id].LastSyncedAt)).Where(p => p.IsNotNullOrWhiteSpace()).Distinct().ToList();
+            // The oldest cursor decides what is read, minus a margin for clock skew between Kawarr and the server; a target that is further along re-reads plays it already has, which is harmless (progress never goes down).
+            var played = fetch(active.Min(t => cursors[t.Id].LastSyncedAt) - CursorMargin).Where(p => p.IsNotNullOrWhiteSpace()).Distinct().ToList();
             var ok = active.ToDictionary(t => t.Id, _ => true);
 
             if (played.Any())
@@ -211,6 +216,11 @@ namespace NzbDrone.Core.MediaServerSync
                     try
                     {
                         target.Target.UpdateProgress(entry, number, completed);
+                    }
+                    catch (HttpException ex) when ((int)ex.Response.StatusCode is >= 400 and < 500 && ex.Response.StatusCode != HttpStatusCode.Unauthorized)
+                    {
+                        // The remote refused this one entry (unknown id, locked list...): not the target's fault, so the others still go through.
+                        _logger.Warn("{0} rejected {1} ({2}), skipping it", target.Name, entry.Title, (int)ex.Response.StatusCode);
                     }
                     catch (Exception ex)
                     {

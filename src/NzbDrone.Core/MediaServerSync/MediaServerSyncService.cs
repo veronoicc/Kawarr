@@ -110,6 +110,9 @@ namespace NzbDrone.Core.MediaServerSync
             lock (_syncLock)
             {
                 _stateRepository.DeleteMany(_stateRepository.FindByNotification(message.ProviderId));
+
+                // The deleted connection may also have been a progress target with a cursor on every media server.
+                _stateRepository.DeleteMany(_stateRepository.FindPlayStateCursorsOfTarget(message.ProviderId));
             }
         }
 

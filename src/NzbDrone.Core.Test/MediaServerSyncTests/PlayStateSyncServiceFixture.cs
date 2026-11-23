@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -164,7 +165,7 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
             Subject.Execute(new PlayStateSyncCommand());
 
             // the poll starts where the last one began, and updates the same row
-            _proxy.Verify(p => p.GetPlayedItems(_settings, before), Times.Once());
+            _proxy.Verify(p => p.GetPlayedItems(_settings, before.AddMinutes(-5)), Times.Once());
             Mocker.GetMock<IMediaServerSyncStateRepository>().Verify(r => r.Update(cursor), Times.Once());
             _states.Should().HaveCount(1);
             cursor.LastSyncedAt.Should().BeAfter(before).And.BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
@@ -206,6 +207,45 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
             _otherTarget.Verify(t => t.UpdateProgress(_series[0], 2, false), Times.Once());
             Mocker.GetMock<INotificationStatusService>().Verify(s => s.RecordFailure(TargetId, It.IsAny<TimeSpan>()), Times.Once());
             Mocker.GetMock<INotificationStatusService>().Verify(s => s.RecordSuccess(OtherTargetId), Times.Once());
+        }
+
+        private static HttpException Http(HttpStatusCode code)
+        {
+            var request = new HttpRequest("http://remote");
+
+            return new HttpException(request, new HttpResponse(request, new HttpHeader(), string.Empty, code));
+        }
+
+        [Test]
+        public void should_skip_an_entry_the_remote_rejects_and_keep_going()
+        {
+            _target.Setup(t => t.UpdateProgress(_series[0], It.IsAny<int>(), It.IsAny<bool>())).Throws(Http(HttpStatusCode.NotFound));
+            GivenPlayed("A/e2.mkv", "B/e1.mkv");
+            var cursor = _states.Single();
+            var before = cursor.LastSyncedAt;
+
+            Subject.Execute(new PlayStateSyncCommand());
+
+            ExceptionVerification.ExpectedWarns(1);
+            _target.Verify(t => t.UpdateProgress(_series[1], 1, false), Times.Once());
+            cursor.LastSyncedAt.Should().BeAfter(before);
+            Mocker.GetMock<INotificationStatusService>().Verify(s => s.RecordFailure(It.IsAny<int>(), It.IsAny<TimeSpan>()), Times.Never());
+        }
+
+        [TestCase(HttpStatusCode.Unauthorized)]
+        [TestCase(HttpStatusCode.InternalServerError)]
+        public void should_fail_the_target_on_unauthorized_or_server_errors(HttpStatusCode code)
+        {
+            _target.Setup(t => t.UpdateProgress(It.IsAny<Series>(), It.IsAny<int>(), It.IsAny<bool>())).Throws(Http(code));
+            GivenPlayed("A/e2.mkv");
+            var cursor = _states.Single();
+            var before = cursor.LastSyncedAt;
+
+            Subject.Execute(new PlayStateSyncCommand());
+
+            ExceptionVerification.ExpectedWarns(1);
+            cursor.LastSyncedAt.Should().Be(before);
+            Mocker.GetMock<INotificationStatusService>().Verify(s => s.RecordFailure(TargetId, It.IsAny<TimeSpan>()), Times.Once());
         }
 
         [Test]

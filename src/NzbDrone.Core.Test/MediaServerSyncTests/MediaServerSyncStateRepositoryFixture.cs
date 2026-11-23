@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.MediaServerSync;
@@ -29,6 +30,29 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
 
             found.Should().ContainSingle().Which.Kind.Should().Be(MediaServerSyncKind.Playlist);
             Subject.FindByFranchise(6, 1).Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_find_the_cursors_of_one_target_on_every_connection()
+        {
+            MediaServerSyncState Cursor(int connection, int target, MediaServerSyncKind kind = MediaServerSyncKind.PlayStateCursor) => new()
+            {
+                NotificationId = connection,
+                Kind = kind,
+                WatchOrderId = target,
+                RemoteName = string.Empty,
+                RemoteId = string.Empty,
+                ContentHash = string.Empty,
+                ItemIds = string.Empty,
+                LastSyncedAt = DateTime.UtcNow
+            };
+
+            Subject.Insert(Cursor(5, 9));
+            Subject.Insert(Cursor(6, 9));
+            Subject.Insert(Cursor(5, 10));
+            Subject.Insert(Cursor(5, 9, MediaServerSyncKind.Playlist));
+
+            Subject.FindPlayStateCursorsOfTarget(9).Select(s => s.NotificationId).Should().BeEquivalentTo(new[] { 5, 6 });
         }
     }
 }

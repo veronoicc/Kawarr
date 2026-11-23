@@ -6,11 +6,13 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Serializer;
+using NzbDrone.Core.Community;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MetadataSource.Tmdb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.Tv.Events;
 using NzbDrone.Core.WatchOrders;
 
 namespace NzbDrone.Core.Test.WatchOrders
@@ -26,6 +28,7 @@ namespace NzbDrone.Core.Test.WatchOrders
         private List<Series> _entries;
         private List<Episode> _episodes;
         private WatchOrderService _service;
+        private List<CommunityWatchOrder> _community;
         private FranchiseRepository _franchises;
 
         [SetUp]
@@ -55,13 +58,19 @@ namespace NzbDrone.Core.Test.WatchOrders
                   .Setup(e => e.GetEpisodesBySeries(It.IsAny<List<int>>()))
                   .Returns<List<int>>(ids => _episodes.Where(e => ids.Contains(e.SeriesId)).ToList());
 
+            _community = new List<CommunityWatchOrder>();
+            Mocker.GetMock<ICommunityDataService>()
+                  .Setup(c => c.GetWatchOrders())
+                  .Returns(() => _community);
+
             _service = new WatchOrderService(
                 Subject,
                 Mocker.Resolve<WatchOrderItemRepository>(),
                 _franchises,
                 Mocker.GetMock<ISeriesService>().Object,
                 Mocker.GetMock<IEpisodeService>().Object,
-                Mocker.GetMock<ITmdbClient>().Object);
+                Mocker.GetMock<ITmdbClient>().Object,
+                Mocker.GetMock<ICommunityDataService>().Object);
         }
 
         private Episode Ep(int seriesId, int season, int number, string epno, DateTime? air)
@@ -86,6 +95,19 @@ namespace NzbDrone.Core.Test.WatchOrders
         private static List<WatchOrderItem> Items(int aid, params string[] epnos) => epnos.Select(e => Item(aid, e)).ToList();
 
         private static List<string> Keys(WatchOrder order) => order.Items.Select(i => $"{i.AniDbId}:{i.AniDbEpisodeNumber}").ToList();
+
+        private static CommunityWatchOrder Community(string id, bool isRoute, bool isDefault, int[] aniDbIds, params (int Aid, string Ep)[] items)
+        {
+            return new CommunityWatchOrder
+            {
+                Id = id,
+                Name = id,
+                IsRoute = isRoute,
+                IsDefault = isDefault,
+                AniDbIds = aniDbIds.ToList(),
+                Items = items.Select(i => new CommunityWatchOrderItem { Aid = i.Aid, Ep = i.Ep }).ToList()
+            };
+        }
 
         [Test]
         public void should_compute_release_order_by_airdate()
@@ -318,6 +340,7 @@ namespace NzbDrone.Core.Test.WatchOrders
         {
             Subject.Insert(new WatchOrder { FranchiseId = _franchise.Id, Name = "C", Kind = WatchOrderKind.Community, SourceRef = "same", UpdatedAt = DateTime.UtcNow });
             Subject.Insert(new WatchOrder { FranchiseId = _other.Id, Name = "C", Kind = WatchOrderKind.Community, SourceRef = "same", UpdatedAt = DateTime.UtcNow });
+            _community.Add(Community("same", false, false, new[] { Tv }, (Tv, "1")));
             Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
 
             var moved = _service.MoveToFranchise(_other.Id, _franchise.Id);
@@ -352,6 +375,7 @@ namespace NzbDrone.Core.Test.WatchOrders
         {
             var kept = Subject.Insert(new WatchOrder { FranchiseId = _franchise.Id, Name = "C", Kind = WatchOrderKind.Community, SourceRef = "same", UpdatedAt = DateTime.UtcNow });
             var dropped = Subject.Insert(new WatchOrder { FranchiseId = _other.Id, Name = "C", Kind = WatchOrderKind.Community, SourceRef = "same", UpdatedAt = DateTime.UtcNow });
+            _community.Add(Community("same", false, false, new[] { Tv }, (Tv, "1")));
             _other.DefaultWatchOrderId = dropped.Id;
             _franchises.Update(_other);
             Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
@@ -359,6 +383,92 @@ namespace NzbDrone.Core.Test.WatchOrders
             _service.MoveToFranchise(_other.Id, _franchise.Id);
 
             _franchises.Get(_franchise.Id).DefaultWatchOrderId.Should().Be(kept.Id);
+        }
+
+        [Test]
+        public void should_sync_community_orders_for_matching_franchises()
+        {
+            _community.Add(Community("oreimo-true-route", true, true, new[] { Tv, Sequel }, (Tv, "1"), (Tv, "S1"), (Sequel, "1")));
+            _community.Add(Community("unrelated", false, false, new[] { 999 }, (999, "1")));
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
+
+            _service.SyncCommunityOrders();
+
+            var order = _service.GetForFranchise(_franchise.Id).Single();
+
+            order.Kind.Should().Be(WatchOrderKind.Community);
+            order.SourceRef.Should().Be("oreimo-true-route");
+            order.IsRoute.Should().BeTrue();
+            order.Name.Should().Be("oreimo-true-route");
+            Keys(order).Should().Equal($"{Tv}:1", $"{Tv}:S1", $"{Sequel}:1");
+            _service.GetForFranchise(_other.Id).Should().BeEmpty();
+
+            // Idempotent, and picks up edits in place
+            var itemIds = Db.All<WatchOrderItem>().Select(i => i.Id).ToList();
+            _service.SyncCommunityOrders();
+            Db.All<WatchOrderItem>().Select(i => i.Id).Should().Equal(itemIds);
+
+            _community[0] = Community("oreimo-true-route", false, true, new[] { Tv }, (Tv, "2"));
+            _service.SyncCommunityOrders();
+
+            var updated = _service.GetForFranchise(_franchise.Id).Single();
+
+            updated.Id.Should().Be(order.Id);
+            updated.IsRoute.Should().BeFalse();
+            Keys(updated).Should().Equal($"{Tv}:2");
+        }
+
+        [Test]
+        public void should_delete_vanished_community_orders()
+        {
+            _community.Add(Community("gone", false, false, new[] { Tv }, (Tv, "1")));
+            _service.SyncCommunityOrders(_franchise.Id);
+            var order = _service.GetForFranchise(_franchise.Id).Single();
+            _franchise.DefaultWatchOrderId = order.Id;
+            _franchises.Update(_franchise);
+
+            _community.Clear();
+            _service.SyncCommunityOrders(_franchise.Id);
+
+            _service.GetForFranchise(_franchise.Id).Should().BeEmpty();
+            Db.All<WatchOrderItem>().Should().BeEmpty();
+            _franchises.Get(_franchise.Id).DefaultWatchOrderId.Should().BeNull();
+        }
+
+        [Test]
+        public void should_default_to_community_order_flagged_is_default_even_when_a_route()
+        {
+            _community.Add(Community("plain", false, false, new[] { Tv }, (Tv, "1")));
+            _community.Add(Community("route", true, true, new[] { Tv }, (Tv, "2")));
+            _service.RecomputeReleaseOrder(_franchise.Id);
+            _service.SyncCommunityOrders(_franchise.Id);
+
+            _service.GetDefault(_franchise.Id).SourceRef.Should().Be("route");
+
+            _community[1].IsDefault = false;
+
+            _service.GetDefault(_franchise.Id).SourceRef.Should().Be("plain");
+        }
+
+        [Test]
+        public void should_sync_community_orders_when_an_entry_is_refreshed()
+        {
+            _community.Add(Community("c", false, false, new[] { Tv }, (Tv, "1")));
+
+            _service.Handle(new EpisodeInfoRefreshedEvent(_entries[0], new List<Episode>(), new List<Episode>(), new List<Episode>()));
+
+            _service.GetForFranchise(_franchise.Id).Should().Contain(o => o.Kind == WatchOrderKind.Community && o.SourceRef == "c");
+        }
+
+        [Test]
+        public void should_sync_community_orders_when_franchises_merge()
+        {
+            _community.Add(Community("c", false, false, new[] { Tv }, (Tv, "1")));
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
+
+            _service.MoveToFranchise(_other.Id, _franchise.Id);
+
+            _service.GetForFranchise(_franchise.Id).Should().Contain(o => o.Kind == WatchOrderKind.Community && o.SourceRef == "c");
         }
 
         private TmdbEpisodeGroup GivenGroup()

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Community;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Messaging.Events;
@@ -35,6 +36,12 @@ namespace NzbDrone.Core.WatchOrders
         // Episode groups of every distinct TMDB tv id in the franchise; throws TmdbNotConfiguredException without a key
         List<TmdbEpisodeGroupSummary> ListTmdbGroups(int franchiseId);
 
+        // Creates, updates and deletes the Community orders of the franchise from the community data
+        void SyncCommunityOrders(int franchiseId);
+
+        // Same for every franchise
+        void SyncCommunityOrders();
+
         // Creates or replaces (same group id) the franchise's Tmdb order; TMDB episodes without a franchise counterpart are counted, not stored
         TmdbImportResult ImportTmdbGroup(int franchiseId, string groupId);
     }
@@ -47,7 +54,8 @@ namespace NzbDrone.Core.WatchOrders
 
     public class WatchOrderService : IWatchOrderService,
                                      IHandle<EpisodeInfoRefreshedEvent>,
-                                     IHandle<SeriesDeletedEvent>
+                                     IHandle<SeriesDeletedEvent>,
+                                     IHandle<CommunityDataUpdatedEvent>
     {
         private const string ReleaseOrderName = "Release order";
 
@@ -60,13 +68,15 @@ namespace NzbDrone.Core.WatchOrders
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
         private readonly ITmdbClient _tmdbClient;
+        private readonly ICommunityDataService _communityDataService;
 
         public WatchOrderService(IWatchOrderRepository orderRepository,
                                  IWatchOrderItemRepository itemRepository,
                                  IFranchiseRepository franchiseRepository,
                                  ISeriesService seriesService,
                                  IEpisodeService episodeService,
-                                 ITmdbClient tmdbClient)
+                                 ITmdbClient tmdbClient,
+                                 ICommunityDataService communityDataService)
         {
             _orderRepository = orderRepository;
             _itemRepository = itemRepository;
@@ -74,6 +84,7 @@ namespace NzbDrone.Core.WatchOrders
             _seriesService = seriesService;
             _episodeService = episodeService;
             _tmdbClient = tmdbClient;
+            _communityDataService = communityDataService;
         }
 
         public List<WatchOrder> GetForFranchise(int franchiseId)
@@ -284,6 +295,7 @@ namespace NzbDrone.Core.WatchOrders
             }
 
             RecomputeReleaseOrder(toFranchiseId);
+            SyncCommunityOrders(toFranchiseId);
 
             return moved;
         }
@@ -337,6 +349,7 @@ namespace NzbDrone.Core.WatchOrders
             if (message.Series.FranchiseId > 0)
             {
                 RecomputeReleaseOrder(message.Series.FranchiseId);
+                SyncCommunityOrders(message.Series.FranchiseId);
             }
         }
 
@@ -345,6 +358,64 @@ namespace NzbDrone.Core.WatchOrders
             foreach (var franchiseId in message.Series.Select(s => s.FranchiseId).Where(id => id > 0).Distinct())
             {
                 RecomputeReleaseOrder(franchiseId);
+            }
+        }
+
+        public void Handle(CommunityDataUpdatedEvent message)
+        {
+            SyncCommunityOrders();
+        }
+
+        public void SyncCommunityOrders()
+        {
+            foreach (var franchise in _franchiseRepository.All())
+            {
+                SyncCommunityOrders(franchise.Id);
+            }
+        }
+
+        public void SyncCommunityOrders(int franchiseId)
+        {
+            if (_franchiseRepository.Find(franchiseId) == null)
+            {
+                return;
+            }
+
+            var aniDbIds = _seriesService.FindByFranchiseId(franchiseId).Select(s => s.AniDbId).ToHashSet();
+            var wanted = _communityDataService.GetWatchOrders().Where(c => c.AniDbIds.Any(aniDbIds.Contains)).GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
+
+            // Same lock as the release order: concurrent syncs must not insert the same community order twice.
+            lock (ReleaseLock)
+            {
+                var existing = _orderRepository.FindByFranchiseId(franchiseId).Where(o => o.Kind == WatchOrderKind.Community).OrderBy(o => o.Id).ToList();
+
+                // Vanished from the community data, no longer applying to this franchise, or a duplicate row
+                foreach (var stale in existing.Where(o => !wanted.ContainsKey(o.SourceRef ?? string.Empty)).Concat(existing.GroupBy(o => o.SourceRef).SelectMany(g => g.Skip(1))).Distinct())
+                {
+                    DeleteOrder(stale);
+                }
+
+                var kept = existing.GroupBy(o => o.SourceRef).Where(g => g.Key != null && wanted.ContainsKey(g.Key)).ToDictionary(g => g.Key, g => g.First());
+
+                foreach (var community in wanted.Values)
+                {
+                    var items = community.Items.Select(i => new WatchOrderItem { AniDbId = i.Aid, AniDbEpisodeNumber = i.Ep }).ToList();
+                    var name = community.Name.Trim();
+                    var order = kept.GetValueOrDefault(community.Id);
+
+                    if (order != null && order.Name == name && order.IsRoute == community.IsRoute && _itemRepository.FindByOrderId(order.Id).Select(Key).SequenceEqual(items.Select(Key)))
+                    {
+                        continue;
+                    }
+
+                    order ??= new WatchOrder { FranchiseId = franchiseId, Kind = WatchOrderKind.Community, SourceRef = community.Id };
+                    order.Name = name;
+                    order.IsRoute = community.IsRoute;
+                    order.UpdatedAt = DateTime.UtcNow;
+                    order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
+
+                    SetItems(order, items);
+                }
             }
         }
 
@@ -417,9 +488,13 @@ namespace NzbDrone.Core.WatchOrders
             _orderRepository.Delete(order.Id);
         }
 
-        private static WatchOrder ChooseDefault(List<WatchOrder> orders, int? chosen)
+        // chosen → community order flagged isDefault in the community data (derived on read, nothing persisted) → first non-route community order → release order
+        private WatchOrder ChooseDefault(List<WatchOrder> orders, int? chosen)
         {
+            var defaultRefs = _communityDataService.GetWatchOrders().Where(c => c.IsDefault).Select(c => c.Id).ToHashSet();
+
             return orders.FirstOrDefault(o => o.Id == chosen)
+                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && defaultRefs.Contains(o.SourceRef))
                    ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && !o.IsRoute)
                    ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Release);
         }

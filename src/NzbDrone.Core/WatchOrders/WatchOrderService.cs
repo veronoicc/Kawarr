@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Franchises;
+using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Tv;
+using NzbDrone.Core.Tv.Events;
+
+namespace NzbDrone.Core.WatchOrders
+{
+    public interface IWatchOrderService
+    {
+        List<WatchOrder> GetForFranchise(int franchiseId);
+        WatchOrder Get(int id);
+        WatchOrder CreateCustom(int franchiseId, string name, bool isRoute, List<WatchOrderItem> items);
+        WatchOrder UpdateCustom(WatchOrder order, List<WatchOrderItem> items);
+        void Delete(int id);
+        WatchOrder CopyAsCustom(int id, string name);
+        void RecomputeReleaseOrder(int franchiseId);
+        WatchOrder GetDefault(int franchiseId);
+
+        // episodeId -> names of the routes that contain it while the default order does not
+        Dictionary<int, List<string>> GetAlternateEpisodes(int franchiseId);
+
+        // Franchise episodes monitored = exactly the order's in-library episodes
+        void MonitorOrder(int id);
+
+        // Franchise merge: moves the orders of `fromFranchiseId` to `toFranchiseId` and returns the ids of the moved ones.
+        // The release order of the merged franchise is dropped, the kept one is recomputed.
+        List<int> MoveToFranchise(int fromFranchiseId, int toFranchiseId);
+    }
+
+    public class WatchOrderService : IWatchOrderService,
+                                     IHandle<EpisodeInfoRefreshedEvent>,
+                                     IHandle<SeriesDeletedEvent>
+    {
+        private const string ReleaseOrderName = "Release order";
+
+        // ponytail: one global lock keeps concurrent refreshes from creating two Release orders; shard per franchise if it ever hurts.
+        private static readonly object ReleaseLock = new object();
+
+        private readonly IWatchOrderRepository _orderRepository;
+        private readonly IWatchOrderItemRepository _itemRepository;
+        private readonly IFranchiseRepository _franchiseRepository;
+        private readonly ISeriesService _seriesService;
+        private readonly IEpisodeService _episodeService;
+
+        public WatchOrderService(IWatchOrderRepository orderRepository,
+                                 IWatchOrderItemRepository itemRepository,
+                                 IFranchiseRepository franchiseRepository,
+                                 ISeriesService seriesService,
+                                 IEpisodeService episodeService)
+        {
+            _orderRepository = orderRepository;
+            _itemRepository = itemRepository;
+            _franchiseRepository = franchiseRepository;
+            _seriesService = seriesService;
+            _episodeService = episodeService;
+        }
+
+        public List<WatchOrder> GetForFranchise(int franchiseId)
+        {
+            var orders = _orderRepository.FindByFranchiseId(franchiseId).OrderBy(o => o.Id).ToList();
+            var items = _itemRepository.FindByOrderIds(orders.Select(o => o.Id).ToList()).ToLookup(i => i.WatchOrderId);
+
+            foreach (var order in orders)
+            {
+                order.Items = items[order.Id].ToList();
+            }
+
+            return orders;
+        }
+
+        public WatchOrder Get(int id)
+        {
+            var order = _orderRepository.Get(id);
+            order.Items = _itemRepository.FindByOrderId(id);
+
+            return order;
+        }
+
+        public WatchOrder CreateCustom(int franchiseId, string name, bool isRoute, List<WatchOrderItem> items)
+        {
+            // Throws when the franchise does not exist
+            _franchiseRepository.Get(franchiseId);
+
+            var order = _orderRepository.Insert(new WatchOrder
+            {
+                FranchiseId = franchiseId,
+                Name = RequireName(name),
+                Kind = WatchOrderKind.Custom,
+                IsRoute = isRoute,
+                UpdatedAt = DateTime.UtcNow
+            });
+
+            return SetItems(order, items);
+        }
+
+        public WatchOrder UpdateCustom(WatchOrder order, List<WatchOrderItem> items)
+        {
+            var stored = _orderRepository.Get(order.Id);
+
+            if (stored.Kind != WatchOrderKind.Custom)
+            {
+                throw new BadRequestException("Only custom watch orders can be edited");
+            }
+
+            stored.Name = RequireName(order.Name);
+            stored.IsRoute = order.IsRoute;
+            stored.UpdatedAt = DateTime.UtcNow;
+            _orderRepository.Update(stored);
+
+            return SetItems(stored, items);
+        }
+
+        public void Delete(int id)
+        {
+            var order = _orderRepository.Get(id);
+
+            if (order.Kind == WatchOrderKind.Release)
+            {
+                throw new BadRequestException("The release order cannot be deleted");
+            }
+
+            DeleteOrder(order);
+        }
+
+        public WatchOrder CopyAsCustom(int id, string name)
+        {
+            var source = Get(id);
+
+            return CreateCustom(source.FranchiseId, name, false, source.Items.Select(i => new WatchOrderItem { AniDbId = i.AniDbId, AniDbEpisodeNumber = i.AniDbEpisodeNumber, Note = i.Note }).ToList());
+        }
+
+        public void RecomputeReleaseOrder(int franchiseId)
+        {
+            if (_franchiseRepository.Find(franchiseId) == null)
+            {
+                return;
+            }
+
+            lock (ReleaseLock)
+            {
+                var releaseOrders = _orderRepository.FindByFranchiseId(franchiseId).Where(o => o.Kind == WatchOrderKind.Release).OrderBy(o => o.Id).ToList();
+                var items = BuildReleaseItems(franchiseId);
+
+                if (!releaseOrders.Any() && !items.Any())
+                {
+                    return;
+                }
+
+                // Idempotent: the same row is reused, any duplicate Release order is dropped.
+                foreach (var duplicate in releaseOrders.Skip(1))
+                {
+                    DeleteOrder(duplicate);
+                }
+
+                var order = releaseOrders.FirstOrDefault() ?? new WatchOrder { FranchiseId = franchiseId, Name = ReleaseOrderName, Kind = WatchOrderKind.Release };
+                order.UpdatedAt = DateTime.UtcNow;
+                order = order.Id == 0 ? _orderRepository.Insert(order) : _orderRepository.Update(order);
+
+                SetItems(order, items);
+            }
+        }
+
+        public WatchOrder GetDefault(int franchiseId)
+        {
+            var orders = GetForFranchise(franchiseId);
+            var chosen = _franchiseRepository.Find(franchiseId)?.DefaultWatchOrderId;
+
+            return orders.FirstOrDefault(o => o.Id == chosen)
+                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Community && !o.IsRoute)
+                   ?? orders.FirstOrDefault(o => o.Kind == WatchOrderKind.Release);
+        }
+
+        public Dictionary<int, List<string>> GetAlternateEpisodes(int franchiseId)
+        {
+            var orders = GetForFranchise(franchiseId);
+            var defaultId = GetDefault(franchiseId)?.Id;
+            var inDefault = orders.Where(o => o.Id == defaultId).SelectMany(o => o.Items).Select(Key).ToHashSet();
+            var routes = orders.Where(o => o.IsRoute && o.Id != defaultId)
+                               .Select(o => (o.Name, Keys: o.Items.Select(Key).ToHashSet()))
+                               .ToList();
+            var result = new Dictionary<int, List<string>>();
+
+            if (!routes.Any())
+            {
+                return result;
+            }
+
+            foreach (var (episode, aniDbId) in FranchiseEpisodes(franchiseId))
+            {
+                var key = Key(aniDbId, EpisodeNumber(episode));
+
+                if (inDefault.Contains(key))
+                {
+                    continue;
+                }
+
+                var names = routes.Where(r => r.Keys.Contains(key)).Select(r => r.Name).ToList();
+
+                if (names.Any())
+                {
+                    result[episode.Id] = names;
+                }
+            }
+
+            return result;
+        }
+
+        public void MonitorOrder(int id)
+        {
+            var order = Get(id);
+            var wanted = order.Items.Select(Key).ToHashSet();
+            var episodes = FranchiseEpisodes(order.FranchiseId);
+            var inOrder = episodes.Where(e => wanted.Contains(Key(e.AniDbId, EpisodeNumber(e.Episode)))).Select(e => e.Episode).ToList();
+            var others = episodes.Select(e => e.Episode).Except(inOrder).ToList();
+
+            var monitor = inOrder.Where(e => !e.Monitored).Select(e => e.Id).ToList();
+            var unmonitor = others.Where(e => e.Monitored).Select(e => e.Id).ToList();
+
+            if (monitor.Any())
+            {
+                _episodeService.SetMonitored(monitor, true);
+            }
+
+            if (unmonitor.Any())
+            {
+                _episodeService.SetMonitored(unmonitor, false);
+            }
+        }
+
+        public List<int> MoveToFranchise(int fromFranchiseId, int toFranchiseId)
+        {
+            var moved = new List<int>();
+            var keep = _orderRepository.FindByFranchiseId(toFranchiseId);
+
+            foreach (var order in _orderRepository.FindByFranchiseId(fromFranchiseId))
+            {
+                // The kept franchise has its own release order; a source order it already carries must not appear twice.
+                var duplicate = order.Kind == WatchOrderKind.Release ||
+                                (order.SourceRef.IsNotNullOrWhiteSpace() && keep.Any(k => k.Kind == order.Kind && k.SourceRef == order.SourceRef));
+
+                if (duplicate)
+                {
+                    DeleteOrder(order);
+                    continue;
+                }
+
+                order.FranchiseId = toFranchiseId;
+                _orderRepository.SetFields(order, o => o.FranchiseId);
+                moved.Add(order.Id);
+            }
+
+            RecomputeReleaseOrder(toFranchiseId);
+
+            return moved;
+        }
+
+        public void Handle(EpisodeInfoRefreshedEvent message)
+        {
+            if (message.Series.FranchiseId > 0)
+            {
+                RecomputeReleaseOrder(message.Series.FranchiseId);
+            }
+        }
+
+        public void Handle(SeriesDeletedEvent message)
+        {
+            foreach (var franchiseId in message.Series.Select(s => s.FranchiseId).Where(id => id > 0).Distinct())
+            {
+                RecomputeReleaseOrder(franchiseId);
+            }
+        }
+
+        private List<WatchOrderItem> BuildReleaseItems(int franchiseId)
+        {
+            var entries = _seriesService.FindByFranchiseId(franchiseId);
+            var start = entries.ToDictionary(s => s.Id, s => s.FirstAired);
+            var aniDbIds = entries.ToDictionary(s => s.Id, s => s.AniDbId);
+
+            return _episodeService.GetEpisodesBySeries(entries.Select(s => s.Id).ToList())
+                                  .Where(e => e.EpisodeType == AniDbEpisodeType.Regular || e.EpisodeType == AniDbEpisodeType.Special)
+                                  .Select(e => (Episode: e, Start: start[e.SeriesId] ?? DateTime.MaxValue))
+                                  .OrderBy(x => x.Episode.AirDateUtc ?? (x.Start == DateTime.MaxValue ? x.Start : x.Start.AddDays(x.Episode.EpisodeNumber)))
+                                  .ThenBy(x => x.Start)
+                                  .ThenByDescending(x => x.Episode.SeasonNumber)
+                                  .ThenBy(x => x.Episode.EpisodeNumber)
+                                  .ThenBy(x => x.Episode.SeriesId)
+                                  .Select(x => new WatchOrderItem
+                                  {
+                                      AniDbId = aniDbIds[x.Episode.SeriesId],
+                                      AniDbEpisodeNumber = EpisodeNumber(x.Episode)
+                                  })
+                                  .ToList();
+        }
+
+        private List<(Episode Episode, int AniDbId)> FranchiseEpisodes(int franchiseId)
+        {
+            var aniDbIds = _seriesService.FindByFranchiseId(franchiseId).ToDictionary(s => s.Id, s => s.AniDbId);
+
+            return _episodeService.GetEpisodesBySeries(aniDbIds.Keys.ToList()).Select(e => (e, aniDbIds[e.SeriesId])).ToList();
+        }
+
+        private WatchOrder SetItems(WatchOrder order, List<WatchOrderItem> items)
+        {
+            var position = 0;
+
+            order.Items = (items ?? new List<WatchOrderItem>()).Select(i =>
+            {
+                if (i.AniDbId <= 0 || i.AniDbEpisodeNumber.IsNullOrWhiteSpace())
+                {
+                    throw new BadRequestException("Every watch order item needs an AniDB id and an episode number");
+                }
+
+                return new WatchOrderItem
+                {
+                    WatchOrderId = order.Id,
+                    Position = position++,
+                    AniDbId = i.AniDbId,
+                    AniDbEpisodeNumber = i.AniDbEpisodeNumber.Trim(),
+                    Note = i.Note
+                };
+            }).ToList();
+
+            _itemRepository.ReplaceItems(order.Id, order.Items);
+
+            return order;
+        }
+
+        private void DeleteOrder(WatchOrder order)
+        {
+            var franchise = _franchiseRepository.Find(order.FranchiseId);
+
+            if (franchise?.DefaultWatchOrderId == order.Id)
+            {
+                franchise.DefaultWatchOrderId = null;
+                _franchiseRepository.SetFields(franchise, f => f.DefaultWatchOrderId);
+            }
+
+            _itemRepository.ReplaceItems(order.Id, new List<WatchOrderItem>());
+            _orderRepository.Delete(order.Id);
+        }
+
+        private static string RequireName(string name)
+        {
+            if (name.IsNullOrWhiteSpace())
+            {
+                throw new BadRequestException("A watch order needs a name");
+            }
+
+            return name.Trim();
+        }
+
+        private static string EpisodeNumber(Episode episode)
+        {
+            return episode.AniDbEpisodeNumber.IsNotNullOrWhiteSpace() ? episode.AniDbEpisodeNumber : episode.EpisodeNumber.ToString();
+        }
+
+        private static string Key(WatchOrderItem item) => Key(item.AniDbId, item.AniDbEpisodeNumber);
+
+        private static string Key(int aniDbId, string epno) => $"{aniDbId}:{epno.ToUpperInvariant()}";
+    }
+}

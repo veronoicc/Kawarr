@@ -15,6 +15,7 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 
 namespace NzbDrone.Core.Franchises
 {
@@ -59,6 +60,7 @@ namespace NzbDrone.Core.Franchises
         private readonly IAniDbHttpClient _aniDb;
         private readonly IAniDbCacheRepository _aniDbCache;
         private readonly IConfigService _configService;
+        private readonly IWatchOrderService _watchOrderService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
@@ -68,6 +70,7 @@ namespace NzbDrone.Core.Franchises
                                 IAniDbHttpClient aniDb,
                                 IAniDbCacheRepository aniDbCache,
                                 IConfigService configService,
+                                IWatchOrderService watchOrderService,
                                 IEventAggregator eventAggregator,
                                 Logger logger)
         {
@@ -77,6 +80,7 @@ namespace NzbDrone.Core.Franchises
             _aniDb = aniDb;
             _aniDbCache = aniDbCache;
             _configService = configService;
+            _watchOrderService = watchOrderService;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
@@ -369,6 +373,15 @@ namespace NzbDrone.Core.Franchises
             {
                 entry.FranchiseId = keep.Id;
                 _seriesService.UpdateSeries(entry, false, false);
+            }
+
+            // The merged franchise's custom/imported/community orders follow its entries; a user-chosen default survives when the kept franchise has none.
+            var moved = _watchOrderService.MoveToFranchise(merged.Id, keep.Id);
+
+            if (keep.DefaultWatchOrderId == null && merged.DefaultWatchOrderId.HasValue && moved.Contains(merged.DefaultWatchOrderId.Value))
+            {
+                keep.DefaultWatchOrderId = merged.DefaultWatchOrderId;
+                _franchiseRepository.SetFields(keep, f => f.DefaultWatchOrderId);
             }
 
             _franchiseRepository.Delete(merged.Id);

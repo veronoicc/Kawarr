@@ -12,6 +12,7 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.Franchises
@@ -31,6 +32,10 @@ namespace NzbDrone.Core.Test.Franchises
             _fetched.Clear();
             _franchises.Clear();
             _library.Clear();
+
+            Mocker.GetMock<IWatchOrderService>()
+                  .Setup(w => w.MoveToFranchise(It.IsAny<int>(), It.IsAny<int>()))
+                  .Returns(new List<int>());
 
             Mocker.GetMock<IAniDbCacheRepository>()
                   .Setup(c => c.FindByAniDbId(It.IsAny<int>()))
@@ -179,6 +184,40 @@ namespace NzbDrone.Core.Test.Franchises
             GivenLibrarySeries(9134, 2);
 
             Subject.GetOrCreateForSeries(first).Path.Should().Be("/media/Oreimo 2");
+        }
+
+        [Test]
+        public void should_move_watch_orders_and_adopt_the_merged_default_order_when_merging()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2", DefaultWatchOrderId = 42 });
+            var first = GivenLibrarySeries(7525, 1);
+            GivenLibrarySeries(9134, 2);
+
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.MoveToFranchise(2, 1)).Returns(new List<int> { 42 });
+
+            Subject.GetOrCreateForSeries(first).DefaultWatchOrderId.Should().Be(42);
+
+            Mocker.GetMock<IWatchOrderService>().Verify(w => w.MoveToFranchise(2, 1), Times.Once());
+        }
+
+        [Test]
+        public void should_keep_the_default_order_of_the_kept_franchise_when_merging()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo", DefaultWatchOrderId = 7 });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2", DefaultWatchOrderId = 42 });
+            var first = GivenLibrarySeries(7525, 1);
+            GivenLibrarySeries(9134, 2);
+
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.MoveToFranchise(2, 1)).Returns(new List<int> { 42 });
+
+            Subject.GetOrCreateForSeries(first).DefaultWatchOrderId.Should().Be(7);
         }
 
         [Test]

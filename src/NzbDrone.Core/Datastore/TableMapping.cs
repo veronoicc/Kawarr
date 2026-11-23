@@ -43,6 +43,7 @@ using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Tags;
 using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Tv;
+using NzbDrone.Core.WatchOrders;
 using static Dapper.SqlMapper;
 
 namespace NzbDrone.Core.Datastore
@@ -126,6 +127,11 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<Franchise>("Franchises").RegisterModel();
             Mapper.Entity<AnimeRelation>("AnimeRelations").RegisterModel();
             Mapper.Entity<Arc>("Arcs").RegisterModel();
+
+            Mapper.Entity<WatchOrder>("WatchOrders").RegisterModel()
+                  .Ignore(w => w.Items);
+
+            Mapper.Entity<WatchOrderItem>("WatchOrderItems").RegisterModel();
 
             Mapper.Entity<SeriesTranslation>("SeriesTranslations").RegisterModel();
 

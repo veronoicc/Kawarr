@@ -101,6 +101,33 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         }
 
         [Test]
+        public void should_download_once_when_two_updates_run_concurrently()
+        {
+            var lastDownload = DateTime.MinValue;
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbTitlesLastDownload).Returns(() => lastDownload);
+            Mocker.GetMock<IConfigService>().SetupSet(c => c.AniDbTitlesLastDownload = It.IsAny<DateTime>()).Callback<DateTime>(v => lastDownload = v);
+
+            var requests = 0;
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Execute(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("anime-titles.xml.gz"))))
+                  .Returns<HttpRequest>(r =>
+                  {
+                      System.Threading.Interlocked.Increment(ref requests);
+                      System.Threading.Thread.Sleep(300);
+
+                      return new HttpResponse(r, new HttpHeader(), Gzip(Dump), HttpStatusCode.OK);
+                  });
+
+            var subject = Subject;
+            var first = System.Threading.Tasks.Task.Run(() => subject.UpdateIfStale());
+            var second = System.Threading.Tasks.Task.Run(() => subject.UpdateIfStale());
+            System.Threading.Tasks.Task.WaitAll(first, second);
+
+            requests.Should().Be(1);
+        }
+
+        [Test]
         public void should_download_when_recent_but_table_empty()
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbTitlesLastDownload).Returns(DateTime.UtcNow.AddHours(-2));

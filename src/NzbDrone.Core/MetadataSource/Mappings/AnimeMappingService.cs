@@ -44,6 +44,7 @@ namespace NzbDrone.Core.MetadataSource.Mappings
         private readonly IConfigService _configService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
+        private readonly object _updateLock = new object();
 
         public AnimeMappingService(IHttpClient httpClient, IAnimeIdMappingRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
         {
@@ -58,18 +59,21 @@ namespace NzbDrone.Core.MetadataSource.Mappings
 
         public void UpdateIfStale()
         {
-            if (DateTime.UtcNow - _configService.AnimeMappingsLastDownload < UpdateInterval && _repository.HasItems())
+            lock (_updateLock)
             {
-                return;
-            }
+                if (DateTime.UtcNow - _configService.AnimeMappingsLastDownload < UpdateInterval && _repository.HasItems())
+                {
+                    return;
+                }
 
-            try
-            {
-                Update();
-            }
-            finally
-            {
-                _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
+                try
+                {
+                    Update();
+                }
+                finally
+                {
+                    _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
+                }
             }
         }
 

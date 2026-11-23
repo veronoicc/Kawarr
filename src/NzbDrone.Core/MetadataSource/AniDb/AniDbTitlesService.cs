@@ -38,6 +38,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly IConfigService _configService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
+        private readonly object _updateLock = new object();
 
         public AniDbTitlesService(IHttpClient httpClient, IAniDbTitlesRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
         {
@@ -52,18 +53,22 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         public void UpdateIfStale()
         {
-            if (DateTime.UtcNow - _configService.AniDbTitlesLastDownload < UpdateInterval && _repository.HasItems())
+            // The startup handler and the scheduled task both run this on a fresh install; the second must see the first's timestamp.
+            lock (_updateLock)
             {
-                return;
-            }
+                if (DateTime.UtcNow - _configService.AniDbTitlesLastDownload < UpdateInterval && _repository.HasItems())
+                {
+                    return;
+                }
 
-            try
-            {
-                Update();
-            }
-            finally
-            {
-                _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
+                try
+                {
+                    Update();
+                }
+                finally
+                {
+                    _eventAggregator.PublishEvent(new ReferenceDataUpdatedEvent());
+                }
             }
         }
 

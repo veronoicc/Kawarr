@@ -144,7 +144,7 @@ namespace NzbDrone.Core.MediaServerSync
                         else
                         {
                             // Both switched off: take down what was pushed earlier (nothing is left after the first time).
-                            foreach (var state in _stateRepository.FindByNotification(definition.Id))
+                            foreach (var state in _stateRepository.FindByNotification(definition.Id).Where(s => s.Kind != MediaServerSyncKind.PlayStateCursor))
                             {
                                 TryRemove(ops, state);
                             }
@@ -196,7 +196,7 @@ namespace NzbDrone.Core.MediaServerSync
             var franchises = _franchiseService.All().ToDictionary(f => f.Id);
 
             // Franchises that were merged away or deleted: their remote objects go too.
-            foreach (var orphan in _stateRepository.FindByNotification(notificationId).Where(s => !franchises.ContainsKey(s.FranchiseId)).ToList())
+            foreach (var orphan in _stateRepository.FindByNotification(notificationId).Where(s => s.Kind != MediaServerSyncKind.PlayStateCursor && !franchises.ContainsKey(s.FranchiseId)).ToList())
             {
                 TryRemove(ops, orphan);
             }

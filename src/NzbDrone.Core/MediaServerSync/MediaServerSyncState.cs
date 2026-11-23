@@ -6,7 +6,10 @@ namespace NzbDrone.Core.MediaServerSync
     public enum MediaServerSyncKind
     {
         Collection = 0,
-        Playlist = 1
+        Playlist = 1,
+
+        // Not a remote object: LastSyncedAt is the play-state poll cursor of the connection (FranchiseId 0, no remote id).
+        PlayStateCursor = 2
     }
 
     // What was last pushed to one media-server connection for one franchise (collection) or one watch order (playlist).

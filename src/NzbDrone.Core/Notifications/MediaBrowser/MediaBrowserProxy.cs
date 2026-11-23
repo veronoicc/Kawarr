@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -139,6 +140,25 @@ namespace NzbDrone.Core.Notifications.Emby
                 .Build();
 
             return ProcessGetRequest<MediaBrowserItems>(request).Items ?? new List<MediaBrowserItem>();
+        }
+
+        // Items the user finished since `since` (everything when null); MinDateLastSavedForUser follows the user data, MinDateLastSaved would follow the item metadata.
+        public virtual List<MediaBrowserItem> GetPlayedItems(MediaBrowserSettings settings, DateTime? since)
+        {
+            var request = BuildRequest($"/Users/{settings.UserId}/Items", settings)
+                .AddQueryParam("recursive", "true")
+                .AddQueryParam("includeItemTypes", "Episode,Movie")
+                .AddQueryParam("isPlayed", "true")
+                .AddQueryParam("fields", "Path")
+                .AddQueryParam("enableImages", "false")
+                .AddQueryParam("enableUserData", "false");
+
+            if (since.HasValue)
+            {
+                request.AddQueryParam("minDateLastSavedForUser", since.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+            }
+
+            return ProcessGetRequest<MediaBrowserItems>(request.Build()).Items ?? new List<MediaBrowserItem>();
         }
 
         public virtual string CreateCollection(MediaBrowserSettings settings, string name, IEnumerable<string> itemIds)

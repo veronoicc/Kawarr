@@ -20,6 +20,7 @@ namespace NzbDrone.Core.Notifications.Plex.Server
         void Update(int sectionId, string path, PlexServerSettings settings);
         string GetMachineIdentifier(PlexServerSettings settings);
         List<PlexSectionItem> GetSectionItems(PlexServerSettings settings, int sectionId, int type);
+        List<PlexSectionItem> GetPlayedItems(PlexServerSettings settings, int sectionId, int type, DateTime? since);
         string CreateCollection(PlexServerSettings settings, int sectionId, int type, string title, string machineId, IEnumerable<string> ratingKeys);
         void AddToCollection(PlexServerSettings settings, string collectionId, string machineId, IEnumerable<string> ratingKeys);
         void RemoveFromCollection(PlexServerSettings settings, string collectionId, IEnumerable<string> ratingKeys);
@@ -124,6 +125,26 @@ namespace NzbDrone.Core.Notifications.Plex.Server
             var request = BuildRequest($"library/sections/{sectionId}/all", HttpMethod.Get, settings);
 
             request.AddQueryParam("type", type);
+
+            var response = ProcessRequest(request, true);
+
+            CheckForError(response);
+
+            return Json.Deserialize<PlexResponse<PlexSectionResponse>>(response).MediaContainer.Items;
+        }
+
+        // Items of a section that were played at least once, and since `since` when given. Plex reads a trailing ">" on the key as ">=".
+        public List<PlexSectionItem> GetPlayedItems(PlexServerSettings settings, int sectionId, int type, DateTime? since)
+        {
+            var request = BuildRequest($"library/sections/{sectionId}/all", HttpMethod.Get, settings);
+
+            request.AddQueryParam("type", type);
+            request.AddQueryParam("viewCount>", 1);
+
+            if (since.HasValue)
+            {
+                request.AddQueryParam("lastViewedAt>", new DateTimeOffset(since.Value.ToUniversalTime()).ToUnixTimeSeconds());
+            }
 
             var response = ProcessRequest(request, true);
 

@@ -15,6 +15,7 @@ import EpisodeStatusLabel from 'Episode/EpisodeStatusLabel';
 import useEpisode, {
   EpisodeEntity,
   getQueryKey,
+  useSetEpisodeFlags,
   useToggleEpisodesMonitored,
 } from 'Episode/useEpisode';
 import { icons, kinds, sizes } from 'Helpers/Props';
@@ -82,9 +83,16 @@ function EpisodeDetailsModalContent({
     episodeNumber,
     absoluteEpisodeNumber,
     monitored,
+    isFiller,
+    isRecap,
   } = episode;
 
   const { toggleEpisodesMonitored, isToggling } = useToggleEpisodesMonitored(
+    getQueryKey(episodeEntity)!
+  );
+
+  const { setEpisodeFlags, isSettingFlags } = useSetEpisodeFlags(
+    episode,
     getQueryKey(episodeEntity)!
   );
 
@@ -105,6 +113,14 @@ function EpisodeDetailsModalContent({
       monitored: !monitored,
     });
   }, [episodeId, monitored, toggleEpisodesMonitored]);
+
+  const handleFillerPress = useCallback(() => {
+    setEpisodeFlags({ isFiller: !isFiller, isRecap });
+  }, [isFiller, isRecap, setEpisodeFlags]);
+
+  const handleRecapPress = useCallback(() => {
+    setEpisodeFlags({ isFiller, isRecap: !isRecap });
+  }, [isFiller, isRecap, setEpisodeFlags]);
 
   const canToggleMonitored = seriesMonitored || monitored;
 
@@ -172,6 +188,36 @@ function EpisodeDetailsModalContent({
                 isSpinning={isToggling}
               />
               {monitored ? translate('Monitored') : translate('Unmonitored')}
+            </Label>
+          </Link>
+
+          <Link
+            className={styles.monitoredToggle}
+            isDisabled={isSettingFlags}
+            onPress={handleFillerPress}
+          >
+            <Label
+              kind={isFiller ? kinds.WARNING : kinds.DISABLED}
+              size={sizes.MEDIUM}
+              dot={false}
+              interactive={!isSettingFlags}
+            >
+              {translate('Filler')}
+            </Label>
+          </Link>
+
+          <Link
+            className={styles.monitoredToggle}
+            isDisabled={isSettingFlags}
+            onPress={handleRecapPress}
+          >
+            <Label
+              kind={isRecap ? kinds.INFO : kinds.DISABLED}
+              size={sizes.MEDIUM}
+              dot={false}
+              interactive={!isSettingFlags}
+            >
+              {translate('Recap')}
             </Label>
           </Link>
 

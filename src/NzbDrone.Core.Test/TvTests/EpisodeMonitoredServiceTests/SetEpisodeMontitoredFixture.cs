@@ -154,6 +154,49 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeMonitoredServiceTests
             VerifySeasonMonitored(0);
         }
 
+        [Test]
+        public void should_unmonitor_filler_when_skip_filler()
+        {
+            _series.SkipFiller = true;
+            var episodes = new List<Episode>
+            {
+                new Episode { Id = 1, Monitored = true, IsFiller = true },
+                new Episode { Id = 2, Monitored = true, IsRecap = true },
+                new Episode { Id = 3, Monitored = true },
+                new Episode { Id = 4, Monitored = false, IsFiller = true }
+            };
+
+            Subject.UnmonitorSkipped(_series, episodes);
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Verify(v => v.SetMonitored(It.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 1 })), false), Times.Once());
+        }
+
+        [Test]
+        public void should_unmonitor_recap_when_skip_recap()
+        {
+            _series.SkipRecap = true;
+            var episodes = new List<Episode>
+            {
+                new Episode { Id = 1, Monitored = true, IsFiller = true },
+                new Episode { Id = 2, Monitored = true, IsRecap = true }
+            };
+
+            Subject.UnmonitorSkipped(_series, episodes);
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Verify(v => v.SetMonitored(It.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 2 })), false), Times.Once());
+        }
+
+        [Test]
+        public void should_not_unmonitor_anything_without_skip_flags()
+        {
+            Subject.UnmonitorSkipped(_series, new List<Episode> { new Episode { Id = 1, Monitored = true, IsFiller = true } });
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Verify(v => v.SetMonitored(It.IsAny<IEnumerable<int>>(), It.IsAny<bool>()), Times.Never());
+        }
+
         private void VerifySeasonMonitored(int seasonNumber)
         {
             Mocker.GetMock<ISeriesService>()

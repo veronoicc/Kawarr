@@ -3,15 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.Tv
 {
     public interface IEpisodeMonitoredService
     {
         void SetEpisodeMonitoredStatus(Series series, MonitoringOptions monitoringOptions);
+
+        // Unmonitors filler/recap episodes when the entry skips them.
+        void UnmonitorSkipped(Series series, IEnumerable<Episode> episodes);
     }
 
-    public class EpisodeMonitoredService : IEpisodeMonitoredService
+    public class EpisodeMonitoredService : IEpisodeMonitoredService, IHandle<EpisodeInfoRefreshedEvent>
     {
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
@@ -88,6 +93,23 @@ namespace NzbDrone.Core.Tv
             }
 
             _seriesService.UpdateSeries(series, false);
+        }
+
+        public void UnmonitorSkipped(Series series, IEnumerable<Episode> episodes)
+        {
+            var ids = episodes.Where(e => e.Monitored && ((series.SkipFiller && e.IsFiller) || (series.SkipRecap && e.IsRecap)))
+                              .Select(e => e.Id)
+                              .ToList();
+
+            if (ids.Any())
+            {
+                _episodeService.SetMonitored(ids, false);
+            }
+        }
+
+        public void Handle(EpisodeInfoRefreshedEvent message)
+        {
+            UnmonitorSkipped(message.Series, message.Added.Concat(message.Updated));
         }
 
         private void LegacySetEpisodeMonitoredStatus(Series series, MonitoringOptions monitoringOptions)

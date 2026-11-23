@@ -151,6 +151,27 @@ export const useToggleEpisodesMonitored = (queryKey: QueryKey) => {
   };
 };
 
+export const useSetEpisodeFlags = (episode: Episode, queryKey: QueryKey) => {
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useApiMutation<
+    Episode,
+    Episode,
+    Pick<Episode, 'isFiller' | 'isRecap'>
+  >({
+    path: `/episode/${episode.id}`,
+    method: 'PUT',
+    getRequest: (flags) => ({ body: { ...episode, ...flags } }),
+    mutationOptions: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey });
+      },
+    },
+  });
+
+  return { setEpisodeFlags: mutate, isSettingFlags: isPending };
+};
+
 const DEFAULT_EPISODES: Episode[] = [];
 
 export const useEpisodesWithIds = (episodeIds: number[]) => {

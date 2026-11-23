@@ -1,0 +1,9 @@
+{
+  "pagination": { "last_visible_page": 1, "has_next_page": false },
+  "data": [
+    { "mal_id": 1, "title": "I'm Luffy! The Man Who's Gonna Be King of the Pirates!", "filler": false, "recap": false },
+    { "mal_id": 2, "title": "Filler Episode", "filler": true, "recap": false },
+    { "mal_id": 3, "title": "Recap Episode", "filler": false, "recap": true },
+    { "mal_id": 4, "title": "Regular Episode", "filler": false, "recap": false }
+  ]
+}

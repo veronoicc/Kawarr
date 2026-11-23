@@ -20,6 +20,7 @@ using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.AniList;
+using NzbDrone.Core.MetadataSource.Jikan;
 using NzbDrone.Core.Tv.Commands;
 
 namespace NzbDrone.Core.Jobs
@@ -152,6 +153,12 @@ namespace NzbDrone.Core.Jobs
                     {
                         Interval = 6 * 60,
                         TypeName = typeof(RefreshAiringScheduleCommand).FullName
+                    },
+
+                    new ScheduledTask
+                    {
+                        Interval = 7 * 24 * 60,
+                        TypeName = typeof(RefreshFillerDataCommand).FullName
                     }
                 };
 

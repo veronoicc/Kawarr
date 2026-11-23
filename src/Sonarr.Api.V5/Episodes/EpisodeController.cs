@@ -58,6 +58,15 @@ public class EpisodeController : EpisodeControllerWithSignalR
     {
         _episodeService.SetEpisodeMonitored(id, resource.Monitored);
 
+        var episode = _episodeService.GetEpisode(id);
+
+        if (episode.IsFiller != resource.IsFiller || episode.IsRecap != resource.IsRecap)
+        {
+            episode.IsFiller = resource.IsFiller;
+            episode.IsRecap = resource.IsRecap;
+            _episodeService.UpdateEpisode(episode);
+        }
+
         resource = MapToResource(_episodeService.GetEpisode(id), false, false, false);
 
         return TypedResults.Ok(resource);

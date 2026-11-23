@@ -20,6 +20,7 @@ public class SeasonalResource
     public int? NextAiringEpisode { get; set; }
     public string? CoverImage { get; set; }
     public List<string> Genres { get; set; } = [];
+    public string? TitleSlug { get; set; }
     public bool InLibrary { get; set; }
     public int? SeriesId { get; set; }
 }

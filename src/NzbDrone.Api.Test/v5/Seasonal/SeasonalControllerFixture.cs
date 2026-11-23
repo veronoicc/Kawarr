@@ -33,7 +33,7 @@ namespace NzbDrone.Api.Test.v5.Seasonal
 
             Mocker.GetMock<IAniListClient>().Setup(a => a.GetSeason("FALL", 2010)).Returns(media);
             Mocker.GetMock<IAnimeMappingService>().Setup(m => m.FindByAniListId(21507)).Returns(new AnimeIdMapping { AniDbId = 7525 });
-            Mocker.GetMock<ISeriesService>().Setup(s => s.GetAllSeries()).Returns(new List<Series> { new Series { Id = 5, AniDbId = 7525 } });
+            Mocker.GetMock<ISeriesService>().Setup(s => s.GetAllSeries()).Returns(new List<Series> { new Series { Id = 5, AniDbId = 7525, TitleSlug = "oreimo" } });
 
             var items = ((Ok<List<SeasonalResource>>)Subject.Get("fall", 2010).Result).Value;
 
@@ -41,6 +41,7 @@ namespace NzbDrone.Api.Test.v5.Seasonal
             items[0].AniDbId.Should().Be(7525);
             items[0].InLibrary.Should().BeTrue();
             items[0].SeriesId.Should().Be(5);
+            items[0].TitleSlug.Should().Be("oreimo");
             items[0].Studio.Should().Be("AIC Build");
             items[0].StartDate.Should().Be(new System.DateTime(2010, 10, 3, 0, 0, 0, System.DateTimeKind.Utc));
             items[1].AniDbId.Should().BeNull();
@@ -64,6 +65,14 @@ namespace NzbDrone.Api.Test.v5.Seasonal
         public void should_reject_unknown_season()
         {
             Subject.Get("monsoon", 2010).Result.Should().BeOfType<BadRequest<string>>();
+        }
+
+        [TestCase(1939)]
+        [TestCase(2100)]
+        public void should_reject_out_of_range_year(int year)
+        {
+            Subject.Get("FALL", year).Result.Should().BeOfType<BadRequest<string>>();
+            Mocker.GetMock<IAniListClient>().Verify(a => a.GetSeason(It.IsAny<string>(), It.IsAny<int>()), Times.Never());
         }
     }
 }

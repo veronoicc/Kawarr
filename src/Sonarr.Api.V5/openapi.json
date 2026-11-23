@@ -7083,6 +7083,55 @@
         }
       }
     },
+    "/api/v5/seasonal": {
+      "get": {
+        "tags": [
+          "Seasonal"
+        ],
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonalResource"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v5/seasonpass": {
       "post": {
         "tags": [
@@ -9339,7 +9388,11 @@
           "diskUpgradesNotAllowed",
           "diskNotUpgrade",
           "beforeAirDate",
-          "multipleSeries"
+          "multipleSeries",
+          "entryNotInLibrary",
+          "knownBadRelease",
+          "groupConsistency",
+          "audioPreference"
         ],
         "type": "string"
       },
@@ -10185,6 +10238,8 @@
           "aniDbClientRejected",
           "aniDbTitlesOutdated",
           "animeMappingsOutdated",
+          "communityDataOutdated",
+          "animeScheduleNotConfigured",
           "appDataLocation",
           "downloadClientCheckNoneAvailable",
           "downloadClientCheckUnableToCommunicate",
@@ -10676,7 +10731,8 @@
           "notCustomFormatUpgrade",
           "notCustomFormatUpgradeAfterRename",
           "multiSeason",
-          "multipleSeries"
+          "multipleSeries",
+          "entryNotInLibrary"
         ],
         "type": "string"
       },
@@ -11831,10 +11887,6 @@
             },
             "nullable": true
           },
-          "airDate": {
-            "type": "string",
-            "nullable": true
-          },
           "languages": {
             "type": "array",
             "items": {
@@ -11883,14 +11935,8 @@
             "type": "string",
             "nullable": true
           },
-          "dailyPart": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "isDaily": {
-            "type": "boolean",
-            "readOnly": true
+          "attributes": {
+            "$ref": "#/components/schemas/ReleaseAttribute"
           },
           "isAbsoluteNumbering": {
             "type": "boolean",
@@ -11935,10 +11981,6 @@
             },
             "nullable": true
           },
-          "airDate": {
-            "type": "string",
-            "nullable": true
-          },
           "seriesTitle": {
             "type": "string",
             "nullable": true
@@ -11958,9 +12000,6 @@
               "format": "int32"
             },
             "nullable": true
-          },
-          "isDaily": {
-            "type": "boolean"
           },
           "isAbsoluteNumbering": {
             "type": "boolean"
@@ -12609,6 +12648,33 @@
         ],
         "type": "string"
       },
+      "ReleaseAttribute": {
+        "enum": [
+          "none",
+          "dualAudio",
+          "multiAudio",
+          "dubOnly",
+          "japaneseAudio",
+          "englishAudio",
+          "softsubs",
+          "hardsubs",
+          "assSubs",
+          "srtSubs",
+          "multiSubs",
+          "officialSubs",
+          "fansub",
+          "tenBit",
+          "hevc",
+          "av1",
+          "miniEncode",
+          "uncensored",
+          "censored",
+          "batch",
+          "remux",
+          "webService"
+        ],
+        "type": "string"
+      },
       "ReleaseDecisionResource": {
         "type": "object",
         "properties": {
@@ -13035,32 +13101,6 @@
         },
         "additionalProperties": false
       },
-      "ReleaseAttribute": {
-        "enum": [
-          "dualAudio",
-          "multiAudio",
-          "dubOnly",
-          "japaneseAudio",
-          "englishAudio",
-          "softsubs",
-          "hardsubs",
-          "assSubs",
-          "srtSubs",
-          "multiSubs",
-          "officialSubs",
-          "fansub",
-          "tenBit",
-          "hevc",
-          "av1",
-          "miniEncode",
-          "uncensored",
-          "censored",
-          "batch",
-          "remux",
-          "webService"
-        ],
-        "type": "string"
-      },
       "ReleaseType": {
         "enum": [
           "unknown",
@@ -13352,6 +13392,89 @@
             "type": "number",
             "format": "double",
             "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SeasonalResource": {
+        "type": "object",
+        "properties": {
+          "aniListId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "malId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "aniDbId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "titleRomaji": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleEnglish": {
+            "type": "string",
+            "nullable": true
+          },
+          "titleNative": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "episodes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "studio": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextAiringUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextAiringEpisode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "coverImage": {
+            "type": "string",
+            "nullable": true
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "titleSlug": {
+            "type": "string",
+            "nullable": true
+          },
+          "inLibrary": {
+            "type": "boolean"
+          },
+          "seriesId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -14655,6 +14778,9 @@
     },
     {
       "name": "RootFolder"
+    },
+    {
+      "name": "Seasonal"
     },
     {
       "name": "SeasonPass"

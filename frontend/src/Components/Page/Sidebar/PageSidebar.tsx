@@ -76,17 +76,16 @@ const GROUPS: SidebarGroup[] = [
             title: () => translate('LibraryImport'),
             to: '/add/import',
           },
+          {
+            title: () => translate('Seasonal'),
+            to: '/seasonal',
+          },
         ],
       },
       {
         iconName: icons.CALENDAR,
         title: () => translate('Calendar'),
         to: '/calendar',
-      },
-      {
-        iconName: icons.CALENDAR,
-        title: () => translate('Seasonal'),
-        to: '/seasonal',
       },
       {
         iconName: icons.STATISTICS,

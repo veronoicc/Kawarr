@@ -41,19 +41,25 @@ public class SeasonalController : Controller
             return TypedResults.BadRequest("season must be one of WINTER, SPRING, SUMMER, FALL");
         }
 
+        if (year < 1940 || year > DateTime.UtcNow.Year + 2)
+        {
+            return TypedResults.BadRequest("year must be between 1940 and two years from now");
+        }
+
         // AniList data is cached 6 h; mappings and library state are joined per request so adds show up immediately.
         var media = _cache.Get($"{season}-{year}", () => _aniList.GetSeason(season, year), TimeSpan.FromHours(6));
-        var library = _seriesService.GetAllSeries().Where(s => s.AniDbId > 0).ToDictionary(s => s.AniDbId, s => s.Id);
+        var library = _seriesService.GetAllSeries().Where(s => s.AniDbId > 0).ToDictionary(s => s.AniDbId);
 
         var result = media.Select(m =>
         {
             var aniDbId = _mappings.FindByAniListId(m.Id)?.AniDbId;
             var resource = m.ToResource(aniDbId);
 
-            if (aniDbId.HasValue && library.TryGetValue(aniDbId.Value, out var seriesId))
+            if (aniDbId.HasValue && library.TryGetValue(aniDbId.Value, out var series))
             {
                 resource.InLibrary = true;
-                resource.SeriesId = seriesId;
+                resource.SeriesId = series.Id;
+                resource.TitleSlug = series.TitleSlug;
             }
 
             return resource;

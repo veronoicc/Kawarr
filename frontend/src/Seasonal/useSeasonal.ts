@@ -20,6 +20,7 @@ export interface SeasonalItem {
   genres: string[];
   inLibrary: boolean;
   seriesId?: number;
+  titleSlug?: string;
 }
 
 export const aniListFormatMap: Record<string, AnimeFormat> = {

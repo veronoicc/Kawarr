@@ -5,30 +5,37 @@ import { kinds } from 'Helpers/Props';
 import styles from 'Series/Index/Posters/SeriesIndexPoster.module.css';
 import SeriesPoster from 'Series/SeriesPoster';
 import { getFormatLabel } from 'Utilities/Series/animeLabels';
+import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import { aniListFormatMap, SeasonalItem } from './useSeasonal';
+import pageStyles from './SeasonalPage.module.css';
 
 interface SeasonalPosterProps {
   item: SeasonalItem;
 }
 
-function SeasonalPoster({ item }: SeasonalPosterProps) {
-  const { aniDbId, inLibrary, seriesId, coverImage, studio, format, episodes } =
-    item;
-  const title = item.titleRomaji || item.titleEnglish || item.titleNative || '';
-  let link: string | undefined = undefined;
-
-  if (inLibrary) {
-    link = `/series/${seriesId}`;
-  } else if (aniDbId) {
-    link = `/add/new?term=${encodeURIComponent(`anidb:${aniDbId}`)}`;
+function getLink({ inLibrary, seriesId, titleSlug, aniDbId }: SeasonalItem) {
+  if (inLibrary && seriesId && titleSlug) {
+    return getSeriesPath({ id: seriesId, titleSlug });
   }
+
+  // Same add flow the franchise graph uses.
+  return aniDbId
+    ? `/add/new?term=${encodeURIComponent(`anidb:${aniDbId}`)}`
+    : undefined;
+}
+
+function SeasonalPoster({ item }: SeasonalPosterProps) {
+  const { aniDbId, inLibrary, coverImage, studio, format, episodes } = item;
+  const title = item.titleRomaji || item.titleEnglish || item.titleNative || '';
+  const link = getLink(item);
+  const notMapped = translate('SeasonalAddNotMapped');
 
   const meta = [
     format && aniListFormatMap[format]
       ? getFormatLabel(aniListFormatMap[format])
       : null,
-    episodes ? `${episodes} ${translate('Episodes')}` : null,
+    episodes ? translate('SeasonalEpisodeCount', { episodes }) : null,
     studio,
   ].filter(Boolean);
 
@@ -43,7 +50,8 @@ function SeasonalPoster({ item }: SeasonalPosterProps) {
           className={styles.link}
           style={{ width: 250, height: 368 }}
           to={link}
-          title={link ? undefined : translate('SeasonalNoAniDbMapping')}
+          isDisabled={!link}
+          title={link ? undefined : notMapped}
         >
           <SeriesPoster
             style={{ width: 250, height: 368 }}
@@ -59,11 +67,21 @@ function SeasonalPoster({ item }: SeasonalPosterProps) {
       <div className={styles.title}>{title}</div>
       <div className={styles.meta}>{meta.join(' · ')}</div>
 
-      {inLibrary ? (
-        <div>
+      <div className={pageStyles.actions}>
+        {inLibrary ? (
           <Label kind={kinds.SUCCESS}>{translate('InLibrary')}</Label>
-        </div>
-      ) : null}
+        ) : (
+          <Link
+            to={link}
+            isDisabled={!aniDbId}
+            title={aniDbId ? undefined : notMapped}
+          >
+            <Label kind={aniDbId ? kinds.PRIMARY : kinds.DISABLED}>
+              {translate('Add')}
+            </Label>
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

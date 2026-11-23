@@ -40,14 +40,14 @@ runs:
         echo "Kawarr__Postgres__Password=postgres" >> "$FORGEJO_ENV"
 
     - name: Download Artifact
-      uses: actions/download-artifact@v8
+      uses: forgejo/download-artifact@v4
       with:
         name: ${{ inputs.artifact }}
         path: _tests
 
     - name: Download Binary Artifact
       if: ${{ inputs.binary_artifact != '' }}
-      uses: actions/download-artifact@v8
+      uses: forgejo/download-artifact@v4
       with:
         name: ${{ inputs.binary_artifact }}
         path: _output
@@ -69,7 +69,7 @@ runs:
 
     - name: Upload Test Results
       if: ${{ !cancelled() }}
-      uses: actions/upload-artifact@v7
+      uses: forgejo/upload-artifact@v4
       with:
         name: results-${{ env.RESULTS_NAME }}
         path: TestResults/*.trx

@@ -25,13 +25,13 @@ runs:
   using: "composite"
   steps:
     - name: Download Artifact
-      uses: actions/download-artifact@v8
+      uses: forgejo/download-artifact@v4
       with:
         name: ${{ inputs.artifact }}
         path: _output
 
     - name: Download UI Artifact
-      uses: actions/download-artifact@v8
+      uses: forgejo/download-artifact@v4
       with:
         name: build_ui
         path: _output/UI
@@ -49,7 +49,7 @@ runs:
       run: $FORGEJO_ACTION_PATH/package.sh
 
     - name: Upload Artifact
-      uses: actions/upload-artifact@v7
+      uses: forgejo/upload-artifact@v4
       with:
         name: release-${{ inputs.runtime }}
         compression-level: 0

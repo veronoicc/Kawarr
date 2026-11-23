@@ -51,10 +51,10 @@ runs:
         mkdir -p "$feed"
 
         echo "Fetching FreeBSD runtime packs $version"
-        curl -fsSL "https://api.github.com/repos/Openur/dotnet-freebsd-build/releases?per_page=100" |
+        curl -fsSL --retry 5 --retry-all-errors "https://api.github.com/repos/Openur/dotnet-freebsd-build/releases?per_page=100" |
           jq -r --arg n "freebsd-x64.$version.nupkg" \
             'map(select(any(.assets[]; .name == "Microsoft.NETCore.App.Runtime.\($n)")))[0].assets[] | select(.name | endswith($n)) | .browser_download_url' |
-          while read -r url; do curl -fsSL -o "$feed/${url##*/}" "$url"; done
+          while read -r url; do curl -fsSL --retry 5 --retry-all-errors -o "$feed/${url##*/}" "$url"; done
 
         ls "$feed"/Microsoft.NETCore.App.Runtime.freebsd-x64.*.nupkg
         dotnet nuget add source --configfile src/NuGet.Config --name openur-freebsd "$feed"
@@ -182,13 +182,13 @@ runs:
 
     - name: Upload Test Artifacts
       if: ${{ inputs.package_tests == 'true' }}
-      uses: actions/upload-artifact@v7
+      uses: forgejo/upload-artifact@v4
       with:
         name: tests-${{ inputs.runtime }}
         path: _tests/${{ inputs.framework }}/${{ inputs.runtime }}/publish/**/*
 
     - name: Upload Artifacts
-      uses: actions/upload-artifact@v7
+      uses: forgejo/upload-artifact@v4
       with:
         name: build-${{ inputs.runtime }}
         path: _artifacts/**/*

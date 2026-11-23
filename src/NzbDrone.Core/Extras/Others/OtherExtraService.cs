@@ -26,6 +26,7 @@ namespace NzbDrone.Core.Extras.Others
         private readonly IDiskTransferService _diskTransferService;
         private readonly IOtherExtraFileService _otherExtraFileService;
         private readonly IMediaFileAttributeService _mediaFileAttributeService;
+        private readonly ISeriesService _seriesService;
         private readonly Logger _logger;
 
         public OtherExtraService(IConfigService configService,
@@ -33,6 +34,7 @@ namespace NzbDrone.Core.Extras.Others
                                  IDiskTransferService diskTransferService,
                                  IOtherExtraFileService otherExtraFileService,
                                  IMediaFileAttributeService mediaFileAttributeService,
+                                 ISeriesService seriesService,
                                  Logger logger)
             : base(configService, diskProvider, diskTransferService, logger)
         {
@@ -41,6 +43,7 @@ namespace NzbDrone.Core.Extras.Others
             _diskTransferService = diskTransferService;
             _otherExtraFileService = otherExtraFileService;
             _mediaFileAttributeService = mediaFileAttributeService;
+            _seriesService = seriesService;
             _logger = logger;
         }
 
@@ -173,7 +176,7 @@ namespace NzbDrone.Core.Extras.Others
 
         public void ImportBdExtras(LocalEpisode localEpisode, bool isReadOnly)
         {
-            if (_configService.BdExtrasHandling == BdExtrasHandling.Ignore)
+            if (_configService.BdExtrasHandling == BdExtrasHandling.Ignore || !ExtraSourceFolder.IsOwnDownloadFolder(localEpisode, _diskProvider))
             {
                 return;
             }
@@ -182,7 +185,7 @@ namespace NzbDrone.Core.Extras.Others
             var sourceFolder = _diskProvider.GetParentFolder(localEpisode.Path);
             var transferMode = isReadOnly ? (_configService.CopyUsingHardlinks ? TransferMode.HardLinkOrCopy : TransferMode.Copy) : TransferMode.Move;
 
-            foreach (var file in _diskProvider.GetFiles(sourceFolder, localEpisode.FolderEpisodeInfo != null))
+            foreach (var file in _diskProvider.GetFiles(sourceFolder, true))
             {
                 var kind = BdExtrasClassifier.Classify(file);
 
@@ -193,36 +196,58 @@ namespace NzbDrone.Core.Extras.Others
 
                 try
                 {
-                    // Same file for every episode of the download: the first import places it, later ones find it
-                    var target = Path.Combine(series.Path, kind == BdExtraKind.Trailers ? "trailers" : "extras", Path.GetFileName(file));
-
-                    if (_diskProvider.FileExists(target) && _diskProvider.GetFileSize(target) == _diskProvider.GetFileSize(file))
-                    {
-                        continue;
-                    }
-
-                    _diskProvider.CreateFolder(Path.GetDirectoryName(target));
-                    _diskTransferService.TransferFile(file, target, transferMode, true);
-                    _mediaFileAttributeService.SetFilePermissions(file);
-
-                    var relativePath = series.Path.GetRelativePath(target);
-
-                    // Owned by the entry, not by an episode file: deleting an episode file leaves them alone
-                    if (_otherExtraFileService.FindByPath(series.Id, relativePath) == null)
-                    {
-                        _otherExtraFileService.Upsert(new OtherExtraFile
-                        {
-                            SeriesId = series.Id,
-                            RelativePath = relativePath,
-                            Extension = Path.GetExtension(file)
-                        });
-                    }
+                    ImportBdExtra(series, file, Path.Combine(series.Path, kind == BdExtraKind.Trailers ? "trailers" : "extras"), transferMode);
                 }
                 catch (Exception ex)
                 {
                     _logger.Warn(ex, "Failed to import BD extra: {0}", file);
                 }
             }
+        }
+
+        // Never overwrites: a name taken by a different file or by another entry of the shared folder gets " (n)". The same file again
+        // (the next episode of the download) is already in place and only gets its row.
+        private void ImportBdExtra(Series series, string file, string folder, TransferMode transferMode)
+        {
+            for (var copy = 0; ; copy++)
+            {
+                var name = copy == 0 ? Path.GetFileName(file) : $"{Path.GetFileNameWithoutExtension(file)} ({copy}){Path.GetExtension(file)}";
+                var target = Path.Combine(folder, name);
+                var relativePath = series.Path.GetRelativePath(target);
+
+                if (_diskProvider.FileExists(target))
+                {
+                    if (OwnedByOtherEntry(series, relativePath) || _diskProvider.GetFileSize(target) != _diskProvider.GetFileSize(file))
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    _diskProvider.CreateFolder(folder);
+                    _diskTransferService.TransferFile(file, target, transferMode, true);
+                    _mediaFileAttributeService.SetFilePermissions(target);
+                }
+
+                // Owned by the entry, not by an episode file: deleting an episode file leaves them alone
+                if (_otherExtraFileService.FindByPath(series.Id, relativePath) == null)
+                {
+                    _otherExtraFileService.Upsert(new OtherExtraFile
+                    {
+                        SeriesId = series.Id,
+                        RelativePath = relativePath,
+                        Extension = Path.GetExtension(file)
+                    });
+                }
+
+                return;
+            }
+        }
+
+        private bool OwnedByOtherEntry(Series series, string relativePath)
+        {
+            return (_seriesService.FindAllByPath(series.Path) ?? new List<Series>())
+                .Any(s => s.Id != series.Id && _otherExtraFileService.FindByPath(s.Id, relativePath) != null);
         }
 
         private static string GetSuffix(int copy, bool multipleCopies = false)

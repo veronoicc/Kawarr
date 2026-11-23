@@ -26,7 +26,8 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
 
             foreach (var series in allSeries)
             {
-                var extraFiles = _extraFileRepository.GetFilesBySeries(series.Id);
+                // Rows without an episode file are BD extras of the entry; they live under extras/ and trailers/ on purpose
+                var extraFiles = _extraFileRepository.GetFilesBySeries(series.Id).Where(e => e.EpisodeFileId != null).ToList();
                 var filteredExtraFiles = _diskScanService.FilterPaths(series.Path, extraFiles.Select(e => Path.Combine(series.Path, e.RelativePath)));
 
                 if (filteredExtraFiles.Count == extraFiles.Count)
@@ -34,7 +35,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                     continue;
                 }
 
-                var excludedExtraFiles = extraFiles.Where(e => !filteredExtraFiles.Contains(Path.Combine(e.RelativePath))).ToList();
+                var excludedExtraFiles = extraFiles.Where(e => !filteredExtraFiles.Contains(Path.Combine(series.Path, e.RelativePath))).ToList();
 
                 if (excludedExtraFiles.Any())
                 {

@@ -324,6 +324,26 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         }
 
         [Test]
+        public void should_skip_unparsed_bd_extras_and_import_episodes_named_like_them()
+        {
+            GivenSpecifications(_pass1);
+            GivenAugmentationSuccess();
+
+            GivenVideoFiles(new List<string>
+            {
+                @"C:\Test\Unsorted\[Group] Title - NCOP1 [BD 1080p].mkv".AsOsAgnostic(),
+                @"C:\Test\Unsorted\[Group] Title - 05 - The Bonus Round.mkv".AsOsAgnostic(),
+                @"C:\Test\Unsorted\Oreimo - S01E05 - Today's Menu [Bluray-1080p][Group].mkv".AsOsAgnostic()
+            });
+
+            var decisions = Subject.GetImportDecisions(_videoFiles, _series);
+
+            decisions.Should().HaveCount(2);
+            decisions.Should().NotContain(d => d.LocalEpisode.Path.Contains("NCOP1"));
+            decisions.Should().OnlyContain(d => d.Approved);
+        }
+
+        [Test]
         public void should_not_blowup_the_process_due_to_failed_parse()
         {
             GivenSpecifications(_pass1);

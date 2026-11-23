@@ -258,6 +258,25 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         }
 
         [Test]
+        public void should_keep_episode_files_whose_name_contains_an_extras_token()
+        {
+            GivenSeriesFolder();
+
+            var menu = Path.Combine(_series.Path, "Oreimo - S01E05 - Today's Menu [Bluray-1080p][Group].mkv").AsOsAgnostic();
+            var bracket = Path.Combine(_series.Path, "[Menu] Title - 05 [1080p].mkv").AsOsAgnostic();
+
+            GivenFiles(new List<string> { menu, bracket });
+
+            Subject.Scan(_series);
+
+            Mocker.GetMock<IMakeImportDecision>()
+                  .Verify(v => v.GetImportDecisions(It.Is<List<string>>(l => l.Contains(menu) && l.Contains(bracket)), _series, false), Times.Once());
+
+            Mocker.GetMock<IMediaFileTableCleanupService>()
+                  .Verify(v => v.Clean(_series, It.Is<List<string>>(l => l.Contains(menu) && l.Contains(bracket))), Times.Once());
+        }
+
+        [Test]
         public void should_not_scan_extras_subfolder()
         {
             GivenSeriesFolder();

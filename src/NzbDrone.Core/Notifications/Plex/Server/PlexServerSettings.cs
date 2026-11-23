@@ -65,6 +65,14 @@ namespace NzbDrone.Core.Notifications.Plex.Server
         [FieldToken(TokenField.HelpText, "NotificationsSettingsUpdateMapPathsTo", "serviceName", "Plex")]
         public string MapTo { get; set; }
 
+        [FieldDefinition(10, Label = "NotificationsSettingsSyncCollections", HelpText = "NotificationsSettingsSyncCollectionsHelpText", Type = FieldType.Checkbox)]
+        [FieldToken(TokenField.HelpText, "NotificationsSettingsSyncCollections", "serviceName", "Plex")]
+        public bool SyncCollections { get; set; }
+
+        [FieldDefinition(11, Label = "NotificationsSettingsSyncWatchOrderPlaylists", HelpText = "NotificationsSettingsSyncWatchOrderPlaylistsHelpText", Type = FieldType.Checkbox)]
+        [FieldToken(TokenField.HelpText, "NotificationsSettingsSyncWatchOrderPlaylists", "serviceName", "Plex")]
+        public bool SyncWatchOrderPlaylists { get; set; }
+
         public bool IsValid => !string.IsNullOrWhiteSpace(Host);
 
         public override NzbDroneValidationResult Validate()

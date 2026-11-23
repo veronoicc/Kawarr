@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using NLog;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Http;
 using NzbDrone.Common.TPL;
 using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Franchises.Events;
@@ -16,6 +14,7 @@ using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Notifications.Emby;
+using NzbDrone.Core.Notifications.Plex.Server;
 using NzbDrone.Core.ThingiProvider.Events;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
@@ -40,6 +39,7 @@ namespace NzbDrone.Core.MediaServerSync
         private readonly INotificationFactory _notificationFactory;
         private readonly IMediaServerSyncStateRepository _stateRepository;
         private readonly MediaBrowserProxy _jellyfinProxy;
+        private readonly IPlexServerProxy _plexProxy;
         private readonly IFranchiseService _franchiseService;
         private readonly IWatchOrderService _watchOrderService;
         private readonly ISeriesService _seriesService;
@@ -57,6 +57,7 @@ namespace NzbDrone.Core.MediaServerSync
         public MediaServerSyncService(INotificationFactory notificationFactory,
                                       IMediaServerSyncStateRepository stateRepository,
                                       MediaBrowserProxy jellyfinProxy,
+                                      IPlexServerProxy plexProxy,
                                       IFranchiseService franchiseService,
                                       IWatchOrderService watchOrderService,
                                       ISeriesService seriesService,
@@ -67,6 +68,7 @@ namespace NzbDrone.Core.MediaServerSync
             _notificationFactory = notificationFactory;
             _stateRepository = stateRepository;
             _jellyfinProxy = jellyfinProxy;
+            _plexProxy = plexProxy;
             _franchiseService = franchiseService;
             _watchOrderService = watchOrderService;
             _seriesService = seriesService;
@@ -118,26 +120,33 @@ namespace NzbDrone.Core.MediaServerSync
             // One sync at a time: the debounce timer, manual calls and the remote state must not interleave.
             lock (_syncLock)
             {
-                // Connection seam: one branch per server type (Plex joins with its own proxy).
                 foreach (var definition in _notificationFactory.All())
                 {
-                    if (definition.Settings is not MediaBrowserSettings { IsValid: true } settings)
+                    // Connection seam: one operations object per server type.
+                    IMediaServerOperations ops = definition.Settings switch
+                    {
+                        MediaBrowserSettings { IsValid: true } s => new JellyfinOperations(_jellyfinProxy, s),
+                        PlexServerSettings { IsValid: true } s => new PlexOperations(_plexProxy, s),
+                        _ => null
+                    };
+
+                    if (ops == null)
                     {
                         continue;
                     }
 
                     try
                     {
-                        if (settings.SyncCollections || settings.SyncWatchOrderPlaylists)
+                        if (ops.SyncCollections || ops.SyncWatchOrderPlaylists)
                         {
-                            SyncJellyfin(definition.Id, settings, ids);
+                            SyncConnection(definition.Id, ops, ids);
                         }
                         else
                         {
                             // Both switched off: take down what was pushed earlier (nothing is left after the first time).
                             foreach (var state in _stateRepository.FindByNotification(definition.Id))
                             {
-                                TryRemove(settings, state);
+                                TryRemove(ops, state);
                             }
                         }
                     }
@@ -180,24 +189,14 @@ namespace NzbDrone.Core.MediaServerSync
             }
         }
 
-        private void SyncJellyfin(int notificationId, MediaBrowserSettings settings, List<int> franchiseIds)
+        private void SyncConnection(int notificationId, IMediaServerOperations ops, List<int> franchiseIds)
         {
             var franchises = _franchiseService.All().ToDictionary(f => f.Id);
 
             // Franchises that were merged away or deleted: their remote objects go too.
             foreach (var orphan in _stateRepository.FindByNotification(notificationId).Where(s => !franchises.ContainsKey(s.FranchiseId)).ToList())
             {
-                TryRemove(settings, orphan);
-            }
-
-            var idByPath = new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (var item in _jellyfinProxy.GetLibraryItems(settings))
-            {
-                if (item.Path.IsNotNullOrWhiteSpace() && item.Id.IsNotNullOrWhiteSpace())
-                {
-                    idByPath.TryAdd(item.Path, item.Id);
-                }
+                TryRemove(ops, orphan);
             }
 
             foreach (var franchiseId in franchiseIds)
@@ -209,7 +208,7 @@ namespace NzbDrone.Core.MediaServerSync
 
                 try
                 {
-                    SyncFranchise(notificationId, settings, franchise, idByPath);
+                    SyncFranchise(notificationId, ops, franchise);
                 }
                 catch (Exception ex)
                 {
@@ -218,7 +217,7 @@ namespace NzbDrone.Core.MediaServerSync
             }
         }
 
-        private void SyncFranchise(int notificationId, MediaBrowserSettings settings, Franchise franchise, Dictionary<string, string> idByPath)
+        private void SyncFranchise(int notificationId, IMediaServerOperations ops, Franchise franchise)
         {
             var series = _seriesService.FindByFranchiseId(franchise.Id).OrderBy(s => s.Id).ToList();
             var seriesById = series.ToDictionary(s => s.Id);
@@ -226,28 +225,27 @@ namespace NzbDrone.Core.MediaServerSync
             var episodes = _episodeService.GetEpisodesBySeries(seriesIds);
             var filesById = _mediaFileService.GetFilesBySeriesIds(seriesIds).ToDictionary(f => f.Id);
 
-            string Resolve(string path)
-            {
-                return path.IsNullOrWhiteSpace() ? null : idByPath.GetValueOrDefault(MediaBrowserService.MapPath(settings, path));
-            }
-
             // EpisodeFile.Path is not loaded from the database; the file lives at series path + RelativePath.
-            string ResolveEpisode(Episode episode)
+            string ResolveEpisode(Episode episode, Func<string, string> resolve)
             {
                 return filesById.TryGetValue(episode.EpisodeFileId, out var file) && seriesById.TryGetValue(episode.SeriesId, out var s) && file.RelativePath.IsNotNullOrWhiteSpace()
-                    ? Resolve(Path.Combine(s.Path, file.RelativePath))
+                    ? resolve(Path.Combine(s.Path, file.RelativePath))
                     : null;
             }
 
             var states = _stateRepository.FindByFranchise(notificationId, franchise.Id);
-            var collectionIds = new List<string>();
 
-            if (settings.SyncCollections)
+            // What should exist remotely: slot = watch order id for playlists, see IMediaServerOperations.CollectionSlot for collections.
+            var wanted = new List<(MediaServerSyncKind Kind, int Slot, string Name, List<string> Ids)>();
+
+            if (ops.SyncCollections)
             {
+                var collectionIds = new List<string>();
+
                 foreach (var s in series)
                 {
                     // Series item by folder; movies only exist as items of their file.
-                    var seriesItemId = Resolve(s.Path);
+                    var seriesItemId = s.Path.IsNullOrWhiteSpace() ? null : ops.FolderId(s.Path);
 
                     if (seriesItemId != null)
                     {
@@ -255,14 +253,14 @@ namespace NzbDrone.Core.MediaServerSync
                     }
                     else
                     {
-                        collectionIds.AddRange(episodes.Where(e => e.SeriesId == s.Id).Select(ResolveEpisode).Where(id => id != null));
+                        collectionIds.AddRange(episodes.Where(e => e.SeriesId == s.Id).Select(e => ResolveEpisode(e, ops.CollectableFileId)).Where(id => id != null));
                     }
                 }
+
+                wanted.AddRange(collectionIds.Distinct().GroupBy(ops.CollectionSlot).Select(g => (MediaServerSyncKind.Collection, g.Key, franchise.Title, g.ToList())));
             }
 
-            SyncList(settings, states, notificationId, MediaServerSyncKind.Collection, franchise.Id, 0, franchise.Title, collectionIds.Distinct().ToList());
-
-            var orders = settings.SyncWatchOrderPlaylists ? _watchOrderService.GetForFranchise(franchise.Id) : new List<WatchOrder>();
+            var orders = ops.SyncWatchOrderPlaylists ? _watchOrderService.GetForFranchise(franchise.Id) : new List<WatchOrder>();
             var seriesByAniDbId = series.GroupBy(s => s.AniDbId).ToDictionary(g => g.Key, g => g.First());
             var episodeLookup = episodes.ToLookup(e => (e.SeriesId, e.AniDbEpisodeNumber));
 
@@ -271,46 +269,34 @@ namespace NzbDrone.Core.MediaServerSync
                 var ids = order.Items
                                .OrderBy(i => i.Position)
                                .Select(i => seriesByAniDbId.TryGetValue(i.AniDbId, out var s)
-                                   ? episodeLookup[(s.Id, i.AniDbEpisodeNumber)].Select(ResolveEpisode).FirstOrDefault(id => id != null)
+                                   ? episodeLookup[(s.Id, i.AniDbEpisodeNumber)].Select(e => ResolveEpisode(e, ops.FileId)).FirstOrDefault(id => id != null)
                                    : null)
                                .Where(id => id != null)
                                .Distinct()
                                .ToList();
 
-                SyncList(settings, states, notificationId, MediaServerSyncKind.Playlist, franchise.Id, order.Id, $"{franchise.Title} — {order.Name}", ids);
+                wanted.Add((MediaServerSyncKind.Playlist, order.Id, $"{franchise.Title} — {order.Name}", ids));
             }
 
-            // Playlists of deleted orders (or of everything when playlists were switched off) and collections no longer wanted
-            var keptOrderIds = orders.Select(o => o.Id).ToHashSet();
+            // `ids` empty = nothing of it is in the server library: no remote object should exist.
+            wanted.RemoveAll(w => w.Ids.Empty());
 
-            foreach (var stale in states.Where(s => s.Kind == MediaServerSyncKind.Playlist ? !keptOrderIds.Contains(s.WatchOrderId) : !settings.SyncCollections).ToList())
+            foreach (var (kind, slot, name, ids) in wanted)
             {
-                Remove(settings, stale);
+                SyncList(ops, states, notificationId, kind, franchise.Id, slot, name, ids);
+            }
+
+            // Everything pushed earlier that is not wanted any more: deleted orders, switched-off flags, emptied lists, collections of vanished libraries
+            foreach (var stale in states.Where(s => !wanted.Any(w => w.Kind == s.Kind && w.Slot == s.WatchOrderId)).ToList())
+            {
+                Remove(ops, stale);
                 states.Remove(stale);
             }
         }
 
-        // `ids` empty = nothing of it is in the server library: no remote object should exist.
-        private void SyncList(MediaBrowserSettings settings, List<MediaServerSyncState> states, int notificationId, MediaServerSyncKind kind, int franchiseId, int watchOrderId, string name, List<string> ids)
+        private void SyncList(IMediaServerOperations ops, List<MediaServerSyncState> states, int notificationId, MediaServerSyncKind kind, int franchiseId, int slot, string name, List<string> ids)
         {
-            if (kind == MediaServerSyncKind.Collection && !settings.SyncCollections)
-            {
-                return;
-            }
-
-            var state = states.FirstOrDefault(s => s.Kind == kind && s.WatchOrderId == watchOrderId);
-
-            if (ids.Empty())
-            {
-                if (state != null)
-                {
-                    Remove(settings, state);
-                    states.Remove(state);
-                }
-
-                return;
-            }
-
+            var state = states.FirstOrDefault(s => s.Kind == kind && s.WatchOrderId == slot);
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(",", ids))));
 
             if (state?.ContentHash == hash && state.RemoteName == name)
@@ -323,16 +309,16 @@ namespace NzbDrone.Core.MediaServerSync
             if (state != null && state.RemoteName != name)
             {
                 // Renaming needs the full item DTO on Jellyfin; delete and recreate instead.
-                DeleteRemote(settings, state.RemoteId);
+                DeleteRemote(ops, kind, state.RemoteId);
             }
             else if (state != null)
             {
-                remoteId = Update(settings, state, ids);
+                remoteId = Update(ops, state, name, ids);
             }
 
             remoteId ??= kind == MediaServerSyncKind.Collection
-                ? _jellyfinProxy.CreateCollection(settings, name, ids)
-                : _jellyfinProxy.CreatePlaylist(settings, name, ids);
+                ? ops.CreateCollection(slot, name, ids)
+                : ops.CreatePlaylist(name, ids);
 
             if (state == null)
             {
@@ -341,7 +327,7 @@ namespace NzbDrone.Core.MediaServerSync
                     NotificationId = notificationId,
                     Kind = kind,
                     FranchiseId = franchiseId,
-                    WatchOrderId = watchOrderId
+                    WatchOrderId = slot
                 };
             }
 
@@ -363,83 +349,53 @@ namespace NzbDrone.Core.MediaServerSync
         }
 
         // Brings the existing remote object up to date; returns its id, or null when it was deleted/gone and must be created again.
-        private string Update(MediaBrowserSettings settings, MediaServerSyncState state, List<string> ids)
+        private string Update(IMediaServerOperations ops, MediaServerSyncState state, string name, List<string> ids)
         {
             try
             {
                 if (state.Kind == MediaServerSyncKind.Collection)
                 {
                     var old = state.ItemIds.Split(',', StringSplitOptions.RemoveEmptyEntries);
-                    var added = ids.Except(old).ToList();
-                    var removed = old.Except(ids).ToList();
 
-                    if (added.Any())
-                    {
-                        _jellyfinProxy.AddToCollection(settings, state.RemoteId, added);
-                    }
-
-                    if (removed.Any())
-                    {
-                        _jellyfinProxy.RemoveFromCollection(settings, state.RemoteId, removed);
-                    }
+                    ops.UpdateCollection(state.RemoteId, ids.Except(old).ToList(), old.Except(ids).ToList());
 
                     return state.RemoteId;
                 }
 
-                // The playlist Move endpoint rejects API-key auth, so only appends are done in place; any other order change recreates it.
-                var current = _jellyfinProxy.GetPlaylistItems(settings, state.RemoteId).Select(c => c.Id).ToList();
-
-                if (ids.Count >= current.Count && ids.Take(current.Count).SequenceEqual(current))
-                {
-                    var tail = ids.Skip(current.Count).ToList();
-
-                    if (tail.Any())
-                    {
-                        _jellyfinProxy.AddToPlaylist(settings, state.RemoteId, tail);
-                    }
-
-                    return state.RemoteId;
-                }
-
-                DeleteRemote(settings, state.RemoteId);
-
-                return null;
+                return ops.UpdatePlaylist(state.RemoteId, name, ids);
             }
-            catch (HttpException ex) when (IsGone(ex))
+            catch (Exception ex) when (ops.IsGone(ex))
             {
+                // A 400 may only mean an item id vanished while the object itself is still there: take it down so recreating cannot leave a duplicate.
+                DeleteRemote(ops, state.Kind, state.RemoteId);
+
                 return null;
             }
         }
 
-        // Jellyfin answers 404, or 400 for ids it cannot resolve, once the collection/playlist was deleted on the server.
-        private static bool IsGone(HttpException ex)
-        {
-            return ex.Response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest;
-        }
-
-        private void DeleteRemote(MediaBrowserSettings settings, string remoteId)
+        private static void DeleteRemote(IMediaServerOperations ops, MediaServerSyncKind kind, string remoteId)
         {
             try
             {
-                _jellyfinProxy.DeleteItem(settings, remoteId);
+                ops.Delete(kind, remoteId);
             }
-            catch (HttpException ex) when (IsGone(ex))
+            catch (Exception ex) when (ops.IsGone(ex))
             {
                 // already gone
             }
         }
 
-        private void Remove(MediaBrowserSettings settings, MediaServerSyncState state)
+        private void Remove(IMediaServerOperations ops, MediaServerSyncState state)
         {
-            DeleteRemote(settings, state.RemoteId);
+            DeleteRemote(ops, state.Kind, state.RemoteId);
             _stateRepository.Delete(state);
         }
 
-        private void TryRemove(MediaBrowserSettings settings, MediaServerSyncState state)
+        private void TryRemove(IMediaServerOperations ops, MediaServerSyncState state)
         {
             try
             {
-                Remove(settings, state);
+                Remove(ops, state);
             }
             catch (Exception ex)
             {

@@ -16,7 +16,7 @@ namespace NzbDrone.Core.MediaServerSync
         public MediaServerSyncKind Kind { get; set; }
         public int FranchiseId { get; set; }
 
-        // 0 for collections
+        // Playlists: the watch order id. Collections: 0, or minus the library section id on Plex (one collection per library).
         public int WatchOrderId { get; set; }
 
         // Name the remote object was created with; a different name means recreate

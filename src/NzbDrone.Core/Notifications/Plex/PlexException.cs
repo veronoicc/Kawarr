@@ -20,4 +20,13 @@ namespace NzbDrone.Core.Notifications.Plex
         {
         }
     }
+
+    // Plex answered 404: the collection/playlist/item is not (or no longer) there.
+    public class PlexNotFoundException : PlexException
+    {
+        public PlexNotFoundException(string message, params object[] args)
+            : base(message, args)
+        {
+        }
+    }
 }

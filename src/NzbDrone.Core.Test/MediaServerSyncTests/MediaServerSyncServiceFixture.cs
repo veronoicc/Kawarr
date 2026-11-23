@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
@@ -9,6 +10,8 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaServerSync;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Notifications.Emby;
+using NzbDrone.Core.Notifications.Plex;
+using NzbDrone.Core.Notifications.Plex.Server;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.WatchOrders;
@@ -28,8 +31,12 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
         private List<Franchise> _franchises;
         private List<MediaServerSyncState> _states;
         private List<MediaBrowserPlaylistItem> _remotePlaylist;
+        private List<PlexSectionItem> _plexShows;
+        private List<PlexSectionItem> _plexEpisodes;
+        private List<PlexSectionItem> _plexMovies;
 
         private Mock<MediaBrowserProxy> _proxy;
+        private Mock<IPlexServerProxy> _plex;
 
         [SetUp]
         public void Setup()
@@ -219,6 +226,137 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
             Subject.Sync(new[] { 1 });
 
             _proxy.Verify(p => p.CreateCollection(_settings, "Frieren", It.Is<IEnumerable<string>>(i => Ids(i, "sA", "sB", "sC"))), Times.Once());
+            _proxy.Verify(p => p.DeleteItem(_settings, "collection-1"), Times.Once());
+        }
+
+        [Test]
+        public void should_sync_plex_collection()
+        {
+            var plex = UsePlex();
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Verify(p => p.CreateCollection(plex, 1, 2, "Frieren", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "100", "101"))), Times.Once());
+            _plex.Verify(p => p.CreatePlaylist(plex, "Frieren — Release", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "201", "200"))), Times.Once());
+            _states.Should().Contain(s => s.Kind == MediaServerSyncKind.Collection && s.WatchOrderId == -1 && s.RemoteId == "plex-collection");
+
+            AddPlexSeriesC();
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Verify(p => p.CreateCollection(It.IsAny<PlexServerSettings>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Once());
+            _plex.Verify(p => p.AddToCollection(plex, "plex-collection", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "102"))), Times.Once());
+            _plex.Verify(p => p.ReplacePlaylist(plex, "plex-playlist", "Frieren — Release", "machine", It.IsAny<IEnumerable<string>>()), Times.Never());
+        }
+
+        [Test]
+        public void should_create_one_plex_collection_per_library()
+        {
+            var plex = UsePlex();
+
+            AddPlexMovie();
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Verify(p => p.CreateCollection(plex, 1, 2, "Frieren", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "100", "101"))), Times.Once());
+            _plex.Verify(p => p.CreateCollection(plex, 2, 1, "Frieren", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "300"))), Times.Once());
+
+            _series.RemoveAll(s => s.Id == 3);
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Verify(p => p.DeleteCollection(plex, "plex-collection-2"), Times.Once());
+        }
+
+        [Test]
+        public void should_replace_plex_playlist_when_order_changed()
+        {
+            var plex = UsePlex();
+
+            Subject.Sync(new[] { 1 });
+
+            _order[0].Position = 2;
+            _order[1].Position = 1;
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Verify(p => p.ReplacePlaylist(plex, "plex-playlist", "Frieren — Release", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "200", "201"))), Times.Once());
+            _states.Single(s => s.Kind == MediaServerSyncKind.Playlist).RemoteId.Should().Be("plex-playlist-2");
+        }
+
+        [Test]
+        public void should_recreate_plex_collection_when_it_is_gone_on_the_server()
+        {
+            var plex = UsePlex();
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Setup(p => p.AddToCollection(plex, "plex-collection", "machine", It.IsAny<IEnumerable<string>>())).Throws(new PlexNotFoundException("gone"));
+
+            AddPlexSeriesC();
+
+            Subject.Sync(new[] { 1 });
+
+            _plex.Verify(p => p.DeleteCollection(plex, "plex-collection"), Times.Once());
+            _plex.Verify(p => p.CreateCollection(plex, 1, 2, "Frieren", "machine", It.Is<IEnumerable<string>>(i => Ids(i, "100", "101", "102"))), Times.Once());
+        }
+
+        private PlexServerSettings UsePlex()
+        {
+            var plex = new PlexServerSettings { Host = "plex", SyncCollections = true, SyncWatchOrderPlaylists = true };
+
+            Mocker.GetMock<INotificationFactory>()
+                  .Setup(f => f.All())
+                  .Returns(() => new List<NotificationDefinition> { new() { Id = 5, Name = "Plex", Settings = plex } });
+
+            _plexShows = new List<PlexSectionItem>
+            {
+                new() { Id = "100", Locations = new List<PlexSectionLocation> { new() { Path = "/anime/A" } } },
+                new() { Id = "101", Locations = new List<PlexSectionLocation> { new() { Path = "/anime/B" } } }
+            };
+
+            _plexEpisodes = new List<PlexSectionItem> { PlexFile("200", "/anime/A/e1.mkv"), PlexFile("201", "/anime/B/e1.mkv") };
+            _plexMovies = new List<PlexSectionItem>();
+
+            _plex = Mocker.GetMock<IPlexServerProxy>();
+            _plex.Setup(p => p.GetMachineIdentifier(plex)).Returns("machine");
+            _plex.Setup(p => p.GetSections(plex)).Returns(new List<PlexSection>
+            {
+                new() { Id = 1, Type = "show", Locations = new List<PlexSectionLocation> { new() { Path = "/anime" } } },
+                new() { Id = 2, Type = "movie", Locations = new List<PlexSectionLocation> { new() { Path = "/movies" } } }
+            });
+            _plex.Setup(p => p.GetSectionItems(plex, 1, 2)).Returns(() => _plexShows);
+            _plex.Setup(p => p.GetSectionItems(plex, 1, 4)).Returns(() => _plexEpisodes);
+            _plex.Setup(p => p.GetSectionItems(plex, 2, 1)).Returns(() => _plexMovies);
+            _plex.Setup(p => p.CreateCollection(plex, 1, 2, It.IsAny<string>(), "machine", It.IsAny<IEnumerable<string>>())).Returns("plex-collection");
+            _plex.Setup(p => p.CreateCollection(plex, 2, 1, It.IsAny<string>(), "machine", It.IsAny<IEnumerable<string>>())).Returns("plex-collection-2");
+            _plex.Setup(p => p.CreatePlaylist(plex, It.IsAny<string>(), "machine", It.IsAny<IEnumerable<string>>())).Returns("plex-playlist");
+            _plex.Setup(p => p.ReplacePlaylist(plex, "plex-playlist", It.IsAny<string>(), "machine", It.IsAny<IEnumerable<string>>())).Returns("plex-playlist-2");
+
+            return plex;
+        }
+
+        private static PlexSectionItem PlexFile(string id, string file)
+        {
+            return new PlexSectionItem { Id = id, Media = new List<PlexMedia> { new() { Parts = new List<PlexMediaPart> { new() { File = file } } } } };
+        }
+
+        private void AddPlexSeriesC()
+        {
+            _series.Add(new Series { Id = 3, AniDbId = 30, FranchiseId = 1, Path = "/anime/C" });
+            _episodes.Add(new Episode { SeriesId = 3, AniDbEpisodeNumber = "1", EpisodeFileId = 3 });
+            _files.Add(new EpisodeFile { Id = 3, RelativePath = "e1.mkv" });
+            _plexShows.Add(new PlexSectionItem { Id = "102", Locations = new List<PlexSectionLocation> { new() { Path = "/anime/C" } } });
+            _plexEpisodes.Add(PlexFile("202", "/anime/C/e1.mkv"));
+        }
+
+        // A movie has no show item: it joins the franchise through its file, in the movie library.
+        private void AddPlexMovie()
+        {
+            _series.Add(new Series { Id = 3, AniDbId = 30, FranchiseId = 1, Path = "/movies/C" });
+            _episodes.Add(new Episode { SeriesId = 3, AniDbEpisodeNumber = "1", EpisodeFileId = 3 });
+            _files.Add(new EpisodeFile { Id = 3, RelativePath = "C.mkv" });
+            _plexMovies.Add(PlexFile("300", "/movies/C/C.mkv"));
         }
 
         [Test]

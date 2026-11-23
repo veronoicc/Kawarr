@@ -53,11 +53,16 @@ namespace NzbDrone.Core.Notifications.Emby
         // Library path as the media server sees it (Map Paths From/To).
         public static string MapPath(MediaBrowserSettings settings, string path)
         {
+            return MapPath(settings.MapFrom, settings.MapTo, path);
+        }
+
+        public static string MapPath(string mapFrom, string mapTo, string path)
+        {
             var mappedPath = new OsPath(path);
 
-            if (settings.MapTo.IsNotNullOrWhiteSpace())
+            if (mapTo.IsNotNullOrWhiteSpace())
             {
-                mappedPath = new OsPath(settings.MapTo) + (mappedPath - new OsPath(settings.MapFrom));
+                mappedPath = new OsPath(mapTo) + (mappedPath - new OsPath(mapFrom));
             }
 
             return mappedPath.ToString();

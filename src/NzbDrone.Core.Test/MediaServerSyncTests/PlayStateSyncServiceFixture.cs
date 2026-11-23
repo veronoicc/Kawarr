@@ -18,19 +18,27 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
     [TestFixture]
     public class PlayStateSyncServiceFixture : CoreTest<PlayStateSyncService>
     {
+        private const int TargetId = 9;
+        private const int OtherTargetId = 10;
+
         private List<Series> _series;
         private List<EpisodeFile> _files;
         private List<Episode> _episodes;
         private List<MediaBrowserItem> _played;
         private List<MediaServerSyncState> _states;
+        private List<NotificationStatus> _blocked;
+        private MediaBrowserSettings _settings;
 
         private Mock<MediaBrowserProxy> _proxy;
         private Mock<IProgressTarget> _target;
+        private Mock<IProgressTarget> _otherTarget;
+        private ProgressNotification _targetNotification;
+        private ProgressNotification _otherNotification;
 
         [SetUp]
         public void Setup()
         {
-            var settings = new MediaBrowserSettings { Host = "jellyfin", ApiKey = "k", UserId = "u", MapFrom = "/anime", MapTo = "/media/anime" };
+            _settings = new MediaBrowserSettings { Host = "jellyfin", ApiKey = "k", UserId = "u", MapFrom = "/anime", MapTo = "/media/anime" };
 
             // EpisodeFile.Path is never loaded from the database; only RelativePath is set.
             _series = new List<Series>
@@ -59,11 +67,17 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
 
             _played = new List<MediaBrowserItem>();
             _states = new List<MediaServerSyncState>();
+            _blocked = new List<NotificationStatus>();
             _target = new Mock<IProgressTarget>();
+            _otherTarget = new Mock<IProgressTarget>();
+            _targetNotification = new ProgressNotification(_target.Object) { Definition = new NotificationDefinition { Id = TargetId, Name = "Target" } };
+            _otherNotification = new ProgressNotification(_otherTarget.Object) { Definition = new NotificationDefinition { Id = OtherTargetId, Name = "Other" } };
 
             var factory = Mocker.GetMock<INotificationFactory>();
-            factory.Setup(f => f.All()).Returns(new List<NotificationDefinition> { new() { Id = 5, Name = "Jellyfin", Settings = settings } });
-            factory.Setup(f => f.GetAvailableProviders()).Returns(() => new List<INotification> { new ProgressNotification(_target.Object) });
+            factory.Setup(f => f.All()).Returns(new List<NotificationDefinition> { new() { Id = 5, Name = "Jellyfin", Settings = _settings } });
+            factory.Setup(f => f.GetAvailableProviders()).Returns(() => new List<INotification> { _targetNotification });
+
+            Mocker.GetMock<INotificationStatusService>().Setup(s => s.GetBlockedProviders()).Returns(() => _blocked);
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetAllSeries()).Returns(() => _series.ToList());
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>())).Returns<List<int>>(ids => _files.Where(f => ids.Contains(f.SeriesId)).ToList());
@@ -76,12 +90,27 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
             // AutoMoqer builds mocks without constructor arguments, which the proxy needs.
             _proxy = new Mock<MediaBrowserProxy>(Mock.Of<IHttpClient>(), null);
             Mocker.SetConstant(_proxy.Object);
-            _proxy.Setup(p => p.GetPlayedItems(settings, It.IsAny<DateTime?>())).Returns(() => _played.ToList());
+            _proxy.Setup(p => p.GetPlayedItems(_settings, It.IsAny<DateTime?>())).Returns(() => _played.ToList());
+
+            GivenCursor(TargetId, DateTime.UtcNow.AddHours(-1));
+        }
+
+        private MediaServerSyncState GivenCursor(int targetId, DateTime at)
+        {
+            var cursor = new MediaServerSyncState { NotificationId = 5, Kind = MediaServerSyncKind.PlayStateCursor, WatchOrderId = targetId, LastSyncedAt = at };
+            _states.Add(cursor);
+
+            return cursor;
         }
 
         private void GivenPlayed(params string[] paths)
         {
             _played = paths.Select(p => new MediaBrowserItem { Path = $"/media/anime/{p}" }).ToList();
+        }
+
+        private void GivenTargets(params ProgressNotification[] targets)
+        {
+            Mocker.GetMock<INotificationFactory>().Setup(f => f.GetAvailableProviders()).Returns(targets.Cast<INotification>().ToList());
         }
 
         [Test]
@@ -119,51 +148,102 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
         }
 
         [Test]
-        public void should_advance_cursor()
+        public void should_keep_completed_status_when_the_entry_is_already_completed()
         {
+            // a longer remote count (e.g. a split cour) must not flip a completed entry back to current
+            ProgressRule.Decide(_series[0], 11, false, 10, true).Should().Be((11, true));
+        }
+
+        [Test]
+        public void should_advance_the_cursor_of_the_target()
+        {
+            var cursor = _states.Single();
+            var before = cursor.LastSyncedAt;
             GivenPlayed("A/e2.mkv");
 
             Subject.Execute(new PlayStateSyncCommand());
 
-            _proxy.Verify(p => p.GetPlayedItems(It.IsAny<MediaBrowserSettings>(), null), Times.Once());
+            // the poll starts where the last one began, and updates the same row
+            _proxy.Verify(p => p.GetPlayedItems(_settings, before), Times.Once());
+            Mocker.GetMock<IMediaServerSyncStateRepository>().Verify(r => r.Update(cursor), Times.Once());
+            _states.Should().HaveCount(1);
+            cursor.LastSyncedAt.Should().BeAfter(before).And.BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        }
+
+        [Test]
+        public void should_start_a_new_target_at_now_without_reading_history()
+        {
+            _states.Clear();
+            GivenPlayed("A/e2.mkv");
+
+            Subject.Execute(new PlayStateSyncCommand());
+
+            _proxy.Verify(p => p.GetPlayedItems(It.IsAny<MediaBrowserSettings>(), It.IsAny<DateTime?>()), Times.Never());
+            _target.Verify(t => t.UpdateProgress(It.IsAny<Series>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
 
             var cursor = _states.Should().ContainSingle().Which;
             cursor.Kind.Should().Be(MediaServerSyncKind.PlayStateCursor);
             cursor.NotificationId.Should().Be(5);
+            cursor.WatchOrderId.Should().Be(TargetId);
             cursor.LastSyncedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
-
-            var first = cursor.LastSyncedAt;
-
-            Subject.Execute(new PlayStateSyncCommand());
-
-            // the next poll starts where the last one began, and updates the same row
-            _proxy.Verify(p => p.GetPlayedItems(It.IsAny<MediaBrowserSettings>(), first), Times.Once());
-            Mocker.GetMock<IMediaServerSyncStateRepository>().Verify(r => r.Update(cursor), Times.Once());
-            _states.Should().HaveCount(1);
-            cursor.LastSyncedAt.Should().BeOnOrAfter(first);
         }
 
         [Test]
-        public void should_keep_cursor_when_a_target_fails()
+        public void should_keep_the_cursor_of_a_failing_target_but_advance_the_others()
         {
+            var failingCursor = _states.Single();
+            var before = failingCursor.LastSyncedAt;
+            var otherCursor = GivenCursor(OtherTargetId, before);
+            GivenTargets(_targetNotification, _otherNotification);
             GivenPlayed("A/e2.mkv");
             _target.Setup(t => t.UpdateProgress(It.IsAny<Series>(), It.IsAny<int>(), It.IsAny<bool>())).Throws(new InvalidOperationException("remote down"));
 
             Subject.Execute(new PlayStateSyncCommand());
 
             ExceptionVerification.ExpectedWarns(1);
-            _states.Should().BeEmpty();
+            failingCursor.LastSyncedAt.Should().Be(before);
+            otherCursor.LastSyncedAt.Should().BeAfter(before);
+            _otherTarget.Verify(t => t.UpdateProgress(_series[0], 2, false), Times.Once());
+            Mocker.GetMock<INotificationStatusService>().Verify(s => s.RecordFailure(TargetId, It.IsAny<TimeSpan>()), Times.Once());
+            Mocker.GetMock<INotificationStatusService>().Verify(s => s.RecordSuccess(OtherTargetId), Times.Once());
+        }
+
+        [Test]
+        public void should_skip_targets_that_are_backing_off()
+        {
+            _blocked.Add(new NotificationStatus { ProviderId = TargetId });
+            GivenPlayed("A/e2.mkv");
+
+            Subject.Execute(new PlayStateSyncCommand());
+
+            _proxy.Verify(p => p.GetPlayedItems(It.IsAny<MediaBrowserSettings>(), It.IsAny<DateTime?>()), Times.Never());
+            _target.Verify(t => t.UpdateProgress(It.IsAny<Series>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
+        }
+
+        [Test]
+        public void should_only_feed_targets_whose_tags_match_the_entry()
+        {
+            var tagged = new ProgressNotification(_otherTarget.Object) { Definition = new NotificationDefinition { Id = OtherTargetId, Name = "Other", Tags = new HashSet<int> { 7 } } };
+            GivenCursor(OtherTargetId, DateTime.UtcNow.AddHours(-1));
+            GivenTargets(_targetNotification, tagged);
+            _series[0].Tags = new HashSet<int> { 7 };
+            GivenPlayed("A/e2.mkv", "B/e1.mkv");
+
+            Subject.Execute(new PlayStateSyncCommand());
+
+            _otherTarget.Verify(t => t.UpdateProgress(_series[0], 2, false), Times.Once());
+            _otherTarget.Verify(t => t.UpdateProgress(_series[1], It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
+            _target.Verify(t => t.UpdateProgress(It.IsAny<Series>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Exactly(2));
         }
 
         [Test]
         public void should_not_poll_without_targets()
         {
-            Mocker.GetMock<INotificationFactory>().Setup(f => f.GetAvailableProviders()).Returns(new List<INotification>());
+            GivenTargets();
 
             Subject.Execute(new PlayStateSyncCommand());
 
             _proxy.Verify(p => p.GetPlayedItems(It.IsAny<MediaBrowserSettings>(), It.IsAny<DateTime?>()), Times.Never());
-            _states.Should().BeEmpty();
         }
 
         [Test]

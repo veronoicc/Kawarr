@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -14,6 +13,7 @@ namespace NzbDrone.Core.Notifications.Emby
     public class MediaBrowserProxy
     {
         private const int IdChunkSize = 50;
+        private const int PlayedPageSize = 100;
 
         private readonly IHttpClient _httpClient;
         private readonly Logger _logger;
@@ -142,23 +142,47 @@ namespace NzbDrone.Core.Notifications.Emby
             return ProcessGetRequest<MediaBrowserItems>(request).Items ?? new List<MediaBrowserItem>();
         }
 
-        // Items the user finished since `since` (everything when null); MinDateLastSavedForUser follows the user data, MinDateLastSaved would follow the item metadata.
+        // Items the user finished since `since` (everything when null), newest play first. Item date filters (MinDateLastSaved...) follow metadata saves, not plays,
+        // so the play date is read from the user data and paging stops at the first play older than `since`.
         public virtual List<MediaBrowserItem> GetPlayedItems(MediaBrowserSettings settings, DateTime? since)
         {
-            var request = BuildRequest($"/Users/{settings.UserId}/Items", settings)
-                .AddQueryParam("recursive", "true")
-                .AddQueryParam("includeItemTypes", "Episode,Movie")
-                .AddQueryParam("isPlayed", "true")
-                .AddQueryParam("fields", "Path")
-                .AddQueryParam("enableImages", "false")
-                .AddQueryParam("enableUserData", "false");
+            var result = new List<MediaBrowserItem>();
+            var cutoff = since?.ToUniversalTime();
 
-            if (since.HasValue)
+            for (var start = 0; ; start += PlayedPageSize)
             {
-                request.AddQueryParam("minDateLastSavedForUser", since.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
-            }
+                var request = BuildRequest($"/Users/{settings.UserId}/Items", settings)
+                    .AddQueryParam("recursive", "true")
+                    .AddQueryParam("includeItemTypes", "Episode,Movie")
+                    .AddQueryParam("isPlayed", "true")
+                    .AddQueryParam("fields", "Path")
+                    .AddQueryParam("enableImages", "false")
+                    .AddQueryParam("enableUserData", "true")
+                    .AddQueryParam("sortBy", "DatePlayed")
+                    .AddQueryParam("sortOrder", "Descending")
+                    .AddQueryParam("startIndex", start)
+                    .AddQueryParam("limit", PlayedPageSize)
+                    .Build();
 
-            return ProcessGetRequest<MediaBrowserItems>(request.Build()).Items ?? new List<MediaBrowserItem>();
+                var page = ProcessGetRequest<MediaBrowserItems>(request).Items ?? new List<MediaBrowserItem>();
+
+                foreach (var item in page)
+                {
+                    var played = item.UserData?.LastPlayedDate?.ToUniversalTime();
+
+                    if (cutoff.HasValue && (played == null || played < cutoff))
+                    {
+                        return result;
+                    }
+
+                    result.Add(item);
+                }
+
+                if (page.Count < PlayedPageSize)
+                {
+                    return result;
+                }
+            }
         }
 
         public virtual string CreateCollection(MediaBrowserSettings settings, string name, IEnumerable<string> itemIds)

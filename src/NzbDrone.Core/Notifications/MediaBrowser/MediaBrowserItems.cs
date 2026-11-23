@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace NzbDrone.Core.Notifications.Emby
@@ -14,6 +15,15 @@ namespace NzbDrone.Core.Notifications.Emby
         public string Path { get; set; }
 
         public MediaBrowserProviderIds ProviderIds { get; set; }
+
+        // Only filled when the request asked for user data.
+        public MediaBrowserUserData UserData { get; set; }
+    }
+
+    public class MediaBrowserUserData
+    {
+        public bool Played { get; set; }
+        public DateTime? LastPlayedDate { get; set; }
     }
 
     public class MediaBrowserCreated

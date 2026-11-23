@@ -32,6 +32,7 @@ namespace NzbDrone.Core.MediaServerSync
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
         private readonly IMediaFileService _mediaFileService;
+        private readonly INotificationStatusService _statusService;
         private readonly Logger _logger;
 
         public PlayStateSyncService(INotificationFactory notificationFactory,
@@ -41,6 +42,7 @@ namespace NzbDrone.Core.MediaServerSync
                                     ISeriesService seriesService,
                                     IEpisodeService episodeService,
                                     IMediaFileService mediaFileService,
+                                    INotificationStatusService statusService,
                                     Logger logger)
         {
             _notificationFactory = notificationFactory;
@@ -50,14 +52,20 @@ namespace NzbDrone.Core.MediaServerSync
             _seriesService = seriesService;
             _episodeService = episodeService;
             _mediaFileService = mediaFileService;
+            _statusService = statusService;
             _logger = logger;
         }
 
         public void Execute(PlayStateSyncCommand message)
         {
-            var targets = _notificationFactory.GetAvailableProviders().OfType<IProgressTarget>().ToList();
+            // A target that keeps failing is backed off by the status service like any other connection.
+            var blocked = _statusService.GetBlockedProviders().Select(s => s.ProviderId).ToHashSet();
 
-            // Nothing to feed: leave the cursors alone so plays made until a target is added are still read later.
+            var targets = _notificationFactory.GetAvailableProviders()
+                                              .Where(n => n is IProgressTarget && !blocked.Contains(n.Definition.Id))
+                                              .Select(n => new ProgressTargetConnection { Id = n.Definition.Id, Name = n.Definition.Name, Tags = n.Definition.Tags, Target = (IProgressTarget)n })
+                                              .ToList();
+
             if (targets.Empty())
             {
                 return;
@@ -77,7 +85,9 @@ namespace NzbDrone.Core.MediaServerSync
             }
         }
 
-        private void Poll(NotificationDefinition definition, List<IProgressTarget> targets)
+        // One cursor per (media server connection, target): a failing target holds back only its own cursor.
+        // A target without a cursor starts now, plays from before it was added are not written.
+        private void Poll(NotificationDefinition definition, List<ProgressTargetConnection> targets)
         {
             Func<DateTime?, List<string>> fetch;
             Func<string, string> map;
@@ -97,32 +107,54 @@ namespace NzbDrone.Core.MediaServerSync
             }
 
             var started = DateTime.UtcNow;
-            var cursor = _stateRepository.FindByNotification(definition.Id).FirstOrDefault(s => s.Kind == MediaServerSyncKind.PlayStateCursor);
-            var played = fetch(cursor?.LastSyncedAt).Where(p => p.IsNotNullOrWhiteSpace()).Distinct().ToList();
+            var cursors = _stateRepository.FindByNotification(definition.Id).Where(s => s.Kind == MediaServerSyncKind.PlayStateCursor).ToDictionary(s => s.WatchOrderId);
+            var active = new List<ProgressTargetConnection>();
 
-            // A target that failed gets the same plays again next time: the cursor stays where it was.
-            if (played.Any() && !Apply(played, map, targets))
+            foreach (var target in targets)
+            {
+                if (cursors.ContainsKey(target.Id))
+                {
+                    active.Add(target);
+                }
+                else
+                {
+                    _stateRepository.Insert(new MediaServerSyncState
+                    {
+                        NotificationId = definition.Id,
+                        Kind = MediaServerSyncKind.PlayStateCursor,
+                        WatchOrderId = target.Id,
+                        RemoteName = string.Empty,
+                        RemoteId = string.Empty,
+                        ContentHash = string.Empty,
+                        ItemIds = string.Empty,
+                        LastSyncedAt = started
+                    });
+                }
+            }
+
+            if (active.Empty())
             {
                 return;
             }
 
-            if (cursor == null)
+            // The oldest cursor decides what is read; a target that is further along re-reads plays it already has, which is harmless (progress never goes down).
+            var played = fetch(active.Min(t => cursors[t.Id].LastSyncedAt)).Where(p => p.IsNotNullOrWhiteSpace()).Distinct().ToList();
+            var ok = active.ToDictionary(t => t.Id, _ => true);
+
+            if (played.Any())
             {
-                _stateRepository.Insert(new MediaServerSyncState
-                {
-                    NotificationId = definition.Id,
-                    Kind = MediaServerSyncKind.PlayStateCursor,
-                    RemoteName = string.Empty,
-                    RemoteId = string.Empty,
-                    ContentHash = string.Empty,
-                    ItemIds = string.Empty,
-                    LastSyncedAt = started
-                });
+                Apply(played, map, active, ok);
             }
-            else
+
+            foreach (var target in active.Where(t => ok[t.Id]))
             {
-                cursor.LastSyncedAt = started;
-                _stateRepository.Update(cursor);
+                if (played.Any())
+                {
+                    _statusService.RecordSuccess(target.Id);
+                }
+
+                cursors[target.Id].LastSyncedAt = started;
+                _stateRepository.Update(cursors[target.Id]);
             }
         }
 
@@ -134,8 +166,8 @@ namespace NzbDrone.Core.MediaServerSync
                              .ToList();
         }
 
-        // Returns false when a target could not be updated.
-        private bool Apply(List<string> played, Func<string, string> map, List<IProgressTarget> targets)
+        // Writes the progress to every target that wants the entry; targets that fail are marked false in `ok` and skipped for the rest of the poll.
+        private void Apply(List<string> played, Func<string, string> map, List<ProgressTargetConnection> targets, Dictionary<int, bool> ok)
         {
             // ponytail: loads every series; index series by folder if libraries get big enough for this to matter.
             var playedPaths = played.Select(p => new OsPath(p)).ToList();
@@ -148,7 +180,7 @@ namespace NzbDrone.Core.MediaServerSync
 
             if (candidates.Empty())
             {
-                return true;
+                return;
             }
 
             var seriesById = candidates.ToDictionary(s => s.Id);
@@ -168,28 +200,34 @@ namespace NzbDrone.Core.MediaServerSync
                                          .GroupBy(e => e.SeriesId, e => e.Number)
                                          .ToDictionary(g => g.Key, g => g.Max());
 
-            var success = true;
-
             foreach (var (seriesId, number) in highest)
             {
                 var entry = seriesById[seriesId];
                 var completed = entry.EpisodeCount > 0 && number >= entry.EpisodeCount;
 
-                foreach (var target in targets)
+                // Same rule as for event notifications: a connection with tags only handles entries that share one.
+                foreach (var target in targets.Where(t => ok[t.Id] && (t.Tags.Empty() || t.Tags.Intersect(entry.Tags).Any())))
                 {
                     try
                     {
-                        target.UpdateProgress(entry, number, completed);
+                        target.Target.UpdateProgress(entry, number, completed);
                     }
                     catch (Exception ex)
                     {
-                        success = false;
-                        _logger.Warn(ex, "Failed to write the progress of {0} to {1}", entry.Title, target);
+                        ok[target.Id] = false;
+                        _statusService.RecordFailure(target.Id);
+                        _logger.Warn(ex, "Failed to write the progress of {0} to {1}", entry.Title, target.Name);
                     }
                 }
             }
+        }
 
-            return success;
+        private class ProgressTargetConnection
+        {
+            public int Id { get; init; }
+            public string Name { get; init; }
+            public HashSet<int> Tags { get; init; }
+            public IProgressTarget Target { get; init; }
         }
     }
 }

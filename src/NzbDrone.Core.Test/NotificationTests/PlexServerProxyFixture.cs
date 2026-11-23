@@ -54,6 +54,29 @@ namespace NzbDrone.Core.Test.NotificationTests
         }
 
         [Test]
+        public void should_ask_for_played_items_since_the_cursor()
+        {
+            _getBody = "{\"MediaContainer\":{\"Metadata\":[{\"ratingKey\":\"2\",\"Media\":[{\"Part\":[{\"file\":\"/anime/Show/e1.mkv\"}]}]}]}}";
+
+            var items = Subject.GetPlayedItems(_settings, 4, 4, new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc));
+
+            items.Should().ContainSingle();
+            _sent.Should().ContainSingle().Which.Url.Path.Should().Be("/library/sections/4/all");
+
+            var url = Decoded(_sent[0]);
+            url.Should().Contain("type=4").And.Contain("viewCount>=1").And.Contain("lastViewedAt>=1772323200");
+            _sent[0].RateLimitKey.Should().Be("plex-plex");
+        }
+
+        [Test]
+        public void should_not_filter_on_the_view_date_without_a_cursor()
+        {
+            Subject.GetPlayedItems(_settings, 4, 1, null);
+
+            Decoded(_sent[0]).Should().Contain("viewCount>=1").And.NotContain("lastViewedAt");
+        }
+
+        [Test]
         public void should_remove_collection_item_by_rating_key()
         {
             Subject.RemoveFromCollection(_settings, "33", new[] { "10", "11" });

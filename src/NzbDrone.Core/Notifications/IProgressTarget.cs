@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Notifications
         public static (int Progress, bool Completed)? Decide(Series entry, int watchedEpisodeNumber, bool completed, int remoteProgress, bool remoteCompleted)
         {
             var progress = Math.Max(remoteProgress, watchedEpisodeNumber);
-            var isCompleted = completed || (entry.EpisodeCount > 0 && progress >= entry.EpisodeCount);
+            var isCompleted = completed || remoteCompleted || (entry.EpisodeCount > 0 && progress >= entry.EpisodeCount);
 
             if (progress == remoteProgress && (!isCompleted || remoteCompleted))
             {

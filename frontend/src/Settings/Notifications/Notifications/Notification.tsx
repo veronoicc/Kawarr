@@ -69,7 +69,23 @@ function Notification({
     deleteConnection();
   }, [deleteConnection]);
 
+  const supportsAnyEvent =
+    supportsOnGrab ||
+    supportsOnDownload ||
+    supportsOnUpgrade ||
+    supportsOnImportComplete ||
+    supportsOnRename ||
+    supportsOnSeriesAdd ||
+    supportsOnSeriesDelete ||
+    supportsOnEpisodeFileDelete ||
+    supportsOnEpisodeFileDeleteForUpgrade ||
+    supportsOnHealthIssue ||
+    supportsOnHealthRestored ||
+    supportsOnManualInteractionRequired;
+
+  // Without any supported trigger the connection runs on its own schedule, so it is always on.
   const enabled =
+    !supportsAnyEvent ||
     onGrab ||
     onDownload ||
     onRename ||

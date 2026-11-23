@@ -46,6 +46,26 @@ function NotificationEventItems({
     includeHealthWarnings,
   } = item;
 
+  // Connections that are fed by something other than events (progress write-back) support no trigger at all.
+  const supportsAnyEvent = [
+    supportsOnGrab,
+    supportsOnDownload,
+    supportsOnUpgrade,
+    supportsOnImportComplete,
+    supportsOnRename,
+    supportsOnSeriesAdd,
+    supportsOnSeriesDelete,
+    supportsOnEpisodeFileDelete,
+    supportsOnEpisodeFileDeleteForUpgrade,
+    supportsOnManualInteractionRequired,
+    supportsOnHealthIssue,
+    supportsOnHealthRestored,
+  ].some((supports) => supports.value);
+
+  if (!supportsAnyEvent) {
+    return null;
+  }
+
   return (
     <FormRow>
       <FormLabel>{translate('NotificationTriggers')}</FormLabel>

@@ -268,6 +268,22 @@ namespace NzbDrone.Core.Test.Franchises
         }
 
         [Test]
+        public void should_refresh_watch_orders_of_the_surviving_franchise_after_repointing_entries()
+        {
+            GivenRealFixture(7525);
+            GivenRealFixture(9134);
+
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
+            GivenLibrarySeries(7525, 1);
+            GivenLibrarySeries(9134, 2);
+
+            Subject.Recompute(2);
+
+            Mocker.GetMock<IWatchOrderService>().Verify(w => w.RecomputeReleaseOrder(1), Times.Once());
+            Mocker.GetMock<IWatchOrderService>().Verify(w => w.SyncCommunityOrders(1), Times.Once());
+        }
+
+        [Test]
         public void should_apply_monitor_new_entries_from_add_options_to_a_new_franchise()
         {
             GivenRealFixture(7525);

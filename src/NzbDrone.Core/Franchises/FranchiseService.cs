@@ -116,14 +116,23 @@ namespace NzbDrone.Core.Franchises
                 var franchise = Resolve(entries.Select(s => s.AniDbId), entries.First(), out var changed);
 
                 // A concurrent merge or a stale whole-row write can leave an entry on a deleted franchise: repoint every member.
+                var repointed = false;
+
                 foreach (var entry in entries.Where(s => s.FranchiseId != franchise.Id))
                 {
                     entry.FranchiseId = franchise.Id;
                     _seriesService.SetFranchiseId(entry);
-                    changed = true;
+                    repointed = true;
                 }
 
-                PublishIfChanged(changed);
+                if (repointed)
+                {
+                    // Membership of the surviving franchise changed outside Merge: its release and community orders are stale.
+                    _watchOrderService.RecomputeReleaseOrder(franchise.Id);
+                    _watchOrderService.SyncCommunityOrders(franchise.Id);
+                }
+
+                PublishIfChanged(changed || repointed);
             }
         }
 

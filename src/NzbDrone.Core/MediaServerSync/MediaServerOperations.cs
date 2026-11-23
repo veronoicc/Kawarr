@@ -18,6 +18,9 @@ namespace NzbDrone.Core.MediaServerSync
         bool SyncCollections { get; }
         bool SyncWatchOrderPlaylists { get; }
 
+        // Loads the library lookups now, so an unreachable server fails once per connection instead of once per franchise.
+        void Prepare();
+
         // Item of a series folder (show)
         string FolderId(string path);
 
@@ -70,6 +73,8 @@ namespace NzbDrone.Core.MediaServerSync
 
         public bool SyncCollections => _settings.SyncCollections;
         public bool SyncWatchOrderPlaylists => _settings.SyncWatchOrderPlaylists;
+
+        public void Prepare() => _ = _idByPath.Value;
 
         public string FolderId(string path) => FileId(path);
 
@@ -156,6 +161,12 @@ namespace NzbDrone.Core.MediaServerSync
 
         public bool SyncCollections => _settings.SyncCollections;
         public bool SyncWatchOrderPlaylists => _settings.SyncWatchOrderPlaylists;
+
+        public void Prepare()
+        {
+            _ = _machineId.Value;
+            _ = _sections.Value;
+        }
 
         public string FolderId(string path) => Find(path, s => s.Movie ? null : s.Folders.Value);
 

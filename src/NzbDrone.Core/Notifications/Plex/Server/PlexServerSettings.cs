@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Notifications.Plex.Server
         [FieldToken(TokenField.HelpText, "NotificationsSettingsUpdateMapPathsTo", "serviceName", "Plex")]
         public string MapTo { get; set; }
 
-        [FieldDefinition(10, Label = "NotificationsSettingsSyncCollections", HelpText = "NotificationsSettingsSyncCollectionsHelpText", Type = FieldType.Checkbox)]
+        [FieldDefinition(10, Label = "NotificationsSettingsSyncCollections", HelpText = "NotificationsSettingsSyncCollectionsPlexHelpText", Type = FieldType.Checkbox)]
         [FieldToken(TokenField.HelpText, "NotificationsSettingsSyncCollections", "serviceName", "Plex")]
         public bool SyncCollections { get; set; }
 

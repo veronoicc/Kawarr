@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Notifications.Plex.Server
         public List<PlexSection> GetSections(PlexServerSettings settings)
         {
             var request = BuildRequest("library/sections", HttpMethod.Get, settings);
-            var response = ProcessRequest(request);
+            var response = ProcessRequest(request, true);
 
             CheckForError(response);
 

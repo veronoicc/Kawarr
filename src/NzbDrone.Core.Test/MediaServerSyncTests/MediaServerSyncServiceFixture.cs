@@ -269,6 +269,22 @@ namespace NzbDrone.Core.Test.MediaServerSyncTests
         }
 
         [Test]
+        public void should_warn_once_per_connection_when_the_server_is_unreachable()
+        {
+            var plex = UsePlex();
+
+            _franchises.Add(new Franchise { Id = 2, Title = "Other" });
+            _plex.Setup(p => p.GetMachineIdentifier(plex)).Throws(new PlexException("down"));
+            _plex.Setup(p => p.GetSections(plex)).Throws(new PlexException("down"));
+
+            Subject.Sync(new[] { 1, 2 });
+
+            ExceptionVerification.ExpectedWarns(1);
+            _plex.Verify(p => p.GetMachineIdentifier(plex), Times.Once());
+            _plex.Verify(p => p.CreateCollection(It.IsAny<PlexServerSettings>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never());
+        }
+
+        [Test]
         public void should_replace_plex_playlist_when_order_changed()
         {
             var plex = UsePlex();

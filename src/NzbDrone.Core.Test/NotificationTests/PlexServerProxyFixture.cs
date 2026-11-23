@@ -16,6 +16,7 @@ namespace NzbDrone.Core.Test.NotificationTests
     {
         private readonly PlexServerSettings _settings = new() { Host = "plex", AuthToken = "secret" };
         private List<HttpRequest> _sent;
+        private string _getBody = string.Empty;
 
         [SetUp]
         public void Setup()
@@ -30,8 +31,37 @@ namespace NzbDrone.Core.Test.NotificationTests
                   {
                       _sent.Add(r);
 
-                      return new HttpResponse(r, new HttpHeader(), r.Method == HttpMethod.Post ? "{\"MediaContainer\":{\"Metadata\":[{\"ratingKey\":\"900\"}]}}" : string.Empty);
+                      return new HttpResponse(r, new HttpHeader(), r.Method == HttpMethod.Post ? "{\"MediaContainer\":{\"Metadata\":[{\"ratingKey\":\"900\"}]}}" : _getBody);
                   });
+        }
+
+        [Test]
+        public void should_parse_section_items_with_locations_and_files()
+        {
+            _getBody = "{\"MediaContainer\":{\"Metadata\":[" +
+                       "{\"ratingKey\":\"1\",\"title\":\"Show\",\"Location\":[{\"id\":5,\"path\":\"/anime/Show\"}]}," +
+                       "{\"ratingKey\":\"2\",\"title\":\"Ep\",\"Media\":[{\"Part\":[{\"file\":\"/anime/Show/e1.mkv\"}]}]}]}}";
+
+            var items = Subject.GetSectionItems(_settings, 4, 2);
+
+            items.Should().HaveCount(2);
+            items[0].Id.Should().Be("1");
+            items[0].Locations.Should().ContainSingle().Which.Path.Should().Be("/anime/Show");
+            items[1].Media.Should().ContainSingle().Which.Parts.Should().ContainSingle().Which.File.Should().Be("/anime/Show/e1.mkv");
+            _sent.Should().ContainSingle().Which.Url.Path.Should().Be("/library/sections/4/all");
+            Decoded(_sent[0]).Should().Contain("type=2");
+            _sent[0].RateLimitKey.Should().Be("plex-plex");
+        }
+
+        [Test]
+        public void should_remove_collection_item_by_rating_key()
+        {
+            Subject.RemoveFromCollection(_settings, "33", new[] { "10", "11" });
+
+            _sent.Should().HaveCount(2);
+            _sent.Should().OnlyContain(r => r.Method == HttpMethod.Delete);
+            _sent[0].Url.Path.Should().Be("/library/collections/33/items/10");
+            _sent[1].Url.Path.Should().Be("/library/collections/33/items/11");
         }
 
         private static string Decoded(HttpRequest request) => Uri.UnescapeDataString(request.Url.FullUri);

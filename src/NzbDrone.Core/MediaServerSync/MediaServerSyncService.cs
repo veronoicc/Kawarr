@@ -191,6 +191,8 @@ namespace NzbDrone.Core.MediaServerSync
 
         private void SyncConnection(int notificationId, IMediaServerOperations ops, List<int> franchiseIds)
         {
+            ops.Prepare();
+
             var franchises = _franchiseService.All().ToDictionary(f => f.Id);
 
             // Franchises that were merged away or deleted: their remote objects go too.

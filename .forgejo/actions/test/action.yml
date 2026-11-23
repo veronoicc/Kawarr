@@ -19,7 +19,7 @@ runs:
   using: 'composite'
   steps:
     - name: Setup .NET
-      uses: https://github.com/actions/setup-dotnet@v6
+      uses: ./.forgejo/actions/setup-dotnet
 
     - name: Setup Test Variables
       shell: bash

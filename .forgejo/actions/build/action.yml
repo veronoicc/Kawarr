@@ -29,7 +29,7 @@ runs:
           ${{ runner.os }}-nuget-
 
     - name: Setup .NET
-      uses: https://github.com/actions/setup-dotnet@v6
+      uses: ./.forgejo/actions/setup-dotnet
 
     - name: Setup Environment Variables
       id: variables
@@ -37,7 +37,7 @@ runs:
       run: |
         DOTNET_VERSION=$(jq -r '.sdk.version' global.json)
 
-        echo "SDK_PATH=${{ env.DOTNET_ROOT }}/sdk/${DOTNET_VERSION}" >> "$FORGEJO_ENV"
+        echo "SDK_PATH=${DOTNET_ROOT}/sdk/${DOTNET_VERSION}" >> "$FORGEJO_ENV"
         echo "KAWARR_VERSION=${{ inputs.version }}" >> "$FORGEJO_ENV"
         echo "BRANCH=${{ inputs.branch }}" >> "$FORGEJO_ENV"
 

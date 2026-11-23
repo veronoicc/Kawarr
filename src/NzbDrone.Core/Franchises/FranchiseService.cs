@@ -28,6 +28,8 @@ namespace NzbDrone.Core.Franchises
         Franchise Get(int id);
         List<Franchise> All();
         Franchise Update(Franchise franchise);
+        Franchise SetPathIfEmpty(int franchiseId, string path);
+        void MovePath(int franchiseId, string sourcePath, string destinationPath);
     }
 
     public class FranchiseService : IFranchiseService, IHandleAsync<ConfigSavedEvent>
@@ -216,6 +218,36 @@ namespace NzbDrone.Core.Franchises
             _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
 
             return updated;
+        }
+
+        // The first entry added in the franchise layout fixes the franchise folder; later entries join it.
+        public Franchise SetPathIfEmpty(int franchiseId, string path)
+        {
+            // A franchise merge can have removed it since it was resolved; the entries keep their own paths then.
+            var franchise = _franchiseRepository.Find(franchiseId);
+
+            if (franchise != null && franchise.Path.IsNullOrWhiteSpace())
+            {
+                franchise.Path = path;
+
+                // Path only: a full update could overwrite a concurrent PUT of the user settings.
+                _franchiseRepository.SetFields(franchise, f => f.Path);
+            }
+
+            return franchise;
+        }
+
+        // The franchise folder moved: follow it, unless the franchise folder is somewhere else than the moved folder.
+        public void MovePath(int franchiseId, string sourcePath, string destinationPath)
+        {
+            var franchise = _franchiseRepository.Find(franchiseId);
+
+            if (franchise?.Path.IsNotNullOrWhiteSpace() == true && franchise.Path.PathEquals(sourcePath))
+            {
+                franchise.Path = destinationPath;
+                _franchiseRepository.SetFields(franchise, f => f.Path);
+                _eventAggregator.PublishEvent(new FranchiseUpdatedEvent());
+            }
         }
 
         // Finds or creates the franchise for the BFS membership of the start entries, merging franchises that the BFS joins.

@@ -58,7 +58,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_replace_reserved_device_name_in_series_folder(string title, string expected)
         {
             _series.Title = title;
-            _namingConfig.SeriesFolderFormat = "{Series.Title}";
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = "{Series.Title}";
 
             Subject.GetSeriesFolder(_series).Should().Be($"{expected}");
         }

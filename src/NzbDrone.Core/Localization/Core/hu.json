@@ -1976,8 +1976,6 @@
     "SeriesEditRootFolderHelpText": "A sorozatok ugyanabba a gyökérmappába való áthelyezése használható a sorozatmappák átnevezésére, hogy megfeleljenek a frissített címnek vagy elnevezési formátumnak",
     "SeriesEditor": "Sorozatszerkesztő",
     "SeriesFinale": "Sorozat finálé",
-    "SeriesFolderFormat": "Sorozat mappa formátum",
-    "SeriesFolderFormatHelpText": "Új sorozat hozzáadásakor vagy sorozatszerkesztőn keresztüli mozgatásakor használatos",
     "SeriesFolderImportedTooltip": "Az epizód a sorozat mappájából importálva",
     "SeriesFootNote": "Opcionálisan szabályozható a maximális bájtméretre csonkítás, beleértve az ellipszist (...) is. A végéről történő csonkítás (pl. {Sorozatcím:30}) és az elejéről történő csonkítás (pl. {Sorozatcím:-30}) egyaránt támogatott.",
     "SeriesID": "Sorozat ID",

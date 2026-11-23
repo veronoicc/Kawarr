@@ -14,7 +14,6 @@ namespace NzbDrone.Core.Organizer
             CustomColonReplacementFormat = string.Empty,
             MultiEpisodeStyle = MultiEpisodeStyle.PrefixedRange,
             EpisodeFormat = DefaultEpisodeFormat,
-            SeriesFolderFormat = "{Series Title}",
             FranchiseFolderFormat = "{Franchise Title}",
             EntryFolderFormat = "{Entry Title} [anidb-{AniDB Id}]",
             UnmappedFolderFormat = "{Entry Title}",
@@ -33,7 +32,6 @@ namespace NzbDrone.Core.Organizer
         public string CustomColonReplacementFormat { get; set; }
         public MultiEpisodeStyle MultiEpisodeStyle { get; set; }
         public string EpisodeFormat { get; set; }
-        public string SeriesFolderFormat { get; set; }
         public string FranchiseFolderFormat { get; set; }
         public string EntryFolderFormat { get; set; }
         public string UnmappedFolderFormat { get; set; }

@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeFileMovingServiceTests
                   .Returns(@"C:\Test\TV\Series\Season 01\File Name.avi".AsOsAgnostic());
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.BuildSeasonPath(It.IsAny<Series>(), It.IsAny<int>()))
+                  .Setup(s => s.BuildEpisodeFolder(It.IsAny<Series>(), It.IsAny<List<Episode>>(), It.IsAny<NamingConfig>()))
                   .Returns(@"C:\Test\TV\Series\Season 01".AsOsAgnostic());
 
             var rootFolder = @"C:\Test\TV\".AsOsAgnostic();
@@ -124,15 +124,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeFileMovingServiceTests
             _localEpisode.Episodes[0].TmdbSeasonNumber = 2;
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetOutputSeasonNumber(It.IsAny<IEnumerable<Episode>>(), It.IsAny<NamingConfig>()))
-                  .Returns(2);
-
-            Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.BuildSeasonPath(It.IsAny<Series>(), 1))
-                  .Returns(season1);
-
-            Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.BuildSeasonPath(It.IsAny<Series>(), 2))
+                  .Setup(s => s.BuildEpisodeFolder(It.IsAny<Series>(), It.IsAny<List<Episode>>(), It.IsAny<NamingConfig>()))
                   .Returns(season2);
 
             Mocker.GetMock<IBuildFileNames>()

@@ -30,6 +30,7 @@ namespace NzbDrone.Core.Tv
         List<Series> FindAllByTitle(string title, int year);
         Series FindByTitleInexact(string title);
         Series FindByPath(string path);
+        List<Series> FindAllByPath(string path);
         void DeleteSeries(List<int> seriesIds, bool deleteFiles, bool addImportListExclusion);
         List<Series> GetAllSeries();
         List<Series> GetSeriesByStatus(SeriesStatusType status);
@@ -193,6 +194,14 @@ namespace NzbDrone.Core.Tv
             return _seriesRepository.FindByPath(path);
         }
 
+        // Every entry whose path is this folder: several entries of a franchise share one folder.
+        public List<Series> FindAllByPath(string path)
+        {
+            var ids = _seriesRepository.AllSeriesPaths().Where(s => s.Value.PathEquals(path)).Select(s => s.Key).ToList();
+
+            return ids.Any() ? _seriesRepository.Get(ids).ToList() : new List<Series>();
+        }
+
         public List<Series> FindAllByTitle(string title, int year)
         {
             return _seriesRepository.FindAllByTitle(title.CleanSeriesTitle(), year);
@@ -201,6 +210,9 @@ namespace NzbDrone.Core.Tv
         public void DeleteSeries(List<int> seriesIds, bool deleteFiles, bool addImportListExclusion)
         {
             var series = _seriesRepository.Get(seriesIds).ToList();
+
+            // Before the rows go: handlers that must act on the stored files of an entry whose folder is shared
+            _eventAggregator.PublishEvent(new SeriesDeletingEvent(series, deleteFiles));
             _seriesRepository.DeleteMany(seriesIds);
             _eventAggregator.PublishEvent(new SeriesDeletedEvent(series, deleteFiles, addImportListExclusion));
         }

@@ -26,6 +26,9 @@ namespace NzbDrone.Core.Organizer
         string BuildFileName(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
         string BuildFilePath(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
         string BuildSeasonPath(Series series, int seasonNumber);
+        string BuildEpisodeFolder(Series series, List<Episode> episodes, NamingConfig namingConfig = null);
+        string GetSeriesPath(Series series, NamingConfig namingConfig = null);
+        string GetFranchisePath(Series series, NamingConfig namingConfig = null);
         int GetOutputSeasonNumber(IEnumerable<Episode> episodes, NamingConfig namingConfig = null);
         string GetSeriesFolder(Series series, NamingConfig namingConfig = null);
         string GetSeriesFolder(Series series, string title, NamingConfig namingConfig = null);
@@ -242,11 +245,85 @@ namespace NzbDrone.Core.Organizer
 
             namingConfig ??= _namingConfigService.GetConfig();
 
-            var seasonPath = BuildSeasonPath(series, GetOutputSeasonNumber(episodes, namingConfig));
-            var remainingPathLength = LongPathSupport.MaxFilePathLength - seasonPath.GetByteCount() - 1;
+            var episodeFolder = BuildEpisodeFolder(series, episodes, namingConfig);
+            var remainingPathLength = LongPathSupport.MaxFilePathLength - episodeFolder.GetByteCount() - 1;
+
+            if (UsesSeparateMovieFolder(series, namingConfig) && namingConfig.RenameEpisodes && episodes.All(e => e.EpisodeType == AniDbEpisodeType.Regular))
+            {
+                // A movie in its own folder is named after the movie, not after an episode of a franchise.
+                return Path.Combine(episodeFolder, GetMovieName(series, namingConfig) + extension);
+            }
+
             var fileName = BuildFileName(episodes, series, episodeFile, extension, remainingPathLength, namingConfig, customFormats);
 
-            return Path.Combine(seasonPath, fileName);
+            return Path.Combine(episodeFolder, fileName);
+        }
+
+        // The folder an episode file belongs in: season folder of the output numbering, below the unmapped folder when the
+        // episode has no number in the output numbering (franchise layout); movies sit in the entry path without a season folder.
+        public string BuildEpisodeFolder(Series series, List<Episode> episodes, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            var mapped = episodes.All(e => IsOutputMapped(e, namingConfig));
+            var regularOnly = episodes.All(e => e.EpisodeType == AniDbEpisodeType.Regular);
+
+            if (series.Format == AnimeFormat.Movie && regularOnly && (UsesSeparateMovieFolder(series, namingConfig) || !mapped))
+            {
+                return series.Path;
+            }
+
+            var basePath = series.Path;
+
+            if (!mapped && namingConfig.FolderGrouping == FolderGrouping.Franchise)
+            {
+                basePath = Path.Combine(basePath, GetUnmappedFolder(series, namingConfig));
+            }
+
+            return BuildSeasonPath(basePath, series, GetOutputSeasonNumber(episodes, namingConfig));
+        }
+
+        public string GetSeriesPath(Series series, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            if (UsesSeparateMovieFolder(series, namingConfig))
+            {
+                return Path.Combine(namingConfig.MovieRootFolder, GetMovieName(series, namingConfig));
+            }
+
+            // Franchise layout: every entry of the franchise shares the franchise folder, once it has been fixed by the first entry.
+            if (namingConfig.FolderGrouping == FolderGrouping.Franchise && series.FranchiseId > 0 && series.RootFolderPath.IsNotNullOrWhiteSpace())
+            {
+                var franchisePath = _franchiseRepository.Find(series.FranchiseId)?.Path;
+
+                if (franchisePath.IsNotNullOrWhiteSpace() && series.RootFolderPath.IsParentPath(franchisePath))
+                {
+                    return franchisePath;
+                }
+            }
+
+            return Path.Combine(series.RootFolderPath, GetSeriesFolder(series, namingConfig));
+        }
+
+        // The franchise folder this entry would fix for its franchise, null when the entry does not live in one (entry layout, own movie folder).
+        public string GetFranchisePath(Series series, NamingConfig namingConfig = null)
+        {
+            namingConfig ??= _namingConfigService.GetConfig();
+
+            if (namingConfig.FolderGrouping != FolderGrouping.Franchise || UsesSeparateMovieFolder(series, namingConfig) || series.RootFolderPath.IsNullOrWhiteSpace())
+            {
+                return null;
+            }
+
+            return Path.Combine(series.RootFolderPath, GetFranchiseFolder(series, namingConfig));
+        }
+
+        private static bool UsesSeparateMovieFolder(Series series, NamingConfig namingConfig)
+        {
+            return series.Format == AnimeFormat.Movie &&
+                   namingConfig.MovieLayout == MovieLayout.SeparateMovieFolder &&
+                   namingConfig.MovieRootFolder.IsNotNullOrWhiteSpace();
         }
 
         public int GetOutputSeasonNumber(IEnumerable<Episode> episodes, NamingConfig namingConfig = null)
@@ -261,8 +338,11 @@ namespace NzbDrone.Core.Organizer
 
         public string BuildSeasonPath(Series series, int seasonNumber)
         {
-            var path = series.Path;
+            return BuildSeasonPath(series.Path, series, seasonNumber);
+        }
 
+        private string BuildSeasonPath(string path, Series series, int seasonNumber)
+        {
             if (series.SeasonFolder)
             {
                 var seasonFolder = GetSeasonFolder(series, seasonNumber);
@@ -282,23 +362,12 @@ namespace NzbDrone.Core.Organizer
 
         public string GetSeriesFolder(Series series, string title, NamingConfig namingConfig = null)
         {
-            if (namingConfig == null)
-            {
-                namingConfig = _namingConfigService.GetConfig();
-            }
+            namingConfig ??= _namingConfigService.GetConfig();
 
-            var tokenHandlers = new Dictionary<string, Func<TokenMatch, string>>(FileNameBuilderTokenEqualityComparer.Instance);
+            // One shared folder per franchise, or one folder per AniDB entry.
+            var format = namingConfig.FolderGrouping == FolderGrouping.Franchise ? namingConfig.FranchiseFolderFormat : namingConfig.EntryFolderFormat;
 
-            AddSeriesTokens(tokenHandlers, series, title);
-            AddIdTokens(tokenHandlers, series);
-
-            var folderName = ReplaceTokens(namingConfig.SeriesFolderFormat, tokenHandlers, namingConfig);
-
-            folderName = CleanFolderName(folderName);
-            folderName = ReplaceReservedDeviceNames(folderName);
-            folderName = folderName.Replace("{ellipsis}", "...");
-
-            return folderName;
+            return RenderFolder(format, series, namingConfig, title);
         }
 
         public string GetSeasonFolder(Series series, int seasonNumber, NamingConfig namingConfig = null)
@@ -354,11 +423,11 @@ namespace NzbDrone.Core.Organizer
             return RenderFolder(namingConfig.MovieFormat, series, namingConfig);
         }
 
-        private string RenderFolder(string format, Series series, NamingConfig namingConfig)
+        private string RenderFolder(string format, Series series, NamingConfig namingConfig, string title = null)
         {
             var tokenHandlers = new Dictionary<string, Func<TokenMatch, string>>(FileNameBuilderTokenEqualityComparer.Instance);
 
-            AddSeriesTokens(tokenHandlers, series, series.Title);
+            AddSeriesTokens(tokenHandlers, series, title ?? series.Title);
             AddIdTokens(tokenHandlers, series);
 
             var folderName = ReplaceTokens(format, tokenHandlers, namingConfig);
@@ -524,6 +593,16 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Series CleanTitleTheWithoutYear}"] = m => Truncate(CleanTitleThe(TitleWithoutYear(title)), m.CustomFormat);
             tokenHandlers["{Series TitleFirstCharacter}"] = m => Truncate(TitleFirstCharacter(TitleThe(title)), m.CustomFormat);
             tokenHandlers["{Series Year}"] = m => series.Year.ToString();
+        }
+
+        private static bool IsOutputMapped(Episode episode, NamingConfig namingConfig)
+        {
+            return namingConfig.OutputNumbering switch
+            {
+                OutputNumbering.Tmdb => episode.TmdbSeasonNumber.HasValue && episode.TmdbEpisodeNumber.HasValue,
+                OutputNumbering.Tvdb => episode.TvdbSeasonNumber.HasValue && episode.TvdbEpisodeNumber.HasValue,
+                _ => true
+            };
         }
 
         private static (int Season, int Episode) GetOutputNumber(Episode episode, NamingConfig namingConfig)

@@ -182,8 +182,8 @@ namespace NzbDrone.Core.MediaFiles
         {
             var episodeFolder = Path.GetDirectoryName(filePath);
 
-            // Same season as BuildFilePath, otherwise a stray AniDB-numbered season folder gets created and reported to extras
-            var seasonFolder = _buildFileNames.BuildSeasonPath(series, _buildFileNames.GetOutputSeasonNumber(episodes, null));
+            // Same folder as BuildFilePath (output season, unmapped folder), otherwise a stray AniDB-numbered season folder gets created and reported to extras
+            var seasonFolder = _buildFileNames.BuildEpisodeFolder(series, episodes);
             var seriesFolder = series.Path;
             var rootFolder = _rootFolderService.GetBestRootFolderPath(seriesFolder);
 

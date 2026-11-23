@@ -24,15 +24,31 @@ namespace NzbDrone.Core.Validation.Paths
                 return true;
             }
 
-            context.MessageFormatter.AppendArgument("path", context.PropertyValue.ToString());
+            var path = context.PropertyValue.ToString();
 
-            dynamic instance = context.ParentContext.InstanceToValidate;
-            var instanceId = (int)instance.Id;
+            context.MessageFormatter.AppendArgument("path", path);
+
+            var instance = context.ParentContext.InstanceToValidate;
+            var instanceId = (int)instance.GetType().GetProperty("Id").GetValue(instance);
 
             // Skip the path for this series and any invalid paths
-            return !_seriesService.GetAllSeriesPaths().Any(s => s.Key != instanceId &&
-                                                                s.Value.IsPathValid(PathValidationType.CurrentOs) &&
-                                                                s.Value.PathEquals(context.PropertyValue.ToString()));
+            var sharing = _seriesService.GetAllSeriesPaths()
+                                        .Where(s => s.Key != instanceId &&
+                                                    s.Value.IsPathValid(PathValidationType.CurrentOs) &&
+                                                    s.Value.PathEquals(path))
+                                        .Select(s => s.Key)
+                                        .ToList();
+
+            if (sharing.Empty())
+            {
+                return true;
+            }
+
+            // The entries of one franchise share the franchise folder. Without a franchise id yet (API add) the
+            // check is repeated by the add validator once the franchise is resolved.
+            var franchiseId = instance.GetType().GetProperty("FranchiseId")?.GetValue(instance) as int? ?? 0;
+
+            return franchiseId == 0 || _seriesService.GetSeries(sharing).All(s => s.FranchiseId == franchiseId);
         }
     }
 }

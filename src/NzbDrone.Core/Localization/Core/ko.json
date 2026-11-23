@@ -2040,8 +2040,6 @@
     "SeriesEditRootFolderHelpText": "시리즈를 같은 루트 폴더로 옮기면 바뀐 제목이나 이름 형식에 맞게 시리즈 폴더 이름을 바꿀 수 있습니다",
     "SeriesEditor": "시리즈 편집기",
     "SeriesFinale": "시리즈 마지막 회",
-    "SeriesFolderFormat": "시리즈 폴더 형식",
-    "SeriesFolderFormatHelpText": "새 시리즈를 추가하거나 시리즈 편집기로 시리즈를 옮길 때 사용합니다",
     "SeriesFolderImportedTooltip": "시리즈 폴더에서 에피소드를 가져왔습니다",
     "SeriesFootNote": "말줄임표(`...`)를 포함한 최대 바이트 수로 잘라 낼 수 있습니다(선택 사항). 끝에서 자르기(예: `{Series Title:30}`)와 앞에서 자르기(예: `{Series Title:-30}`)를 모두 지원합니다.",
     "SeriesID": "시리즈 ID",

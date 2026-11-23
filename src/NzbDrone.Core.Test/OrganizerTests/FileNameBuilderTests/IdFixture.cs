@@ -32,7 +32,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_add_imdb_id()
         {
-            _namingConfig.SeriesFolderFormat = "{Series Title} ({ImdbId})";
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = "{Series Title} ({ImdbId})";
 
             Subject.GetSeriesFolder(_series)
                    .Should().Be($"Series Title ({_series.ImdbId})");
@@ -41,7 +42,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_add_tvdb_id()
         {
-            _namingConfig.SeriesFolderFormat = "{Series Title} ({TvdbId})";
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = "{Series Title} ({TvdbId})";
 
             Subject.GetSeriesFolder(_series)
                    .Should().Be($"Series Title ({_series.TvdbId})");
@@ -50,7 +52,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_add_tmdb_id()
         {
-            _namingConfig.SeriesFolderFormat = "{Series Title} ({TmdbId})";
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = "{Series Title} ({TmdbId})";
 
             Subject.GetSeriesFolder(_series)
                 .Should().Be($"Series Title ({_series.TmdbId})");

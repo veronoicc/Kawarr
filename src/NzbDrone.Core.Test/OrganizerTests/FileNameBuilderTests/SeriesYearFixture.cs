@@ -40,7 +40,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.Title = title;
             _series.Year = year;
-            _namingConfig.SeriesFolderFormat = "{Series Year}\\{Series Title}";
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = "{Series Year}\\{Series Title}";
 
             Subject.GetSeriesFolder(_series).Should().Be(expected);
         }

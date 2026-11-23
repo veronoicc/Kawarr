@@ -31,7 +31,6 @@ namespace Sonarr.Api.V3.Config
 
             SharedValidator.RuleFor(c => c.MultiEpisodeStyle).InclusiveBetween(0, 5);
             SharedValidator.RuleFor(c => c.AnimeEpisodeFormat).ValidEpisodeFormat();
-            SharedValidator.RuleFor(c => c.SeriesFolderFormat).ValidSeriesFolderFormat();
             SharedValidator.RuleFor(c => c.SeasonFolderFormat).ValidSeasonFolderFormat();
             SharedValidator.RuleFor(c => c.FranchiseFolderFormat).ValidFranchiseFolderFormat();
             SharedValidator.RuleFor(c => c.EntryFolderFormat).ValidAnimeFolderFormat();
@@ -91,9 +90,7 @@ namespace Sonarr.Api.V3.Config
                     ? null
                     : animeMultiEpisodeSampleResult.FileName;
 
-            sampleResource.SeriesFolderExample = nameSpec.SeriesFolderFormat.IsNullOrWhiteSpace()
-                ? null
-                : _filenameSampleService.GetSeriesFolderSample(nameSpec);
+            sampleResource.SeriesFolderExample = _filenameSampleService.GetSeriesFolderSample(nameSpec);
 
             sampleResource.SeasonFolderExample = nameSpec.SeasonFolderFormat.IsNullOrWhiteSpace()
                 ? null

@@ -2279,8 +2279,6 @@
   "SeriesEditRootFolderHelpText": "Moving anime to the same root folder can be used to rename anime folders to match updated title or naming format",
   "SeriesEditor": "Anime Editor",
   "SeriesFinale": "Anime Finale",
-  "SeriesFolderFormat": "Anime Folder Format",
-  "SeriesFolderFormatHelpText": "Used when adding a new anime or moving anime via the anime editor",
   "SeriesFolderImportedTooltip": "Episode imported from anime folder",
   "SeriesFootNote": "Optionally control truncation to a maximum number of bytes including ellipsis (`...`). Truncating from the end (e.g. `{Series Title:30}`) or the beginning (e.g. `{Series Title:-30}`) are both supported.",
   "SeriesID": "Anime ID",

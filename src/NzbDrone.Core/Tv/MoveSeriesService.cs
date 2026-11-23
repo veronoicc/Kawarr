@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
@@ -16,6 +19,7 @@ namespace NzbDrone.Core.Tv
     {
         private readonly ISeriesService _seriesService;
         private readonly IBuildFileNames _filenameBuilder;
+        private readonly IFranchiseService _franchiseService;
         private readonly IDiskProvider _diskProvider;
         private readonly IDiskTransferService _diskTransferService;
         private readonly IEventAggregator _eventAggregator;
@@ -23,6 +27,7 @@ namespace NzbDrone.Core.Tv
 
         public MoveSeriesService(ISeriesService seriesService,
                                  IBuildFileNames filenameBuilder,
+                                 IFranchiseService franchiseService,
                                  IDiskProvider diskProvider,
                                  IDiskTransferService diskTransferService,
                                  IEventAggregator eventAggregator,
@@ -30,18 +35,23 @@ namespace NzbDrone.Core.Tv
         {
             _seriesService = seriesService;
             _filenameBuilder = filenameBuilder;
+            _franchiseService = franchiseService;
             _diskProvider = diskProvider;
             _diskTransferService = diskTransferService;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
+        // A folder shared by several entries (franchise layout) moves once and takes every entry that uses it along:
+        // moving only one of them would leave its siblings' files behind a path that no longer points at them.
         private void MoveSingleSeries(Series series, string sourcePath, string destinationPath, int? index = null, int? total = null)
         {
+            var siblings = _seriesService.FindAllByPath(sourcePath).Where(s => s.Id != series.Id).ToList();
+
             if (!sourcePath.IsPathValid(PathValidationType.CurrentOs))
             {
                 _logger.Warn("Folder '{0}' for '{1}' is invalid, unable to move series. Try moving files manually", sourcePath, series.Title);
-                UpdatePath(series.Id, destinationPath);
+                UpdatePaths(series, siblings, sourcePath, destinationPath);
                 return;
             }
 
@@ -50,12 +60,12 @@ namespace NzbDrone.Core.Tv
                 if (_diskProvider.FolderExists(destinationPath))
                 {
                     _logger.Debug("Folder '{0}' for '{1}' does not exist, but '{2}' does, assuming the move already completed.", sourcePath, series.Title, destinationPath);
-                    UpdatePath(series.Id, destinationPath);
+                    UpdatePaths(series, siblings, sourcePath, destinationPath);
                 }
                 else
                 {
                     _logger.Warn("Folder '{0}' for '{1}' does not exist and '{2}' was not found either, updating the series path anyway. Try moving files manually", sourcePath, series.Title, destinationPath);
-                    UpdatePath(series.Id, destinationPath);
+                    UpdatePaths(series, siblings, sourcePath, destinationPath);
                 }
 
                 return;
@@ -70,10 +80,15 @@ namespace NzbDrone.Core.Tv
                 _logger.ProgressInfo("Moving {0} from '{1}' to '{2}'", series.Title, sourcePath, destinationPath);
             }
 
+            if (siblings.Any())
+            {
+                _logger.Info("'{0}' is shared with {1}, they are moved along", sourcePath, string.Join(", ", siblings.Select(s => s.Title)));
+            }
+
             if (sourcePath.PathEquals(destinationPath))
             {
                 _logger.ProgressInfo("{0} is already in the specified location '{1}'.", series, destinationPath);
-                UpdatePath(series.Id, destinationPath);
+                UpdatePaths(series, siblings, sourcePath, destinationPath);
                 return;
             }
 
@@ -86,9 +101,12 @@ namespace NzbDrone.Core.Tv
 
                 _logger.ProgressInfo("{0} moved successfully to {1}", series.Title, destinationPath);
 
-                UpdatePath(series.Id, destinationPath);
+                var moved = UpdatePaths(series, siblings, sourcePath, destinationPath);
 
-                _eventAggregator.PublishEvent(new SeriesMovedEvent(series, sourcePath, destinationPath));
+                foreach (var entry in moved)
+                {
+                    _eventAggregator.PublishEvent(new SeriesMovedEvent(entry, sourcePath, destinationPath));
+                }
             }
             catch (IOException ex)
             {
@@ -103,13 +121,29 @@ namespace NzbDrone.Core.Tv
             }
         }
 
-        private void UpdatePath(int seriesId, string path)
+        private Series UpdatePath(int seriesId, string path)
         {
             var series = _seriesService.GetSeries(seriesId);
 
             series.Path = path;
             series.PendingPath = null;
-            _seriesService.UpdateSeries(series);
+
+            return _seriesService.UpdateSeries(series);
+        }
+
+        // The moved entry, every entry that shared its folder, and the franchise folder all follow the folder.
+        private List<Series> UpdatePaths(Series series, List<Series> siblings, string sourcePath, string destinationPath)
+        {
+            var moved = new List<Series> { UpdatePath(series.Id, destinationPath) };
+
+            moved.AddRange(siblings.Select(s => UpdatePath(s.Id, destinationPath)));
+
+            if (series.FranchiseId > 0)
+            {
+                _franchiseService.MovePath(series.FranchiseId, sourcePath, destinationPath);
+            }
+
+            return moved;
         }
 
         public void Execute(MoveSeriesCommand message)
@@ -129,7 +163,11 @@ namespace NzbDrone.Core.Tv
             {
                 var s = seriesToMove[index];
                 var series = _seriesService.GetSeries(s.SeriesId);
-                var destinationPath = Path.Combine(destinationRootFolder, _filenameBuilder.GetSeriesFolder(series));
+
+                // RootFolderPath is not stored: it is the destination of this move
+                series.RootFolderPath = destinationRootFolder;
+
+                var destinationPath = _filenameBuilder.GetSeriesPath(series);
 
                 MoveSingleSeries(series, s.SourcePath, destinationPath, index, seriesToMove.Count);
             }

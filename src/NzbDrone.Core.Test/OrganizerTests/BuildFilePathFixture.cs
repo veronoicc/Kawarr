@@ -1,9 +1,15 @@
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
+using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.CustomFormats;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Organizer;
+using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
@@ -20,6 +26,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
         public void Setup()
         {
             _namingConfig = NamingConfig.Default;
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
 
             Mocker.GetMock<INamingConfigService>()
                   .Setup(c => c.GetConfig()).Returns(_namingConfig);
@@ -80,6 +87,133 @@ namespace NzbDrone.Core.Test.OrganizerTests
             _namingConfig.SeasonFolderFormat = "{Series Title} Season {season:0}";
 
             Subject.BuildFilePath(fakeEpisodes, fakeSeries, fakeEpisodeFile, ".mkv").Should().Be(expectedPath.AsOsAgnostic());
+        }
+
+        private Series GivenOreimoSequel()
+        {
+            _namingConfig.FolderGrouping = FolderGrouping.Franchise;
+            _namingConfig.RenameEpisodes = true;
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(f => f.Find(5))
+                  .Returns(new Franchise { Id = 5, Title = "Oreimo" });
+
+            Mocker.GetMock<IQualityDefinitionService>()
+                  .Setup(v => v.Get(It.IsAny<Quality>()))
+                  .Returns<Quality>(v => Quality.DefaultQualityDefinitions.First(c => c.Quality == v));
+
+            Mocker.GetMock<ICustomFormatService>()
+                  .Setup(v => v.All())
+                  .Returns(new List<CustomFormat>());
+
+            return new Series
+            {
+                Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai.",
+                AniDbId = 9134,
+                FranchiseId = 5,
+                Format = AnimeFormat.TvSeries,
+                Year = 2013,
+                Path = @"C:\Test\Oreimo".AsOsAgnostic(),
+                SeasonFolder = true,
+                Seasons = new List<Season>()
+            };
+        }
+
+        private static Episode GivenEpisode(int? tmdbSeason, int? tmdbEpisode)
+        {
+            return new Episode
+            {
+                Title = "Episode Title",
+                SeasonNumber = 1,
+                EpisodeNumber = 1,
+                AbsoluteEpisodeNumber = 13,
+                EpisodeType = AniDbEpisodeType.Regular,
+                TmdbSeasonNumber = tmdbSeason,
+                TmdbEpisodeNumber = tmdbEpisode
+            };
+        }
+
+        private static EpisodeFile GivenFile()
+        {
+            return new EpisodeFile { Quality = new QualityModel(Quality.WEBDL1080p), ReleaseGroup = "SubsPlease" };
+        }
+
+        [Test]
+        public void should_put_mapped_entry_in_the_tmdb_season_folder_of_the_franchise()
+        {
+            var series = GivenOreimoSequel();
+
+            var path = Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv");
+
+            path.Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), "Season 02", "Oreimo - S02E01 - Episode Title"));
+        }
+
+        [Test]
+        public void should_put_unmapped_episode_in_the_unmapped_folder_of_the_franchise()
+        {
+            var series = GivenOreimoSequel();
+
+            var path = Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv");
+
+            path.Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01", "Oreimo - S01E01 - Episode Title"));
+        }
+
+        [Test]
+        public void should_not_use_the_unmapped_folder_in_entry_layout()
+        {
+            var series = GivenOreimoSequel();
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+
+            var path = Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv");
+
+            path.Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), "Season 01", "Oreimo - S01E01 - Episode Title"));
+        }
+
+        [Test]
+        public void should_put_a_movie_in_its_own_movie_folder()
+        {
+            var series = GivenOreimoSequel();
+            var movieRoot = @"C:\Test\Movies".AsOsAgnostic();
+
+            series.Format = AnimeFormat.Movie;
+            series.Title = "Kimetsu no Yaiba Movie";
+            series.Path = Path.Combine(movieRoot, "Kimetsu no Yaiba Movie (2020)");
+            _namingConfig.MovieRootFolder = movieRoot;
+            _namingConfig.MovieLayout = MovieLayout.SeparateMovieFolder;
+
+            Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv")
+                   .Should().Be(Path.Combine(series.Path, "Kimetsu no Yaiba Movie (2013).mkv"));
+
+            series.RootFolderPath = @"C:\Test\TV".AsOsAgnostic();
+            Subject.GetSeriesPath(series).Should().Be(Path.Combine(movieRoot, "Kimetsu no Yaiba Movie (2013)"));
+        }
+
+        [Test]
+        public void should_put_an_unmapped_movie_in_the_franchise_folder_root()
+        {
+            var series = GivenOreimoSequel();
+
+            series.Format = AnimeFormat.Movie;
+
+            Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv")
+                   .Should().StartWith(series.Path + Path.DirectorySeparatorChar + "Oreimo - S01E01");
+        }
+
+        [Test]
+        public void should_use_the_franchise_folder_as_series_path()
+        {
+            var series = GivenOreimoSequel();
+            var root = @"C:\Test".AsOsAgnostic();
+            series.RootFolderPath = root;
+
+            Subject.GetSeriesPath(series).Should().Be(Path.Combine(root, "Oreimo"));
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(f => f.Find(5))
+                  .Returns(new Franchise { Id = 5, Title = "Oreimo", Path = Path.Combine(root, "Renamed Folder") });
+
+            Subject.GetSeriesPath(series).Should().Be(Path.Combine(root, "Renamed Folder"));
+            Subject.GetFranchisePath(series).Should().Be(Path.Combine(root, "Oreimo"));
         }
     }
 }

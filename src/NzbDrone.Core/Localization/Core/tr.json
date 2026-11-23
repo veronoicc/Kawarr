@@ -1857,8 +1857,6 @@
     "SeriesEditRootFolderHelpText": "Diziyi aynı kök klasöre taşımak, dizi klasörlerinin güncellenen başlık veya adlandırma biçimiyle eşleşecek şekilde yeniden adlandırılmasında kullanılabilir",
     "SeriesEditor": "Dizi Düzenleyici",
     "SeriesFinale": "Dizi Finali",
-    "SeriesFolderFormat": "Dizi Klasör Formatı",
-    "SeriesFolderFormatHelpText": "Yeni bir dizi eklerken veya dizi düzenleyicisi aracılığıyla diziyi taşırken kullanılır",
     "SeriesFolderImportedTooltip": "Bölüm dizi klasöründen içe aktarıldı",
     "SeriesFootNote": "İsteğe bağlı olarak, üç nokta (`...`) dahil maksimum bayt sayısına göre kısaltmayı kontrol edin. Sondan (örn. `{Series Title:30}`) veya baştan (örn. `{Series Title:-30}`) kısaltma desteklenir.",
     "SeriesID": "Dizi Kimliği",

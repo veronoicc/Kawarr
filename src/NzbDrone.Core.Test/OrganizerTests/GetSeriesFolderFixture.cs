@@ -27,9 +27,10 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [TestCase("Venture Bros.", "{Series.Title}", "Venture.Bros")]
         [TestCase(".hack", "{Series.Title}", "hack")]
         [TestCase("30 Rock", ".{Series.Title}.", "30.Rock")]
-        public void should_use_seriesFolderFormat_to_build_folder_name(string seriesTitle, string format, string expected)
+        public void should_use_entryFolderFormat_to_build_folder_name(string seriesTitle, string format, string expected)
         {
-            _namingConfig.SeriesFolderFormat = format;
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = format;
 
             var series = new Series { Title = seriesTitle };
 

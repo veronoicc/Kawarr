@@ -2079,8 +2079,6 @@
     "SeriesEditRootFolderHelpText": "Series verplaatsen naar dezelfde hoofdmap kan worden gebruikt om seriesmappen te hernoemen naar een bijgewerkte titel of naamgevingsformaat",
     "SeriesEditor": "Serie-editor",
     "SeriesFinale": "Serie-finale",
-    "SeriesFolderFormat": "Seriemapformaat",
-    "SeriesFolderFormatHelpText": "Gebruikt bij het toevoegen van een nieuwe serie of het verplaatsen van series via de serie-editor",
     "SeriesFolderImportedTooltip": "Aflevering geïmporteerd uit seriemap",
     "SeriesFootNote": "Optioneel de afkapping instellen op een maximaal aantal bytes, inclusief ellipsis (`...`). Afkappen van het einde (bijv. `{Series Title:30}`) of het begin (bijv. `{Series Title:-30}`) worden beide ondersteund.",
     "SeriesID": "Serie-ID",

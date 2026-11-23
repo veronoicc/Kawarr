@@ -1884,8 +1884,6 @@
     "SeriesEditRootFolderHelpText": "Siirtämällä sarjat niiden nykyiseen juurikansioon voidaan niiden kansioiden nimet päivittää vastaamaan päivittynyttä nimikettä tai nimeämiskaavaa.",
     "SeriesEditor": "Sarjojen muokkaus",
     "SeriesFinale": "Sarjan päätösjakso",
-    "SeriesFolderFormat": "Sarjakansioiden kaava",
-    "SeriesFolderFormatHelpText": "Käytetään kun lisätään uusia sarjoja tai siirretään vanhoja kun niiden tietoja muokataan.",
     "SeriesFolderImportedTooltip": "Jakso tuotiin sarjakansiosta",
     "SeriesFootNote": "Vaihtoehtoisesti voit hallita lyhennystä tavujen enimmäismäärän perusteella, ellipsi (...) mukaan lukien. Sekä lyhennystä lopusta (esim. \"{Sarjan nimi:30}\"), että alusta (esim. \"{Sarjan nimi:-30}\") tuetaan.",
     "SeriesID": "Sarjan ID",

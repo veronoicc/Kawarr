@@ -98,14 +98,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
     [setNamingModalOpen, setNamingModalOptions]
   );
 
-  const handleSeriesFolderNamingModalOpenClick = useCallback(() => {
-    setNamingModalOpen();
-
-    setNamingModalOptions({
-      name: 'seriesFolderFormat',
-    });
-  }, [setNamingModalOpen, setNamingModalOptions]);
-
   const handleSeasonFolderNamingModalOpenClick = useCallback(() => {
     setNamingModalOpen();
 
@@ -197,8 +189,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
 
   const animeEpisodeFormatHelpTexts = [];
   const animeEpisodeFormatErrors = [];
-  const seriesFolderFormatHelpTexts = [];
-  const seriesFolderFormatErrors = [];
   const seasonFolderFormatHelpTexts = [];
   const seasonFolderFormatErrors = [];
   const specialsFolderFormatHelpTexts = [];
@@ -229,14 +219,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
       animeEpisodeFormatHelpTexts.push(
         `${translate('Special')}: ${examples.animeSpecialExample}`
       );
-    }
-
-    if (examples.seriesFolderExample) {
-      seriesFolderFormatHelpTexts.push(
-        `${translate('Example')}: ${examples.seriesFolderExample}`
-      );
-    } else {
-      seriesFolderFormatErrors.push({ message: translate('InvalidFormat') });
     }
 
     if (examples.seasonFolderExample) {
@@ -418,35 +400,6 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
               />
             </FormRow>
           ))}
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>{translate('SeriesFolderFormat')}</FormLabel>
-
-            <FormInputHelpText text={translate('SeriesFolderFormatHelpText')} />
-
-            {seriesFolderFormatHelpTexts.map((text, index) => (
-              <FormInputHelpText key={index} text={text} />
-            ))}
-
-            <FormInput
-              inputClassName={styles.namingInput}
-              type={inputTypes.TEXT}
-              name="seriesFolderFormat"
-              buttons={
-                <FormInputButton
-                  onPress={handleSeriesFolderNamingModalOpenClick}
-                >
-                  ?
-                </FormInputButton>
-              }
-              onChange={handleInputChange}
-              {...settings.seriesFolderFormat}
-              errors={[
-                ...seriesFolderFormatErrors,
-                ...settings.seriesFolderFormat.errors,
-              ]}
-            />
-          </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
             <FormLabel>{translate('SeasonFolderFormat')}</FormLabel>

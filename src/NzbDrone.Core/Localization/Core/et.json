@@ -1898,8 +1898,6 @@
     "SeriesEditRootFolderHelpText": "Sarjade teisaldamist samasse juurkausta saab kasutada sarja kaustade ümbernimetamiseks vastavalt uuendatud pealkirjale või nimevormingule",
     "SeriesEditor": "Sarjade redaktor",
     "SeriesFinale": "Sarja viimane episood",
-    "SeriesFolderFormat": "Sarja kausta vorming",
-    "SeriesFolderFormatHelpText": "Kasutatakse uue sarja lisamisel või sarja teisaldamisel sarjade redaktori kaudu",
     "SeriesFolderImportedTooltip": "Episood imporditi sarja kaustast",
     "SeriesFootNote": "Vajadusel saab piirata teksti pikkust maksimaalse baitide arvuni, kaasa arvatud kolmpunkt (...). Toetatud on nii lõpust kärpimine (nt {Series Title:30}) kui ka algusest kärpimine (nt {Series Title:-30}).",
     "SeriesID": "Sarja ID",

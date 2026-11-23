@@ -51,6 +51,10 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.GetFilesBySeries(It.IsAny<int>()))
                   .Returns(new List<EpisodeFile>());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindAllByPath(It.IsAny<string>()))
+                  .Returns(new List<Series>());
         }
 
         private void GivenRootFolder(params string[] subfolders)

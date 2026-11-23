@@ -7,6 +7,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
@@ -153,7 +154,7 @@ namespace NzbDrone.Core.Test.RootFolderTests
         [Test]
         public void should_get_unmapped_folders_inside_letter_subfolder()
         {
-            _namingConfig.SeriesFolderFormat = "{Series TitleFirstCharacter}\\{Series Title}".AsOsAgnostic();
+            _namingConfig.FranchiseFolderFormat = "{Series TitleFirstCharacter}\\{Series Title}".AsOsAgnostic();
 
             var rootFolderPath = @"C:\Test\TV".AsOsAgnostic();
             var rootFolder = Builder<RootFolder>.CreateNew()
@@ -190,6 +191,39 @@ namespace NzbDrone.Core.Test.RootFolderTests
             var unmappedFolders = Subject.Get(rootFolder.Id, false).UnmappedFolders;
 
             unmappedFolders.Count.Should().Be(3);
+        }
+
+        [Test]
+        public void should_treat_franchise_path_as_mapped()
+        {
+            var rootFolderPath = @"C:\Test\TV".AsOsAgnostic();
+            var rootFolder = Builder<RootFolder>.CreateNew()
+                                                .With(r => r.Path = rootFolderPath)
+                                                .Build();
+
+            var franchiseFolder = Path.Combine(rootFolderPath, "Oreimo");
+            var otherFolder = Path.Combine(rootFolderPath, "Not Added");
+
+            Mocker.GetMock<IRootFolderRepository>()
+                  .Setup(s => s.Get(It.IsAny<int>()))
+                  .Returns(rootFolder);
+
+            // No entry has this path itself: only the franchise does
+            Mocker.GetMock<ISeriesRepository>()
+                  .Setup(s => s.AllSeriesPaths())
+                  .Returns(new Dictionary<int, string>());
+
+            Mocker.GetMock<IFranchiseRepository>()
+                  .Setup(s => s.All())
+                  .Returns(new List<Franchise> { new Franchise { Id = 1, Title = "Oreimo", Path = franchiseFolder }, new Franchise { Id = 2, Title = "No path yet" } });
+
+            Mocker.GetMock<IDiskProvider>()
+                  .Setup(s => s.GetDirectories(rootFolder.Path))
+                  .Returns(new[] { franchiseFolder, otherFolder });
+
+            var unmappedFolders = Subject.Get(rootFolder.Id, false).UnmappedFolders;
+
+            unmappedFolders.Should().ContainSingle().Which.Name.Should().Be("Not Added");
         }
     }
 }

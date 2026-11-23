@@ -7,7 +7,6 @@ public class NamingExampleResource
     public string? AnimeEpisodeExample { get; set; }
     public string? AnimeMultiEpisodeExample { get; set; }
     public string? AnimeSpecialExample { get; set; }
-    public string? SeriesFolderExample { get; set; }
     public string? FranchiseFolderExample { get; set; }
     public string? EntryFolderExample { get; set; }
     public string? UnmappedFolderExample { get; set; }
@@ -30,7 +29,6 @@ public static class NamingConfigResourceMapper
             CustomColonReplacementFormat = model.CustomColonReplacementFormat,
             MultiEpisodeStyle = (int)model.MultiEpisodeStyle,
             EpisodeFormat = model.EpisodeFormat,
-            SeriesFolderFormat = model.SeriesFolderFormat,
             FranchiseFolderFormat = model.FranchiseFolderFormat,
             EntryFolderFormat = model.EntryFolderFormat,
             UnmappedFolderFormat = model.UnmappedFolderFormat,
@@ -56,7 +54,6 @@ public static class NamingConfigResourceMapper
             ColonReplacementFormat = (ColonReplacementFormat)resource.ColonReplacementFormat,
             CustomColonReplacementFormat = resource.CustomColonReplacementFormat ?? "",
             EpisodeFormat = resource.EpisodeFormat,
-            SeriesFolderFormat = resource.SeriesFolderFormat,
             FranchiseFolderFormat = resource.FranchiseFolderFormat,
             EntryFolderFormat = resource.EntryFolderFormat,
             UnmappedFolderFormat = resource.UnmappedFolderFormat,

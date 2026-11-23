@@ -48,7 +48,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_truncate_series_title(string format, string expected)
         {
             _series.Title = "The Fantastic Life of Mr. Sisko";
-            _namingConfig.SeriesFolderFormat = format;
+            _namingConfig.FolderGrouping = FolderGrouping.Entry;
+            _namingConfig.EntryFolderFormat = format;
 
             var result = Subject.GetSeriesFolder(_series, _namingConfig);
             result.Should().Be(expected);

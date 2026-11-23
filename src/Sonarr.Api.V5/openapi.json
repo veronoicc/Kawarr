@@ -5704,13 +5704,6 @@
             }
           },
           {
-            "name": "seriesFolderFormat",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "seasonFolderFormat",
             "in": "query",
             "schema": {
@@ -11699,10 +11692,6 @@
             "type": "string",
             "nullable": true
           },
-          "seriesFolderExample": {
-            "type": "string",
-            "nullable": true
-          },
           "franchiseFolderExample": {
             "type": "string",
             "nullable": true
@@ -11756,10 +11745,6 @@
             "format": "int32"
           },
           "episodeFormat": {
-            "type": "string",
-            "nullable": true
-          },
-          "seriesFolderFormat": {
             "type": "string",
             "nullable": true
           },

@@ -2079,8 +2079,6 @@
     "SeriesEditRootFolderHelpText": "Przeniesienie serialu do tego samego folderu głównego może służyć do zmiany nazw folderów seriali zgodnie z nowym tytułem lub formatem nazewnictwa",
     "SeriesEditor": "Edytor seriali",
     "SeriesFinale": "Finał serialu",
-    "SeriesFolderFormat": "Format folderu serialu",
-    "SeriesFolderFormatHelpText": "Używane przy dodawaniu nowego serialu lub przenoszeniu seriali przez edytor seriali",
     "SeriesFolderImportedTooltip": "Odcinek zaimportowany z folderu serialu",
     "SeriesFootNote": "Opcjonalnie kontroluj obcinanie do maksymalnej liczby bajtów, łącznie z wielokropkiem (`...`). Obsługiwane jest obcinanie od końca (np. `{Series Title:30}`) lub od początku (np. `{Series Title:-30}`).",
     "SeriesID": "ID serialu",

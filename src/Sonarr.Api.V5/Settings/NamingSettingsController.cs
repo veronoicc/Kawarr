@@ -28,7 +28,6 @@ public class NamingSettingsController : RestController<NamingSettingsResource>
 
         SharedValidator.RuleFor(c => c.MultiEpisodeStyle).InclusiveBetween(0, 5);
         SharedValidator.RuleFor(c => c.EpisodeFormat).ValidEpisodeFormat();
-        SharedValidator.RuleFor(c => c.SeriesFolderFormat).ValidSeriesFolderFormat();
         SharedValidator.RuleFor(c => c.FranchiseFolderFormat).ValidFranchiseFolderFormat();
         SharedValidator.RuleFor(c => c.EntryFolderFormat).ValidAnimeFolderFormat();
         SharedValidator.RuleFor(c => c.UnmappedFolderFormat).ValidAnimeFolderFormat();
@@ -91,10 +90,6 @@ public class NamingSettingsController : RestController<NamingSettingsResource>
         var animeSpecialSampleResult = _filenameSampleService.GetAnimeSpecialSample(nameSpec);
 
         sampleResource.AnimeSpecialExample = animeSpecialSampleResult.FileName.IsNullOrWhiteSpace() ? null : animeSpecialSampleResult.FileName;
-
-        sampleResource.SeriesFolderExample = nameSpec.SeriesFolderFormat.IsNullOrWhiteSpace()
-            ? null
-            : _filenameSampleService.GetSeriesFolderSample(nameSpec);
 
         sampleResource.FranchiseFolderExample = nameSpec.FranchiseFolderFormat.IsNullOrWhiteSpace()
             ? null

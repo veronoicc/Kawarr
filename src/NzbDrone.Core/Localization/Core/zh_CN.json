@@ -1748,8 +1748,6 @@
     "SeriesEditRootFolderHelpText": "将系列移动到相同的根文件夹可用于重命名系列文件夹以匹配已更新的标题或命名格式",
     "SeriesEditor": "节目编辑",
     "SeriesFinale": "大结局",
-    "SeriesFolderFormat": "剧集文件夹格式",
-    "SeriesFolderFormatHelpText": "添加新剧集或移动剧集时使用剧集编辑器",
     "SeriesFolderImportedTooltip": "从剧集文件夹导入的集",
     "SeriesID": "剧集ID",
     "SeriesIndexFooterContinuing": "未完结（已下载已更新且监控的集）",

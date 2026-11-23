@@ -15,7 +15,6 @@ export interface NamingSettingsModel {
   customColonReplacementFormat: string;
   multiEpisodeStyle: number;
   episodeFormat: string;
-  seriesFolderFormat: string;
   franchiseFolderFormat: string;
   entryFolderFormat: string;
   unmappedFolderFormat: string;
@@ -32,7 +31,6 @@ export interface NamingExamples {
   animeEpisodeExample: string;
   animeMultiEpisodeExample: string;
   animeSpecialExample: string;
-  seriesFolderExample: string;
   franchiseFolderExample: string;
   entryFolderExample: string;
   unmappedFolderExample: string;

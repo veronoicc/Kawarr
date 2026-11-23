@@ -2018,8 +2018,6 @@
     "SeriesEditRootFolderHelpText": "Le déplacement d'une série vers le même dossier racine peut être utilisé pour renommer les dossiers de séries afin qu'ils correspondent au titre ou au format de dénomination mis à jour",
     "SeriesEditor": "Éditeur de la série",
     "SeriesFinale": "Le final de la série",
-    "SeriesFolderFormat": "Format du dossier de série",
-    "SeriesFolderFormatHelpText": "Utilisé lors de l'ajout d'une nouvelle série ou du déplacement d'une série via l'éditeur de séries",
     "SeriesFolderImportedTooltip": "Épisode importé du dossier de la série",
     "SeriesFootNote": "Contrôlez éventuellement la troncature à un nombre maximum d'octets, y compris les points de suspension (`...`). La troncature de la fin (par exemple `{Series Title:30}`) ou du début (par exemple `{Series Title:-30}`) sont toutes deux prises en charge.",
     "SeriesID": "ID de série",

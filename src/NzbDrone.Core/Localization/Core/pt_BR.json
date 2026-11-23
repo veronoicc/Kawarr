@@ -2079,8 +2079,6 @@
     "SeriesEditRootFolderHelpText": "Mover séries para a mesma pasta raiz pode ser usado para renomear pastas de séries para corresponder ao título atualizado ou formato de nomenclatura",
     "SeriesEditor": "Editor de séries",
     "SeriesFinale": "Final da Série",
-    "SeriesFolderFormat": "Formato de Pasta das Séries",
-    "SeriesFolderFormatHelpText": "Usado ao adicionar uma nova série ou mover uma série por meio do editor de séries",
     "SeriesFolderImportedTooltip": "Episódio importado da pasta da série",
     "SeriesFootNote": "Opcionalmente, controle o truncamento para um número máximo de bytes, incluindo reticências (`...`). Truncar do final (por exemplo, `{Series Title:30}`) ou do início (por exemplo, `{Series Title:-30}`) é suportado.",
     "SeriesID": "ID da Série",

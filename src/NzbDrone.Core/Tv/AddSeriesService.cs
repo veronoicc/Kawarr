@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using FluentValidation;
 using FluentValidation.Results;
@@ -60,10 +59,11 @@ namespace NzbDrone.Core.Tv
             }
 
             newSeries = AddMetadata(newSeries);
-            newSeries = SetPropertiesAndValidate(newSeries);
 
-            // FranchiseId is set before the insert so the row is never stored without it.
-            _franchiseService.GetOrCreateForSeries(newSeries);
+            // The franchise (and with it FranchiseId) is resolved first: the franchise folder is the path of every entry in it.
+            var franchise = _franchiseService.GetOrCreateForSeries(newSeries);
+
+            newSeries = SetPropertiesAndValidate(newSeries, franchise);
 
             _logger.Info("Adding Series {0} Path: [{1}]", newSeries, newSeries.Path);
             _seriesService.AddSeries(newSeries);
@@ -122,10 +122,9 @@ namespace NzbDrone.Core.Tv
                     }
 
                     var series = AddMetadata(s);
-                    series = SetPropertiesAndValidate(series);
+                    var franchise = _franchiseService.GetOrCreateForSeries(series);
+                    series = SetPropertiesAndValidate(series, franchise);
                     series.Added = added;
-
-                    _franchiseService.GetOrCreateForSeries(series);
 
                     seriesToAdd.Add(series);
                 }
@@ -214,12 +213,14 @@ namespace NzbDrone.Core.Tv
             }
         }
 
-        private Series SetPropertiesAndValidate(Series newSeries)
+        private Series SetPropertiesAndValidate(Series newSeries, Franchise franchise)
         {
+            string franchisePath = null;
+
             if (string.IsNullOrWhiteSpace(newSeries.Path))
             {
-                var folderName = _fileNameBuilder.GetSeriesFolder(newSeries);
-                newSeries.Path = Path.Combine(newSeries.RootFolderPath, folderName);
+                newSeries.Path = _fileNameBuilder.GetSeriesPath(newSeries);
+                franchisePath = _fileNameBuilder.GetFranchisePath(newSeries);
             }
 
             newSeries.CleanTitle = newSeries.Title.CleanSeriesTitle();
@@ -236,6 +237,12 @@ namespace NzbDrone.Core.Tv
             if (!validationResult.IsValid)
             {
                 throw new ValidationException(validationResult.Errors);
+            }
+
+            // The first entry fixes the franchise folder; sequels added later find it through GetSeriesPath.
+            if (franchisePath != null)
+            {
+                _franchiseService.SetPathIfEmpty(franchise.Id, franchisePath);
             }
 
             return newSeries;

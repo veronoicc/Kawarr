@@ -1864,8 +1864,6 @@
     "SeriesEditRootFolderHelpText": "העברת סדרות לאותה תיקיית שורש יכולה לשמש לשינוי שם של תיקיות סדרות כדי להתאים לכותרת המעודכנת או לפורמט השמות",
     "SeriesEditor": "עורך הסדרות",
     "SeriesFinale": "סיום סדרה",
-    "SeriesFolderFormat": "פורמט תיקיית סדרה",
-    "SeriesFolderFormatHelpText": "בשימוש בעת הוספת סדרה חדשה או העברת סדרה דרך עורך הסדרות",
     "SeriesFolderImportedTooltip": "פרק יובא מתיקיית הסדרה",
     "SeriesFootNote": "אופציונלי: שלוט בקיטוע עד למספר מקסימלי של בתים כולל שלוש נקודות (`...`). קיטוע מהסוף (למשל `{Series Title:30}`) או מההתחלה (למשל `{Series Title:-30}`) שניהם נתמכים.",
     "SeriesID": "מזהה סדרה",

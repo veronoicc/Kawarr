@@ -400,7 +400,6 @@ export interface NamingModalOptions {
   name: keyof Pick<
     NamingSettingsModel,
     | 'episodeFormat'
-    | 'seriesFolderFormat'
     | 'franchiseFolderFormat'
     | 'entryFolderFormat'
     | 'unmappedFolderFormat'

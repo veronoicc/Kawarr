@@ -2081,8 +2081,6 @@
     "SeriesEditRootFolderHelpText": "Moure sèries a la mateixa carpeta arrel es pot utilitzar per a canviar el nom de les carpetes de sèries per a coincidir amb el títol o el format de nom actualitzat",
     "SeriesEditor": "Editor de sèries",
     "SeriesFinale": "Final de sèrie",
-    "SeriesFolderFormat": "Format de carpeta de sèries",
-    "SeriesFolderFormatHelpText": "S'utilitza quan s'afegeix una sèrie nova o es mou una sèrie a través de l'editor de sèries",
     "SeriesFolderImportedTooltip": "Episodi importat de la carpeta de la sèrie",
     "SeriesFootNote": "Opcionalment controla la truncament a un nombre màxim de bytes incloent el·lipsi (`...`). Truncant des del final (ex. `{Series Title:30}`) o des del començament (ex. `{Series Title:-30}`) són compatibles.",
     "SeriesID": "ID de la sèrie",

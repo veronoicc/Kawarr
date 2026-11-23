@@ -2013,8 +2013,6 @@
     "SeriesEditRootFolderHelpText": "Verschieben von Serien in denselben Stammordner kann verwendet werden, um Serienordner umzubenennen, damit sie mit dem geänderten Titel oder dem Namensformat übereinstimmen",
     "SeriesEditor": "Serieneditor",
     "SeriesFinale": "Serienfinale",
-    "SeriesFolderFormat": "Serienordnerformat",
-    "SeriesFolderFormatHelpText": "Wird verwendet, wenn eine neue Serie hinzugefügt oder über den Serieneditor verschoben wird",
     "SeriesFolderImportedTooltip": "Folge aus Serienordner importiert",
     "SeriesFootNote": "Optional das Kürzen auf eine maximale Anzahl von Bytes einschließlich Auslassungspunkten (\"...\") beschränken. Das Abschneiden vom Ende (z. B. \"{Serientitel:30}\") oder vom Anfang (z. B. \"{Serientitel:-30}\") wird beides unterstützt.",
     "SeriesID": "Serien-ID",

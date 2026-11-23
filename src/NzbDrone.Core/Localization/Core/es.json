@@ -2063,8 +2063,6 @@
     "SeriesEditRootFolderHelpText": "Mover series a la misma carpeta raíz se puede usar para renombrar carpetas de series para coincidir el título actualizado o el formato de nombrado",
     "SeriesEditor": "Editor de serie",
     "SeriesFinale": "Final de serie",
-    "SeriesFolderFormat": "Formato de carpeta de serie",
-    "SeriesFolderFormatHelpText": "Usado cuando se añade una nueva serie o se mueve la serie a través del editor de serie",
     "SeriesFolderImportedTooltip": "Episodio importado de la carpeta de serie",
     "SeriesFootNote": "Opcionalmente controla el truncamiento hasta un número máximo de bytes, incluyendo elipsis (`...`). Está soportado truncar tanto desde el final (p. ej. `{Título de serie:30}`) como desde el principio (p. ej. `{Título de serie:-30}`).",
     "SeriesID": "ID de serie",

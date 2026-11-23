@@ -48,8 +48,8 @@ namespace NzbDrone.Core.Test.TvTests
         private void GivenValidPath()
         {
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeriesFolder(It.IsAny<Series>(), null))
-                  .Returns<Series, NamingConfig>((c, n) => c.Title);
+                  .Setup(s => s.GetSeriesPath(It.IsAny<Series>(), null))
+                  .Returns<Series, NamingConfig>((c, n) => Path.Combine(c.RootFolderPath, c.Title));
 
             Mocker.GetMock<IAddSeriesValidator>()
                   .Setup(s => s.Validate(It.IsAny<Series>()))

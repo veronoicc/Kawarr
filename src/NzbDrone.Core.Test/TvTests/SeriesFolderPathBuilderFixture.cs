@@ -29,8 +29,8 @@ namespace NzbDrone.Core.Test.TvTests
         public void GivenSeriesFolderName(string name)
         {
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeriesFolder(_series, null))
-                  .Returns(name);
+                  .Setup(s => s.GetSeriesPath(_series, null))
+                  .Returns(() => Path.Combine(_series.RootFolderPath, name));
         }
 
         public void GivenExistingRootFolder(string rootFolder)

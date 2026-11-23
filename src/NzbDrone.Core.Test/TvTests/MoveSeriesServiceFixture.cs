@@ -5,6 +5,7 @@ using FizzWare.NBuilder;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
@@ -50,6 +51,10 @@ namespace NzbDrone.Core.Test.TvTests
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.GetSeries(It.IsAny<int>()))
                   .Returns(_series);
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindAllByPath(It.IsAny<string>()))
+                  .Returns(new List<Series>());
 
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.FolderExists(It.IsAny<string>()))
@@ -107,7 +112,7 @@ namespace NzbDrone.Core.Test.TvTests
                   .Verify(v => v.TransferFolder(_command.SourcePath, _command.DestinationPath, TransferMode.Move), Times.Once());
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Verify(v => v.GetSeriesFolder(It.IsAny<Series>(), null), Times.Never());
+                  .Verify(v => v.GetSeriesPath(It.IsAny<Series>(), null), Times.Never());
         }
 
         [Test]
@@ -117,8 +122,8 @@ namespace NzbDrone.Core.Test.TvTests
             var expectedPath = Path.Combine(_bulkCommand.DestinationRootFolder, seriesFolder);
 
             Mocker.GetMock<IBuildFileNames>()
-                    .Setup(s => s.GetSeriesFolder(It.IsAny<Series>(), null))
-                    .Returns(seriesFolder);
+                    .Setup(s => s.GetSeriesPath(It.IsAny<Series>(), null))
+                    .Returns(expectedPath);
 
             Subject.Execute(_bulkCommand);
 
@@ -223,6 +228,66 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+        }
+
+        private Series GivenSharedFolderWithSibling()
+        {
+            var sibling = Builder<Series>.CreateNew()
+                                         .With(s => s.Id = 2)
+                                         .With(s => s.FranchiseId = 5)
+                                         .With(s => s.Path = _command.SourcePath)
+                                         .Build();
+
+            _series.FranchiseId = 5;
+            _series.Path = _command.SourcePath;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.GetSeries(2))
+                  .Returns(sibling);
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.FindAllByPath(_command.SourcePath))
+                  .Returns(new List<Series> { _series, sibling });
+
+            return sibling;
+        }
+
+        [Test]
+        public void should_move_shared_folder_once_and_update_every_entry_and_the_franchise()
+        {
+            var sibling = GivenSharedFolderWithSibling();
+
+            Subject.Execute(_command);
+
+            Mocker.GetMock<IDiskTransferService>()
+                  .Verify(v => v.TransferFolder(_command.SourcePath, _command.DestinationPath, TransferMode.Move), Times.Once());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == sibling.Id && s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+
+            Mocker.GetMock<ISeriesService>()
+                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == _series.Id && s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Verify(v => v.MovePath(5, _command.SourcePath, _command.DestinationPath), Times.Once());
+        }
+
+        [Test]
+        public void should_leave_sibling_entries_alone_when_the_shared_folder_move_fails()
+        {
+            var sibling = GivenSharedFolderWithSibling();
+
+            GivenFailedMove();
+
+            Subject.Execute(_command);
+
+            ExceptionVerification.ExpectedErrors(1);
+
+            Mocker.GetMock<ISeriesService>()
+                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == sibling.Id), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+
+            Mocker.GetMock<IFranchiseService>()
+                  .Verify(v => v.MovePath(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         }
     }
 }

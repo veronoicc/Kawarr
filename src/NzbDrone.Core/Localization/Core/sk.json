@@ -2053,8 +2053,6 @@
     "SeriesEditRootFolderHelpText": "Presunutie seriálov do rovnakého koreňového priečinka je možné použiť na premenovanie priečinkov seriálov tak, aby zodpovedali aktualizovanému názvu alebo formátu pomenovania",
     "SeriesEditor": "Editor seriálov",
     "SeriesFinale": "Finále seriálu",
-    "SeriesFolderFormat": "Formát priečinka seriálu",
-    "SeriesFolderFormatHelpText": "Používa sa pri pridávaní nového seriálu alebo presúvaní seriálov cez editor seriálov",
     "SeriesFolderImportedTooltip": "Epizóda importovaná z priečinka seriálu",
     "SeriesFootNote": "Voliteľne môžete obmedziť skrátenie na maximálny počet bajtov vrátane trojbodky (`...`). Podporované je skrátenie od konca (napr. `{Series Title:30}`) aj od začiatku (napr. `{Series Title:-30}`).",
     "SeriesID": "ID seriálu",

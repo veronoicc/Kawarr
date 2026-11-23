@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Tv
                 return Path.Combine(series.RootFolderPath, relativePath);
             }
 
-            return Path.Combine(series.RootFolderPath, _fileNameBuilder.GetSeriesFolder(series));
+            return _fileNameBuilder.GetSeriesPath(series);
         }
 
         private string GetExistingRelativePath(Series series)

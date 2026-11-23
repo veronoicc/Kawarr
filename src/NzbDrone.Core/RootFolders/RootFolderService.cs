@@ -8,6 +8,7 @@ using NzbDrone.Common;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Franchises;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Tv;
 
@@ -29,6 +30,7 @@ namespace NzbDrone.Core.RootFolders
         private readonly IDiskProvider _diskProvider;
         private readonly ISeriesRepository _seriesRepository;
         private readonly INamingConfigService _namingConfigService;
+        private readonly IFranchiseRepository _franchiseRepository;
         private readonly Logger _logger;
 
         private readonly ICached<string> _cache;
@@ -50,6 +52,7 @@ namespace NzbDrone.Core.RootFolders
                                  IDiskProvider diskProvider,
                                  ISeriesRepository seriesRepository,
                                  INamingConfigService namingConfigService,
+                                 IFranchiseRepository franchiseRepository,
                                  ICacheManager cacheManager,
                                  Logger logger)
         {
@@ -57,6 +60,7 @@ namespace NzbDrone.Core.RootFolders
             _diskProvider = diskProvider;
             _seriesRepository = seriesRepository;
             _namingConfigService = namingConfigService;
+            _franchiseRepository = franchiseRepository;
             _logger = logger;
 
             _cache = cacheManager.GetCache<string>(GetType());
@@ -151,7 +155,9 @@ namespace NzbDrone.Core.RootFolders
                 return results;
             }
 
-            var subFolderDepth = _namingConfigService.GetConfig().SeriesFolderFormat.Count(f => f == Path.DirectorySeparatorChar);
+            var namingConfig = _namingConfigService.GetConfig();
+            var folderFormat = namingConfig.FolderGrouping == FolderGrouping.Franchise ? namingConfig.FranchiseFolderFormat : namingConfig.EntryFolderFormat;
+            var subFolderDepth = folderFormat.Count(f => f == Path.DirectorySeparatorChar);
             var possibleSeriesFolders = _diskProvider.GetDirectories(path).ToList();
 
             if (subFolderDepth > 0)
@@ -162,7 +168,9 @@ namespace NzbDrone.Core.RootFolders
                 }
             }
 
-            var unmappedFolders = possibleSeriesFolders.Except(seriesPaths.Select(s => s.Value), PathEqualityComparer.Instance).ToList();
+            // A franchise folder is mapped as well: it holds the files of several entries, each of which has it as its path.
+            var mappedPaths = seriesPaths.Select(s => s.Value).Concat(_franchiseRepository.All().Select(f => f.Path).Where(p => p.IsNotNullOrWhiteSpace()));
+            var unmappedFolders = possibleSeriesFolders.Except(mappedPaths, PathEqualityComparer.Instance).ToList();
 
             foreach (var unmappedFolder in unmappedFolders)
             {

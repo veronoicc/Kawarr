@@ -67,8 +67,9 @@ runs:
     - name: Install dotnet-stack
       if: ${{ inputs.binary_path != '' }}
       shell: bash
+      # Diagnostics only: a failed download must not fail the job (DumpStacks tolerates a missing tool)
       run: |
-        dotnet tool install dotnet-stack --tool-path "$RUNNER_TEMP/dotnet-tools"
+        dotnet tool install dotnet-stack --tool-path "$RUNNER_TEMP/dotnet-tools" || echo "::warning::dotnet-stack unavailable, no stack dumps"
         echo "$RUNNER_TEMP/dotnet-tools" >> "$FORGEJO_PATH"
         echo "KAWARR_STACK_DUMP_DIR=$PWD/TestResults/stacks" >> "$FORGEJO_ENV"
 

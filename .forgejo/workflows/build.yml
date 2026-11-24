@@ -142,7 +142,8 @@ jobs:
         postgres-version: [16, 17, 18]
     services:
       postgres:
-        image: postgres:${{ matrix.postgres-version }}
+        # Forgejo's mirror avoids Docker Hub's anonymous pull limits and auth hiccups
+        image: data.forgejo.org/oci/postgres:${{ matrix.postgres-version }}
         env:
           POSTGRES_PASSWORD: postgres
           # Runner containers share the host network; a per-version port keeps parallel jobs apart.

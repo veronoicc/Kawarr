@@ -63,6 +63,15 @@ runs:
       shell: bash
       run: chmod +x ./_tests/Kawarr.Test.Dummy ./_tests/ffprobe
 
+    # Integration failures dump the app's managed stacks (see NzbDroneRunner.DumpStacks)
+    - name: Install dotnet-stack
+      if: ${{ inputs.binary_path != '' }}
+      shell: bash
+      run: |
+        dotnet tool install dotnet-stack --tool-path "$RUNNER_TEMP/dotnet-tools"
+        echo "$RUNNER_TEMP/dotnet-tools" >> "$FORGEJO_PATH"
+        echo "KAWARR_STACK_DUMP_DIR=$PWD/TestResults/stacks" >> "$FORGEJO_ENV"
+
     - name: Run tests
       shell: bash
       run: dotnet test ./_tests/Kawarr.*.Test.dll --filter "${{ inputs.filter }}" --logger "trx;LogFileName=${{ env.RESULTS_NAME }}.trx"
@@ -72,4 +81,6 @@ runs:
       uses: forgejo/upload-artifact@v4
       with:
         name: results-${{ env.RESULTS_NAME }}
-        path: TestResults/*.trx
+        path: |
+          TestResults/*.trx
+          TestResults/stacks/*.txt

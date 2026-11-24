@@ -46,6 +46,11 @@ namespace NzbDrone.Integration.Test
             _runner.Start();
         }
 
+        protected override void DumpDiagnostics(string reason)
+        {
+            _runner?.DumpStacks(reason);
+        }
+
         protected override void InitializeTestTarget()
         {
             // Make sure tasks have been initialized so the config put below doesn't cause errors.

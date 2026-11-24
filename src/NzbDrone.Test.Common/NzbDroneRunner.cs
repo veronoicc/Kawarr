@@ -91,6 +91,56 @@ namespace NzbDrone.Test.Common
             }
         }
 
+        // Writes managed stacks of the running instance with dotnet-stack when KAWARR_STACK_DUMP_DIR is set (CI only)
+        public void DumpStacks(string reason)
+        {
+            var dir = Environment.GetEnvironmentVariable("KAWARR_STACK_DUMP_DIR");
+
+            if (dir.IsNullOrWhiteSpace() || _nzbDroneProcess == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _nzbDroneProcess.Refresh();
+
+                if (_nzbDroneProcess.HasExited)
+                {
+                    return;
+                }
+
+                Directory.CreateDirectory(dir);
+                var file = Path.Combine(dir, $"{Port}-{string.Concat(reason.Split(Path.GetInvalidFileNameChars()))}.txt");
+
+                var startInfo = new ProcessStartInfo("dotnet-stack", $"report -p {_nzbDroneProcess.Id}")
+                {
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+
+                // The tool may target an older runtime than the one installed
+                startInfo.Environment["DOTNET_ROLL_FORWARD"] = "Major";
+
+                using var dump = Process.Start(startInfo);
+
+                var stdout = dump.StandardOutput.ReadToEndAsync();
+                var stderr = dump.StandardError.ReadToEndAsync();
+
+                if (!dump.WaitForExit(60000))
+                {
+                    dump.Kill();
+                }
+
+                File.WriteAllText(file, stdout.Result + stderr.Result);
+                TestContext.Progress.WriteLine("Wrote stacks of Kawarr {0} to {1}", Port, file);
+            }
+            catch (Exception ex)
+            {
+                TestContext.Progress.WriteLine("Could not dump stacks of Kawarr {0}: {1}", Port, ex.Message);
+            }
+        }
+
         public void Kill()
         {
             try

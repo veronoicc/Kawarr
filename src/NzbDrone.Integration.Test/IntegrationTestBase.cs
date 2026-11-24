@@ -89,12 +89,26 @@ namespace NzbDrone.Integration.Test
 
         protected abstract void StopTestTarget();
 
+        // Called when setup or a test fails, while the target is still running
+        protected virtual void DumpDiagnostics(string reason)
+        {
+        }
+
         [OneTimeSetUp]
         public void SmokeTestSetup()
         {
             StartTestTarget();
             InitRestClients();
-            InitializeTestTarget();
+
+            try
+            {
+                InitializeTestTarget();
+            }
+            catch
+            {
+                DumpDiagnostics("setup-" + GetType().Name);
+                throw;
+            }
         }
 
         protected virtual void InitRestClients()
@@ -137,12 +151,18 @@ namespace NzbDrone.Integration.Test
             TempDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "_test_" + ProcessProvider.GetCurrentProcessId() + "_" + DateTime.UtcNow.Ticks);
 
             // Wait for things to get quiet, otherwise the previous test might influence the current one.
+            // A failure here still reaches IntegrationTearDown, which dumps diagnostics.
             Commands.WaitAll();
         }
 
         [TearDown]
         public async Task IntegrationTearDown()
         {
+            if (TestContext.CurrentContext.Result.Outcome.Status == NUnit.Framework.Interfaces.TestStatus.Failed)
+            {
+                DumpDiagnostics(GetType().Name + "-" + TestContext.CurrentContext.Test.Name);
+            }
+
             if (_signalrConnection != null)
             {
                 await _signalrConnection.StopAsync();

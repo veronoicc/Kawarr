@@ -98,7 +98,9 @@ jobs:
       - name: Yarn Install
         run: |
           corepack enable
-          yarn install --frozen-lockfile
+          # corepack fetches yarn itself without retrying; the runners' network drops connections now and then
+          for i in 1 2 3; do yarn --version && break; sleep 15; done
+          yarn install --frozen-lockfile --network-timeout 600000
 
       - name: Lint
         run: yarn lint

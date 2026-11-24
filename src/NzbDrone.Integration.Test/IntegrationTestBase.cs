@@ -236,13 +236,21 @@ namespace NzbDrone.Integration.Test
             Assert.Fail("Timed on wait");
         }
 
-        public SeriesResource EnsureSeries(int tvdbId, string seriesTitle, bool? monitored = null)
+        // Finished, well-known TV anime (37 weekly episodes, 2006-10-03..2007-06-26): the single live AniDB entry the suite reuses.
+        public const int DeathNoteAniDbId = 4563;
+        public const string DeathNoteTitle = "Death Note";
+
+        // Second, distinct entry for tests that need two series.
+        public const int SteinsGateAniDbId = 7729;
+        public const string SteinsGateTitle = "Steins;Gate";
+
+        public SeriesResource EnsureSeries(int aniDbId, string seriesTitle, bool? monitored = null)
         {
-            var result = Series.All().FirstOrDefault(v => v.TvdbId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.AniDbId == aniDbId);
 
             if (result == null)
             {
-                var lookup = Series.Lookup("tvdb:" + tvdbId);
+                var lookup = Series.Lookup("anidb:" + aniDbId);
                 var series = lookup.First();
                 series.QualityProfileId = 1;
                 series.Path = Path.Combine(SeriesRootFolder, series.Title);
@@ -285,9 +293,9 @@ namespace NzbDrone.Integration.Test
             return result;
         }
 
-        public void EnsureNoSeries(int tvdbId, string seriesTitle)
+        public void EnsureNoSeries(int aniDbId, string seriesTitle)
         {
-            var result = Series.All().FirstOrDefault(v => v.TvdbId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.AniDbId == aniDbId);
 
             if (result != null)
             {
@@ -318,14 +326,17 @@ namespace NzbDrone.Integration.Test
             return result.EpisodeFile;
         }
 
-        public QualityProfileResource EnsureQualityProfileCutoff(int profileId, Quality cutoff, bool upgradeAllowed)
+        public const int AnimeQualityGroupId = 1000;
+
+        // cutoffId is a quality id or a group id: Kawarr's default profile 1 has a single "Anime" group (1000) holding every allowed quality.
+        public QualityProfileResource EnsureQualityProfileCutoff(int profileId, int cutoffId, bool upgradeAllowed)
         {
             var needsUpdate = false;
             var profile = QualityProfiles.Get(profileId);
 
-            if (profile.Cutoff != cutoff.Id)
+            if (profile.Cutoff != cutoffId)
             {
-                profile.Cutoff = cutoff.Id;
+                profile.Cutoff = cutoffId;
                 needsUpdate = true;
             }
 

@@ -14,12 +14,12 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Ignore("Adding to blocklist not supported")]
         public void should_be_able_to_add_to_blocklist()
         {
-            _series = EnsureSeries(266189, "The Blacklist");
+            _series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
 
             Blocklist.Post(new BlocklistResource
             {
                 SeriesId = _series.Id,
-                SourceTitle = "Blacklist.S01E01.Brought.To.You.By-BoomBoxHD"
+                SourceTitle = "Death.Note.S01E01.1080p.BluRay-GRP"
             });
         }
 

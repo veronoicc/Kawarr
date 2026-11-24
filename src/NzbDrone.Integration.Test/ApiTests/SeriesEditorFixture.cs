@@ -13,12 +13,12 @@ namespace NzbDrone.Integration.Test.ApiTests
         {
             WaitForCompletion(() => QualityProfiles.All().Count > 0);
 
-            foreach (var title in new[] { "90210", "Dexter" })
+            foreach (var aniDbId in new[] { DeathNoteAniDbId, SteinsGateAniDbId })
             {
-                var newSeries = Series.Lookup(title).First();
+                var newSeries = Series.Lookup("anidb:" + aniDbId).First();
 
                 newSeries.QualityProfileId = 1;
-                newSeries.Path = string.Format(@"C:\Test\{0}", title).AsOsAgnostic();
+                newSeries.Path = string.Format(@"C:\Test\{0}", aniDbId).AsOsAgnostic();
 
                 Series.Post(newSeries);
             }

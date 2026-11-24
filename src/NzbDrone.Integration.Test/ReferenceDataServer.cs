@@ -12,7 +12,7 @@ using System.Web;
 namespace NzbDrone.Integration.Test
 {
     // Serves the reference datasets every instance downloads on start (and the per-anime AniDB API) from checked-in fixtures,
-    // so the suite never hits anidb.net or GitHub.
+    // so the suite never fetches those from anidb.net or GitHub. Cover images still come from AniDB's CDN; failures there are only logged.
     public class ReferenceDataServer : IDisposable
     {
         private const string NotFoundXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error>Anime not found</error>";
@@ -31,7 +31,7 @@ namespace NzbDrone.Integration.Test
             var port = ((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
 
-            _baseUrl = $"http://127.0.0.1:{port}";
+            _baseUrl = $"http://localhost:{port}";
             _listener.Prefixes.Add(_baseUrl + "/");
         }
 
@@ -73,7 +73,15 @@ namespace NzbDrone.Integration.Test
                     return;
                 }
 
-                Respond(context);
+                try
+                {
+                    Respond(context);
+                }
+                catch (Exception ex)
+                {
+                    // One broken request (client killed mid-download, bad query) must not stop the server for later fixtures
+                    Console.WriteLine($"ReferenceDataServer: {context.Request.RawUrl} failed: {ex.Message}");
+                }
             }
         }
 

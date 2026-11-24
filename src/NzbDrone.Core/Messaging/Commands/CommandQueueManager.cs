@@ -218,9 +218,15 @@ namespace NzbDrone.Core.Messaging.Commands
 
         public void Requeue()
         {
-            foreach (var command in _repo.Queued())
+            // Other startup handlers may already have pushed commands (stored as Queued in the DB too); don't add those twice.
+            lock (_commandQueue)
             {
-                _commandQueue.Add(command);
+                var inMemory = _commandQueue.All().Select(c => c.Id).ToHashSet();
+
+                foreach (var command in _repo.Queued().Where(c => !inMemory.Contains(c.Id)))
+                {
+                    _commandQueue.Add(command);
+                }
             }
         }
 

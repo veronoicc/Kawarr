@@ -60,6 +60,13 @@
 <anime anidbid="10944" tvdbid="267440" defaulttvdbseason="2" episodeoffset="" tmdbtv="1429" tmdbseason="2" tmdboffset="" tmdbid="" imdbid="">
     <name>Shingeki no Kyojin Season 2</name>
     <mapping-list>
+      <mapping anidbseason="0" tvdbseason="0">;1-0;2-0;3-0;4-0;</mapping>
+    </mapping-list>
+  </anime>
+<!-- Synthetic entry (not real data): exercises specials explicit pairs mixed with a second explicit season mapping and a before list. -->
+<anime anidbid="9999999" tvdbid="1" defaulttvdbseason="2" episodeoffset="" tmdbtv="1" tmdbseason="2" tmdboffset="" tmdbid="" imdbid="">
+    <name>Synthetic Mapping Shapes</name>
+    <mapping-list>
       <mapping anidbseason="0" tvdbseason="0">;4-22;5-23;6-27;7-28;8-29;9-29;10-29;11-31;12-31;13-0;14-0;15-33;16-0;17-0;18-0;19-0;20-0;</mapping>
       <mapping anidbseason="0" tvdbseason="2">;1-14;2-15;3-16;</mapping>
     </mapping-list>

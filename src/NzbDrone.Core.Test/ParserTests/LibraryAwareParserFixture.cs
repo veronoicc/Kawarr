@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_treat_scene_season_pack_with_alias_as_full_entry()
         {
-            var result = Subject.ParseWithLibrary("Attack on Titan.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
+            var result = Subject.ParseWithLibrary("Attack.on.Titan.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
 
             result.Should().NotBeNull();
             result.SeriesTitle.Should().Be(SnkTitle);

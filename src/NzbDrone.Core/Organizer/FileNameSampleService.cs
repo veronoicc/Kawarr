@@ -77,9 +77,9 @@ namespace NzbDrone.Core.Organizer
                 {
                     SeasonNumber = 0,
                     EpisodeNumber = 1,
-                    Title = "Chousadan: Sono Saki e",
-                    AirDate = "2017-06-24",
-                    AniDbEpisodeId = 188215,
+                    Title = "Since That Day",
+                    AirDate = "2013-07-07",
+                    AniDbEpisodeId = 151521,
                     AniDbEpisodeNumber = "S1",
                     EpisodeType = AniDbEpisodeType.Special
                 }

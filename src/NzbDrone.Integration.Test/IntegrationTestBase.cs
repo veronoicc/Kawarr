@@ -236,7 +236,7 @@ namespace NzbDrone.Integration.Test
             Assert.Fail("Timed on wait");
         }
 
-        // Finished, well-known TV anime (37 weekly episodes, 2006-10-03..2007-06-26): the single live AniDB entry the suite reuses.
+        // Finished, well-known TV anime (37 weekly episodes, 2006-10-04..2007-06-27): the single live AniDB entry the suite reuses.
         public const int DeathNoteAniDbId = 4563;
         public const string DeathNoteTitle = "Death Note";
 

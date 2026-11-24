@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         {
             Subject.UpdateIfStale();
 
-            _replaced.Should().HaveCount(7);
+            _replaced.Should().HaveCount(8);
 
             var snk = _replaced.Single(m => m.AniDbId == 9541);
             snk.AniListId.Should().Be(16498);
@@ -79,9 +79,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         [Test]
         public void should_leave_missing_ids_null()
         {
+            _fribb = _fribb.Replace("\"anilist_id\": 154587,", "");
+
             Subject.UpdateIfStale();
 
-            _replaced.Single(m => m.AniDbId == 15113).TmdbTvId.Should().BeNull();
+            _replaced.Single(m => m.AniDbId == 17617).AniListId.Should().BeNull();
         }
 
         [Test]
@@ -89,16 +91,16 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         {
             Subject.UpdateIfStale();
 
-            var sequel = _replaced.Single(m => m.AniDbId == 10944).AnimeListsMapping;
+            var synthetic = _replaced.Single(m => m.AniDbId == 9999999).AnimeListsMapping;
 
-            sequel.Mappings.Should().HaveCount(2);
+            synthetic.Mappings.Should().HaveCount(2);
 
-            var specials = sequel.Mappings.Single(m => m.AniDbSeason == 0 && m.TvdbSeason == 0);
+            var specials = synthetic.Mappings.Single(m => m.AniDbSeason == 0 && m.TvdbSeason == 0);
             specials.Explicit[4].Should().Be(22);
             specials.Explicit[13].Should().Be(0);
             specials.Explicit.Should().HaveCount(17);
 
-            var season2 = sequel.Mappings.Single(m => m.AniDbSeason == 0 && m.TvdbSeason == 2);
+            var season2 = synthetic.Mappings.Single(m => m.AniDbSeason == 0 && m.TvdbSeason == 2);
             season2.Explicit.Should().Equal(new Dictionary<int, int> { { 1, 14 }, { 2, 15 }, { 3, 16 } });
 
             var onePiece = _replaced.Single(m => m.AniDbId == 69).AnimeListsMapping;

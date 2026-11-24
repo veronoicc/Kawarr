@@ -143,9 +143,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
             var sequel = mappings.Single(m => m.AniDbId == 10944).AnimeListsMapping;
             AnimeListsEpisodeMapper.MapToTvdb(sequel, 1, 1).Should().Be(Pair(2, 1));
             AnimeListsEpisodeMapper.MapToTmdb(sequel, 1, 1).Should().Be(Pair(2, 1));
-            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 1).Should().Be(Pair(2, 14));
-            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 4).Should().Be(Pair(0, 22));
-            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 13).Should().Be(Pair(null, null));
+            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 1).Should().Be(Pair(null, null));
+
+            var synthetic = mappings.Single(m => m.AniDbId == 9999999).AnimeListsMapping;
+            AnimeListsEpisodeMapper.MapToTvdb(synthetic, 0, 1).Should().Be(Pair(2, 14));
+            AnimeListsEpisodeMapper.MapToTvdb(synthetic, 0, 4).Should().Be(Pair(0, 22));
+            AnimeListsEpisodeMapper.MapToTvdb(synthetic, 0, 13).Should().Be(Pair(null, null));
         }
     }
 }

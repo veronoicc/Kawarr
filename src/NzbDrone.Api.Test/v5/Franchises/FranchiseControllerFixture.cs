@@ -37,7 +37,7 @@ namespace NzbDrone.Api.Test.v5.Franchises
                   .Returns(new List<AnimeRelation>
                   {
                       new AnimeRelation { AniDbId = 9541, RelatedAniDbId = 10944, RelationType = AnimeRelationType.Sequel },
-                      new AnimeRelation { AniDbId = 9541, RelatedAniDbId = 11803, RelationType = AnimeRelationType.SameSetting }
+                      new AnimeRelation { AniDbId = 9541, RelatedAniDbId = 11468, RelationType = AnimeRelationType.SameSetting }
                   });
 
             Mocker.GetMock<IAnimeRelationRepository>()
@@ -45,11 +45,11 @@ namespace NzbDrone.Api.Test.v5.Franchises
                   .Returns(new List<AnimeRelation>());
 
             Mocker.GetMock<IAniDbTitlesService>()
-                  .Setup(t => t.GetTitles(11803))
+                  .Setup(t => t.GetTitles(11468))
                   .Returns(new List<AniDbTitle>
                   {
-                      new AniDbTitle { AniDbId = 11803, Title = "Mob Psycho 100 (syn)", Type = "syn" },
-                      new AniDbTitle { AniDbId = 11803, Title = "Mob Psycho 100", Type = "main" }
+                      new AniDbTitle { AniDbId = 11468, Title = "Shingeki! Kyojin Chuugakkou (syn)", Type = "syn" },
+                      new AniDbTitle { AniDbId = 11468, Title = "Shingeki! Kyojin Chuugakkou", Type = "main" }
                   });
         }
 
@@ -69,11 +69,11 @@ namespace NzbDrone.Api.Test.v5.Franchises
         [Test]
         public void should_use_anidb_titles_for_relations_not_in_library()
         {
-            var related = Subject.Get(1).Value.Relations.Single(r => r.RelatedAniDbId == 11803);
+            var related = Subject.Get(1).Value.Relations.Single(r => r.RelatedAniDbId == 11468);
 
             related.InLibrary.Should().BeFalse();
             related.SeriesId.Should().BeNull();
-            related.RelatedTitle.Should().Be("Mob Psycho 100");
+            related.RelatedTitle.Should().Be("Shingeki! Kyojin Chuugakkou");
         }
 
         [Test]

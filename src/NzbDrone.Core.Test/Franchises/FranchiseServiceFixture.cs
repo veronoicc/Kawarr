@@ -154,6 +154,11 @@ namespace NzbDrone.Core.Test.Franchises
         {
             GivenSnk();
 
+            // The recording only has an 'Alternative Setting'; make it 'Same Setting' and add an 'Other' relation, neither may be followed.
+            _xml[9541] = _xml[9541]
+                .Replace("type=\"Alternative Setting\"", "type=\"Same Setting\"")
+                .Replace("</relatedanime>", "<anime id=\"8693\" type=\"Other\">Nexus</anime></relatedanime>");
+
             _franchises.Add(new Franchise { Id = 5, RootAniDbId = 11468, Title = "Shingeki! Kyojin Chuugakkou" });
             var other = GivenLibrarySeries(11468, 5);
 
@@ -163,6 +168,7 @@ namespace NzbDrone.Core.Test.Franchises
 
             franchise.Id.Should().NotBe(5);
             _fetched.Should().NotContain(11468);
+            _fetched.Should().NotContain(8693);
             other.FranchiseId.Should().Be(5);
             _franchises.Should().Contain(f => f.Id == 5);
             Mocker.GetMock<ISeriesService>().Verify(s => s.UpdateSeries(other, It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());

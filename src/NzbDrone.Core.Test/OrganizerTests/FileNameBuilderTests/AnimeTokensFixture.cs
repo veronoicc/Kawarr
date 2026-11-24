@@ -362,7 +362,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             samples.GetAnimeMultiEpisodeSample(_namingConfig).FileName
                    .Should().Be("Attack on Titan - S01E03-E05 - A Dim Light in the Darkness of Despair - Humanity Rises Again + Night of the Graduation Ceremony - Humanity Rises Again + First Battle - Battle of Trost [WEBDL-1080p v2][Dual Audio][RlsGrp]");
             samples.GetAnimeSpecialSample(_namingConfig).FileName
-                   .Should().Be("Attack on Titan - S00E01 - Chousadan - Sono Saki e [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+                   .Should().Be("Attack on Titan - S00E01 - Since That Day [WEBDL-1080p v2][Dual Audio][RlsGrp]");
             samples.GetSeasonFolderSample(_namingConfig).Should().Be("Season 01");
             samples.GetEntryFolderSample(_namingConfig).Should().Be("Attack on Titan [anidb-9541]");
 

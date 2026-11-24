@@ -53,6 +53,15 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         }
 
         [Test]
+        public void should_parse_same_setting_and_other_relations()
+        {
+            var onePiece = AniDbAnimeParser.Parse(ReadAllText("Files/AniDb/69.xml"));
+
+            onePiece.Relations.Should().Contain(r => r.AniDbId == 18131 && r.RawType == "Same Setting");
+            onePiece.Relations.Should().Contain(r => r.AniDbId == 19265 && r.RawType == "Other");
+        }
+
+        [Test]
         public void should_parse_episode_types()
         {
             var regular = _snk.Episodes.Where(e => e.Type == 1).ToList();

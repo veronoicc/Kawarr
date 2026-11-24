@@ -14,10 +14,10 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(0)]
         public void add_series_with_tags_should_store_them()
         {
-            EnsureNoSeries(DeathNoteAniDbId, DeathNoteTitle);
+            EnsureNoSeries(ShingekiAniDbId, ShingekiTitle);
             var tag = EnsureTag("abc");
 
-            var series = Series.Lookup("anidb:" + DeathNoteAniDbId).Single();
+            var series = Series.Lookup("anidb:" + ShingekiAniDbId).Single();
 
             series.QualityProfileId = 1;
             series.Path = Path.Combine(SeriesRootFolder, series.Title);
@@ -34,9 +34,9 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(0)]
         public void add_series_without_profileid_should_return_badrequest()
         {
-            EnsureNoSeries(DeathNoteAniDbId, DeathNoteTitle);
+            EnsureNoSeries(ShingekiAniDbId, ShingekiTitle);
 
-            var series = Series.Lookup("anidb:" + DeathNoteAniDbId).Single();
+            var series = Series.Lookup("anidb:" + ShingekiAniDbId).Single();
 
             series.Path = Path.Combine(SeriesRootFolder, series.Title);
 
@@ -47,9 +47,9 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(0)]
         public void add_series_without_path_should_return_badrequest()
         {
-            EnsureNoSeries(DeathNoteAniDbId, DeathNoteTitle);
+            EnsureNoSeries(ShingekiAniDbId, ShingekiTitle);
 
-            var series = Series.Lookup("anidb:" + DeathNoteAniDbId).Single();
+            var series = Series.Lookup("anidb:" + ShingekiAniDbId).Single();
 
             series.QualityProfileId = 1;
 
@@ -60,9 +60,9 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(1)]
         public void add_series()
         {
-            EnsureNoSeries(DeathNoteAniDbId, DeathNoteTitle);
+            EnsureNoSeries(ShingekiAniDbId, ShingekiTitle);
 
-            var series = Series.Lookup("anidb:" + DeathNoteAniDbId).Single();
+            var series = Series.Lookup("anidb:" + ShingekiAniDbId).Single();
 
             series.QualityProfileId = 1;
             series.Path = Path.Combine(SeriesRootFolder, series.Title);
@@ -79,23 +79,23 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(2)]
         public void get_all_series()
         {
-            EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
-            EnsureSeries(SteinsGateAniDbId, SteinsGateTitle);
+            EnsureSeries(ShingekiAniDbId, ShingekiTitle);
+            EnsureSeries(FrierenAniDbId, FrierenTitle);
 
             Series.All().Should().NotBeNullOrEmpty();
-            Series.All().Should().Contain(v => v.AniDbId == SteinsGateAniDbId);
-            Series.All().Should().Contain(v => v.AniDbId == DeathNoteAniDbId);
+            Series.All().Should().Contain(v => v.AniDbId == FrierenAniDbId);
+            Series.All().Should().Contain(v => v.AniDbId == ShingekiAniDbId);
         }
 
         [Test]
         [Order(2)]
         public void get_series_by_id()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
 
             var result = Series.Get(series.Id);
 
-            result.AniDbId.Should().Be(DeathNoteAniDbId);
+            result.AniDbId.Should().Be(ShingekiAniDbId);
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(2)]
         public void update_series_profile_id()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
 
             var profileId = 1;
             if (series.QualityProfileId == profileId)
@@ -127,7 +127,7 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(3)]
         public void update_series_monitored()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, false);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle, false);
 
             series.Monitored.Should().BeFalse();
             series.Seasons.First().Monitored.Should().BeFalse();
@@ -148,7 +148,7 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(3)]
         public void update_series_tags()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
             var tag = EnsureTag("abc");
 
             if (series.Tags.Contains(tag.Id))
@@ -171,19 +171,19 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Order(4)]
         public void delete_series()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
 
             Series.Get(series.Id).Should().NotBeNull();
 
             Series.Delete(series.Id);
 
-            Series.All().Should().NotContain(v => v.AniDbId == DeathNoteAniDbId);
+            Series.All().Should().NotContain(v => v.AniDbId == ShingekiAniDbId);
         }
 
         [Test]
         public void update_series_without_movefiles_should_update_path_immediately()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
 
             var newPath = GetTempDirectory("NewSeriesPath");
             series.Path = newPath;
@@ -199,7 +199,7 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Test]
         public void update_series_with_movefiles_should_broadcast_persisted_state_not_requested_path()
         {
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
 
             var oldPath = series.Path;
             var destinationPath = GetTempDirectory("Moved");

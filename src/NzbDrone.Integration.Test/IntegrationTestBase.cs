@@ -256,13 +256,13 @@ namespace NzbDrone.Integration.Test
             Assert.Fail("Timed on wait");
         }
 
-        // Finished, well-known TV anime (37 weekly episodes, 2006-10-04..2007-06-27): the single live AniDB entry the suite reuses.
-        public const int DeathNoteAniDbId = 4563;
-        public const string DeathNoteTitle = "Death Note";
+        // Entries with recorded AniDB responses (src/NzbDrone.Core.Test/Files/AniDb) served by ReferenceDataServer; Shingeki no Kyojin: 25 weekly episodes, 2013-04-07..2013-09-28.
+        public const int ShingekiAniDbId = 9541;
+        public const string ShingekiTitle = "Shingeki no Kyojin";
 
         // Second, distinct entry for tests that need two series.
-        public const int SteinsGateAniDbId = 7729;
-        public const string SteinsGateTitle = "Steins;Gate";
+        public const int FrierenAniDbId = 17617;
+        public const string FrierenTitle = "Sousou no Frieren";
 
         public SeriesResource EnsureSeries(int aniDbId, string seriesTitle, bool? monitored = null)
         {

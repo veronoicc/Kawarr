@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
@@ -22,6 +23,9 @@ namespace NzbDrone.Test.Common
         private readonly IRestClient _restClient;
         private Process _nzbDroneProcess;
         private bool _enableAuth;
+
+        // Added to the environment of every started instance (the integration tests point the reference data URLs at a local server).
+        public static Dictionary<string, string> EnvironmentOverrides { get; } = new Dictionary<string, string>();
 
         public string AppData { get; private set; }
         public string ApiKey { get; private set; }
@@ -189,6 +193,12 @@ namespace NzbDrone.Test.Common
         private void Start(string outputKawarrConsoleExe)
         {
             StringDictionary envVars = new();
+
+            foreach (var (key, value) in EnvironmentOverrides)
+            {
+                envVars.Add(key, value);
+            }
+
             if (!_enableAuth)
             {
                 envVars.Add("Kawarr__Auth__Method", "None");

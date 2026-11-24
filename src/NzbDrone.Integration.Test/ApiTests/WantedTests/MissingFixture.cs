@@ -11,7 +11,7 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         [Order(0)]
         public void missing_should_be_empty()
         {
-            EnsureNoSeries(DeathNoteAniDbId, DeathNoteTitle);
+            EnsureNoSeries(ShingekiAniDbId, ShingekiTitle);
 
             var result = WantedMissing.GetPaged(0, 15, "airDateUtc", "desc");
 
@@ -22,7 +22,7 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         [Order(1)]
         public void missing_should_have_monitored_items()
         {
-            EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, true);
+            EnsureSeries(ShingekiAniDbId, ShingekiTitle, true);
 
             var result = WantedMissing.GetPaged(0, 15, "airDateUtc", "desc");
 
@@ -33,19 +33,19 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         [Order(1)]
         public void missing_should_have_series()
         {
-            EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, true);
+            EnsureSeries(ShingekiAniDbId, ShingekiTitle, true);
 
             var result = WantedMissing.GetPaged(0, 15, "airDateUtc", "desc");
 
             result.Records.First().Series.Should().NotBeNull();
-            result.Records.First().Series.Title.Should().Be(DeathNoteTitle);
+            result.Records.First().Series.Title.Should().Be(ShingekiTitle);
         }
 
         [Test]
         [Order(1)]
         public void missing_should_not_have_unmonitored_items()
         {
-            EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, false);
+            EnsureSeries(ShingekiAniDbId, ShingekiTitle, false);
 
             var result = WantedMissing.GetPaged(0, 15, "airDateUtc", "desc");
 
@@ -56,7 +56,7 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         [Order(2)]
         public void missing_should_have_unmonitored_items()
         {
-            EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, false);
+            EnsureSeries(ShingekiAniDbId, ShingekiTitle, false);
 
             var result = WantedMissing.GetPaged(0, 15, "airDateUtc", "desc", "monitored", false);
 

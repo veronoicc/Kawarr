@@ -13,7 +13,7 @@ namespace NzbDrone.Integration.Test.ApiTests
         {
             WaitForCompletion(() => QualityProfiles.All().Count > 0);
 
-            foreach (var aniDbId in new[] { DeathNoteAniDbId, SteinsGateAniDbId })
+            foreach (var aniDbId in new[] { ShingekiAniDbId, FrierenAniDbId })
             {
                 var newSeries = Series.Lookup("anidb:" + aniDbId).First();
 

@@ -13,7 +13,7 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         public void cutoff_should_have_monitored_items()
         {
             EnsureQualityProfileCutoff(1, AnimeQualityGroupId, true);
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, true);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle, true);
             EnsureEpisodeFile(series, 1, 1, Quality.SDTV);
 
             var result = WantedCutoffUnmet.GetPaged(0, 15, "airDateUtc", "desc");
@@ -26,7 +26,7 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         public void cutoff_should_not_have_unmonitored_items()
         {
             EnsureQualityProfileCutoff(1, AnimeQualityGroupId, true);
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, false);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle, false);
             EnsureEpisodeFile(series, 1, 1, Quality.SDTV);
 
             var result = WantedCutoffUnmet.GetPaged(0, 15, "airDateUtc", "desc");
@@ -39,13 +39,13 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         public void cutoff_should_have_series()
         {
             EnsureQualityProfileCutoff(1, AnimeQualityGroupId, true);
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, true);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle, true);
             EnsureEpisodeFile(series, 1, 1, Quality.SDTV);
 
             var result = WantedCutoffUnmet.GetPaged(0, 15, "airDateUtc", "desc");
 
             result.Records.First().Series.Should().NotBeNull();
-            result.Records.First().Series.Title.Should().Be(DeathNoteTitle);
+            result.Records.First().Series.Title.Should().Be(ShingekiTitle);
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace NzbDrone.Integration.Test.ApiTests.WantedTests
         public void cutoff_should_have_unmonitored_items()
         {
             EnsureQualityProfileCutoff(1, AnimeQualityGroupId, true);
-            var series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle, false);
+            var series = EnsureSeries(ShingekiAniDbId, ShingekiTitle, false);
             EnsureEpisodeFile(series, 1, 1, Quality.SDTV);
 
             var result = WantedCutoffUnmet.GetPaged(0, 15, "airDateUtc", "desc", "monitored", false);

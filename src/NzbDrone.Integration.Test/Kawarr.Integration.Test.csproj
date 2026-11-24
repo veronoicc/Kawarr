@@ -11,4 +11,14 @@
     <ProjectReference Include="..\Kawarr.Api.V3\Kawarr.Api.V3.csproj" />
     <ProjectReference Include="..\Kawarr.Http\Kawarr.Http.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Files\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Recorded AniDB responses shared with the unit tests; served for the per-anime API lookups. -->
+    <None Include="..\NzbDrone.Core.Test\Files\AniDb\9541.xml;..\NzbDrone.Core.Test\Files\AniDb\17617.xml">
+      <Link>Files\ReferenceData\anidb\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

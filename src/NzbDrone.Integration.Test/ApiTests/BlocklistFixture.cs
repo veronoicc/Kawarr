@@ -14,12 +14,12 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Ignore("Adding to blocklist not supported")]
         public void should_be_able_to_add_to_blocklist()
         {
-            _series = EnsureSeries(DeathNoteAniDbId, DeathNoteTitle);
+            _series = EnsureSeries(ShingekiAniDbId, ShingekiTitle);
 
             Blocklist.Post(new BlocklistResource
             {
                 SeriesId = _series.Id,
-                SourceTitle = "Death.Note.S01E01.1080p.BluRay-GRP"
+                SourceTitle = "Shingeki.no.Kyojin.S01E01.1080p.BluRay-GRP"
             });
         }
 

@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "sources": ["https://anidb.net/anime/9541", "https://myanimelist.net/anime/16498"],
+      "title": "Shingeki no Kyojin",
+      "synonyms": ["Attack on Titan", "Advancing Giants"]
+    },
+    {
+      "sources": ["https://anidb.net/anime/17617", "https://myanimelist.net/anime/52991"],
+      "title": "Sousou no Frieren",
+      "synonyms": ["Frieren: Beyond Journey's End"]
+    }
+  ]
+}

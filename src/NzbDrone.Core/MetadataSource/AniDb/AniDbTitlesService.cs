@@ -6,9 +6,11 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
+using Microsoft.Extensions.Options;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
+using NzbDrone.Common.Options;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
@@ -27,9 +29,6 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
     public class AniDbTitlesService : IAniDbTitlesService
     {
-        private const string TitlesUrl = "https://anidb.net/api/anime-titles.xml.gz";
-        private const string OfflineDatabaseUrl = "https://github.com/manami-project/anime-offline-database/releases/latest/download/anime-offline-database-minified.json";
-
         private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(24);
         private static readonly Regex AniDbSourceRegex = new Regex(@"anidb\.net/(?:a|anime)/(?<aid>\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -37,15 +36,17 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly IAniDbTitlesRepository _repository;
         private readonly IConfigService _configService;
         private readonly IEventAggregator _eventAggregator;
+        private readonly ReferenceDataOptions _urls;
         private readonly Logger _logger;
         private readonly object _updateLock = new object();
 
-        public AniDbTitlesService(IHttpClient httpClient, IAniDbTitlesRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
+        public AniDbTitlesService(IHttpClient httpClient, IAniDbTitlesRepository repository, IConfigService configService, IEventAggregator eventAggregator, IOptions<ReferenceDataOptions> options, Logger logger)
         {
             _httpClient = httpClient;
             _repository = repository;
             _configService = configService;
             _eventAggregator = eventAggregator;
+            _urls = options.Value;
             _logger = logger;
         }
 
@@ -182,7 +183,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         private List<AniDbTitle> DownloadAniDbDump()
         {
-            var request = new HttpRequest(TitlesUrl) { LogResponseContent = false, RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "anidb-titles" };
+            var request = new HttpRequest(_urls.AniDbTitlesUrl) { LogResponseContent = false, RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "anidb-titles" };
             request.Headers["User-Agent"] = $"Kawarr/{BuildInfo.Version}";
 
             var data = _httpClient.Execute(request).ResponseData;
@@ -197,7 +198,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         private List<AniDbTitle> DownloadOfflineDatabase()
         {
-            var request = new HttpRequest(OfflineDatabaseUrl) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(5), RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "anidb-titles" };
+            var request = new HttpRequest(_urls.OfflineDatabaseUrl) { LogResponseContent = false, RequestTimeout = TimeSpan.FromMinutes(5), RateLimit = TimeSpan.FromSeconds(1), RateLimitKey = "anidb-titles" };
             request.Headers["User-Agent"] = $"Kawarr/{BuildInfo.Version}";
 
             var data = _httpClient.Execute(request).ResponseData;

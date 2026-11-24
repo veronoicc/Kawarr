@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Common.Options;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Test.Common;
 
@@ -15,6 +17,7 @@ namespace NzbDrone.Core.Test.Configuration
         [SetUp]
         public void SetUp()
         {
+            Mocker.SetConstant(Options.Create(new ReferenceDataOptions()));
         }
 
         [Test]

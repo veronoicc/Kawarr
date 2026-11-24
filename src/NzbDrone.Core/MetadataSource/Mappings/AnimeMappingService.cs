@@ -6,9 +6,11 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Microsoft.Extensions.Options;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
+using NzbDrone.Common.Options;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Messaging.Events;
 
@@ -31,9 +33,6 @@ namespace NzbDrone.Core.MetadataSource.Mappings
 
     public class AnimeMappingService : IAnimeMappingService
     {
-        private const string FribbUrl = "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json";
-        private const string AnimeListsUrl = "https://raw.githubusercontent.com/Anime-Lists/anime-lists/master/anime-list-master.xml";
-
         private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(24);
 
         // ";1-14;2-15;" -> the lookahead keeps the shared ';' available for the next pair
@@ -43,15 +42,17 @@ namespace NzbDrone.Core.MetadataSource.Mappings
         private readonly IAnimeIdMappingRepository _repository;
         private readonly IConfigService _configService;
         private readonly IEventAggregator _eventAggregator;
+        private readonly ReferenceDataOptions _urls;
         private readonly Logger _logger;
         private readonly object _updateLock = new object();
 
-        public AnimeMappingService(IHttpClient httpClient, IAnimeIdMappingRepository repository, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
+        public AnimeMappingService(IHttpClient httpClient, IAnimeIdMappingRepository repository, IConfigService configService, IEventAggregator eventAggregator, IOptions<ReferenceDataOptions> options, Logger logger)
         {
             _httpClient = httpClient;
             _repository = repository;
             _configService = configService;
             _eventAggregator = eventAggregator;
+            _urls = options.Value;
             _logger = logger;
         }
 
@@ -84,8 +85,8 @@ namespace NzbDrone.Core.MetadataSource.Mappings
             try
             {
                 // Both sources must download and parse before any row is touched.
-                var fribb = ParseFribb(Download(FribbUrl));
-                var animeLists = ParseAnimeLists(Download(AnimeListsUrl));
+                var fribb = ParseFribb(Download(_urls.FribbUrl));
+                var animeLists = ParseAnimeLists(Download(_urls.AnimeListsUrl));
 
                 merged = Merge(fribb, animeLists);
 

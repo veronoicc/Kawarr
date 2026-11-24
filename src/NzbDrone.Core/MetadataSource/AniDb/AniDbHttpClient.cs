@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
+using NzbDrone.Common.Options;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Messaging.Events;
@@ -37,14 +39,16 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly IAniDbCacheRepository _cache;
         private readonly IConfigService _configService;
         private readonly IEventAggregator _eventAggregator;
+        private readonly ReferenceDataOptions _urls;
         private readonly Logger _logger;
 
-        public AniDbHttpClient(IHttpClient httpClient, IAniDbCacheRepository cache, IConfigService configService, IEventAggregator eventAggregator, Logger logger)
+        public AniDbHttpClient(IHttpClient httpClient, IAniDbCacheRepository cache, IConfigService configService, IEventAggregator eventAggregator, IOptions<ReferenceDataOptions> options, Logger logger)
         {
             _httpClient = httpClient;
             _cache = cache;
             _configService = configService;
             _eventAggregator = eventAggregator;
+            _urls = options.Value;
             _logger = logger;
         }
 
@@ -101,7 +105,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         private string Fetch(int aniDbId)
         {
-            var request = new HttpRequest($"http://api.anidb.net:9001/httpapi?request=anime&client={ClientName}&clientver={ClientVersion}&protover=1&aid={aniDbId}")
+            var request = new HttpRequest($"{_urls.AniDbHttpApiUrl}?request=anime&client={ClientName}&clientver={ClientVersion}&protover=1&aid={aniDbId}")
             {
                 RateLimit = TimeSpan.FromMilliseconds(2500),
                 RateLimitKey = "anidb-http",

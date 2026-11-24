@@ -6,8 +6,8 @@ namespace NzbDrone.Integration.Test.ApiTests
     [TestFixture]
     public class SeriesLookupFixture : IntegrationTest
     {
-        [TestCase("death note", "Death Note")]
-        [TestCase("steins gate", "Steins;Gate")]
+        [TestCase("attack on titan", "Shingeki no Kyojin")]
+        [TestCase("frieren", "Sousou no Frieren")]
         public void lookup_new_series_by_title(string term, string title)
         {
             var series = Series.Lookup(term);
@@ -19,10 +19,10 @@ namespace NzbDrone.Integration.Test.ApiTests
         [Test]
         public void lookup_new_series_by_anidbid()
         {
-            var series = Series.Lookup("anidb:" + DeathNoteAniDbId);
+            var series = Series.Lookup("anidb:" + ShingekiAniDbId);
 
             series.Should().NotBeEmpty();
-            series.Should().Contain(c => c.Title == DeathNoteTitle);
+            series.Should().Contain(c => c.Title == ShingekiTitle);
         }
 
         [Test]

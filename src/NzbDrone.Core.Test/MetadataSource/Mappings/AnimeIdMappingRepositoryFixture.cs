@@ -20,8 +20,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
                 MalId = aid + 1,
                 KitsuId = aid + 2,
                 TvdbId = tvdb,
-                TmdbTvId = 56353,
-                ImdbId = "tt1751305",
+                TmdbTvId = 1429,
+                ImdbId = "tt2560140",
                 AnimeListsMapping = new AnimeListsEntry
                 {
                     DefaultTvdbSeason = "1",
@@ -37,21 +37,21 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         [Test]
         public void should_roundtrip_json_mapping_and_find_by_each_id()
         {
-            Subject.ReplaceAll(new List<AnimeIdMapping> { Mapping(7525, 8769, 194961), Mapping(9134, 13659, 194961) });
+            Subject.ReplaceAll(new List<AnimeIdMapping> { Mapping(9541, 16498, 267440), Mapping(10944, 20958, 267440) });
 
-            var found = Subject.FindByAniDbId(7525);
+            var found = Subject.FindByAniDbId(9541);
 
             found.AnimeListsMapping.DefaultTvdbSeason.Should().Be("1");
             found.AnimeListsMapping.Mappings[0].Explicit.Should().Equal(new Dictionary<int, int> { { 1, 14 }, { 13, 0 } });
             found.AnimeListsMapping.Mappings[1].Offset.Should().Be(-61);
             found.AnimeListsMapping.Mappings[1].Start.Should().Be(62);
 
-            Subject.FindByAniListId(13659).AniDbId.Should().Be(9134);
-            Subject.FindByMalId(7526).AniDbId.Should().Be(7525);
-            Subject.FindByKitsuId(7527).AniDbId.Should().Be(7525);
-            Subject.FindByTvdbId(194961).Should().HaveCount(2);
-            Subject.FindByTmdbTvId(56353).Should().HaveCount(2);
-            Subject.FindByImdbId("tt1751305").Should().NotBeNull();
+            Subject.FindByAniListId(20958).AniDbId.Should().Be(10944);
+            Subject.FindByMalId(9542).AniDbId.Should().Be(9541);
+            Subject.FindByKitsuId(9543).AniDbId.Should().Be(9541);
+            Subject.FindByTvdbId(267440).Should().HaveCount(2);
+            Subject.FindByTmdbTvId(1429).Should().HaveCount(2);
+            Subject.FindByImdbId("tt2560140").Should().NotBeNull();
         }
 
         [Test]

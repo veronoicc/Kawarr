@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AnimeSchedule
         [SetUp]
         public void Setup()
         {
-            _series = new Series { Id = 1, AniDbId = 7525, Status = SeriesStatusType.Continuing };
+            _series = new Series { Id = 1, AniDbId = 9541, Status = SeriesStatusType.Continuing };
             _episode1 = new Episode { Id = 1, SeriesId = 1, EpisodeType = AniDbEpisodeType.Regular, EpisodeNumber = 1 };
             _episode2 = new Episode { Id = 2, SeriesId = 1, EpisodeType = AniDbEpisodeType.Regular, EpisodeNumber = 2 };
             _special = new Episode { Id = 3, SeriesId = 1, EpisodeType = AniDbEpisodeType.Special, EpisodeNumber = 1 };
@@ -42,7 +42,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AnimeSchedule
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeriesByStatus(SeriesStatusType.Upcoming)).Returns(new List<Series>());
             Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Episode> { _episode1, _episode2, _special });
 
-            Mocker.GetMock<IAnimeScheduleClient>().Setup(c => c.FindRoute(7525)).Returns("test-anime");
+            Mocker.GetMock<IAnimeScheduleClient>().Setup(c => c.FindRoute(9541)).Returns("test-anime");
             Mocker.GetMock<IAnimeScheduleClient>().Setup(c => c.GetTimetable("sub", It.IsAny<int>(), It.IsAny<int>())).Returns(() => Timetable("timetable-sub.json"));
             Mocker.GetMock<IAnimeScheduleClient>().Setup(c => c.GetTimetable("dub", It.IsAny<int>(), It.IsAny<int>())).Returns(() => Timetable("timetable-dub.json"));
         }
@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AnimeSchedule
         [Test]
         public void should_not_fetch_timetables_when_no_entry_has_a_route()
         {
-            Mocker.GetMock<IAnimeScheduleClient>().Setup(c => c.FindRoute(7525)).Returns((string)null);
+            Mocker.GetMock<IAnimeScheduleClient>().Setup(c => c.FindRoute(9541)).Returns((string)null);
 
             Subject.Refresh();
 

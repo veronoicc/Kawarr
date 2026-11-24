@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Test.ParserTests
     [TestFixture]
     public class LibraryAwareParserFixture : CoreTest<LibraryAwareParser>
     {
-        private const string OreimoTitle = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai";
+        private const string SnkTitle = "Shingeki no Kyojin";
         private const string KaguyaTitle = "Kaguya-sama wa Kokurasetai";
         private const string KaguyaSecondTitle = "Kaguya-sama wa Kokurasetai: Ultra Romantic";
 
@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.ParserTests
                 GivenSeries(6, "Re:Zero kara Hajimeru Isekai Seikatsu"),
                 GivenSeries(7, "Sousou no Frieren", "Frieren: Beyond Journey's End"),
                 GivenSeries(8, "Fate/stay night: Unlimited Blade Works"),
-                GivenSeries(9, OreimoTitle, "Oreimo"),
+                GivenSeries(9, SnkTitle, "Attack on Titan"),
                 GivenSeries(31, KaguyaTitle, franchiseId: 31),
                 GivenSeries(32, KaguyaSecondTitle, franchiseId: 31)
             };
@@ -90,10 +90,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_match_extra_of_entry_through_second_title_without_episode()
         {
-            var result = Subject.ParseWithLibrary("[scub22] Oreimo Animated Commentary (BD 1080p x264 Hi10P FLAC) | " + OreimoTitle + " Animated Commentary");
+            var result = Subject.ParseWithLibrary("[scub22] Attack on Titan Animated Commentary (BD 1080p x264 Hi10P FLAC) | " + SnkTitle + " Animated Commentary");
 
             result.Should().NotBeNull();
-            result.SeriesTitle.Should().Be(OreimoTitle);
+            result.SeriesTitle.Should().Be(SnkTitle);
             result.IsSeasonExtra.Should().BeTrue();
             result.FullSeason.Should().BeFalse();
             result.EpisodeNumbers.Should().BeEmpty();
@@ -103,10 +103,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_treat_scene_season_pack_with_alias_as_full_entry()
         {
-            var result = Subject.ParseWithLibrary("Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
+            var result = Subject.ParseWithLibrary("Attack on Titan.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
 
             result.Should().NotBeNull();
-            result.SeriesTitle.Should().Be(OreimoTitle);
+            result.SeriesTitle.Should().Be(SnkTitle);
             result.FullSeason.Should().BeTrue();
             result.IsSeasonExtra.Should().BeFalse();
             result.SeasonNumbers.Should().Equal(1);
@@ -137,9 +137,9 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_read_anidb_special_after_dash()
         {
-            var result = Subject.ParseWithLibrary("[Group] " + OreimoTitle + " - S1 [BD 1080p]");
+            var result = Subject.ParseWithLibrary("[Group] " + SnkTitle + " - S1 [BD 1080p]");
 
-            result.SeriesTitle.Should().Be(OreimoTitle);
+            result.SeriesTitle.Should().Be(SnkTitle);
             result.Special.Should().BeTrue();
             result.SeasonNumbers.Should().Equal(0);
             result.EpisodeNumbers.Should().Equal(1);
@@ -234,10 +234,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_keep_ordinal_season_when_indicator_target_is_not_in_library()
         {
-            var result = Subject.ParseWithLibrary("[Group] " + OreimoTitle + " S02 [BD 1080p]");
+            var result = Subject.ParseWithLibrary("[Group] " + SnkTitle + " S02 [BD 1080p]");
 
             result.Should().NotBeNull();
-            result.SeriesTitle.Should().NotBe(OreimoTitle);
+            result.SeriesTitle.Should().NotBe(SnkTitle);
             result.SeasonNumbers.Should().Equal(2);
             result.FullSeason.Should().BeTrue();
         }

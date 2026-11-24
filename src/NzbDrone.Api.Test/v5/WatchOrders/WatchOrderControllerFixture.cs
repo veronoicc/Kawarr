@@ -26,8 +26,8 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
         [SetUp]
         public void Setup()
         {
-            _inOrder = new Series { Id = 1, AniDbId = 7525, Title = "Oreimo", Monitored = false };
-            _other = new Series { Id = 2, AniDbId = 9134, Monitored = false };
+            _inOrder = new Series { Id = 1, AniDbId = 9541, Title = "Shingeki no Kyojin", Monitored = false };
+            _other = new Series { Id = 2, AniDbId = 10944, Monitored = false };
 
             Mocker.GetMock<IBroadcastSignalRMessage>().SetupGet(b => b.IsConnected).Returns(true);
 
@@ -137,7 +137,7 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
         public void should_resolve_items_against_the_library()
         {
             GivenFranchiseEntries(_inOrder);
-            Mocker.GetMock<IWatchOrderService>().Setup(w => w.Get(5)).Returns(Order(5, (7525, "1"), (7525, "s1"), (7525, "2"), (9134, "1")));
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.Get(5)).Returns(Order(5, (9541, "1"), (9541, "s1"), (9541, "2"), (10944, "1")));
             Mocker.GetMock<IWatchOrderService>().Setup(w => w.GetDefault(1)).Returns(new WatchOrder { Id = 5 });
             Mocker.GetMock<IEpisodeService>()
                   .Setup(e => e.GetEpisodesBySeries(It.IsAny<List<int>>()))
@@ -148,14 +148,14 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
                       new Episode { Id = 12, SeriesId = 1, SeasonNumber = 1, EpisodeNumber = 2, AniDbEpisodeNumber = null, Title = "Two" }
                   });
             Mocker.GetMock<IAniDbTitlesService>()
-                  .Setup(t => t.GetTitles(9134))
+                  .Setup(t => t.GetTitles(10944))
                   .Returns(new List<AniDbTitle> { new AniDbTitle { Type = "main", Title = "Sequel" } });
 
             var items = Subject.Get(5).Value.Items;
 
             items.Select(i => i.EpisodeId).Should().Equal(10, 11, 12, null);
             items.Select(i => i.InLibrary).Should().Equal(true, true, true, false);
-            items.Select(i => i.SeriesTitle).Should().Equal("Oreimo", "Oreimo", "Oreimo", "Sequel");
+            items.Select(i => i.SeriesTitle).Should().Equal("Shingeki no Kyojin", "Shingeki no Kyojin", "Shingeki no Kyojin", "Sequel");
             items[3].SeriesId.Should().BeNull();
             Subject.Get(5).Value.IsDefault.Should().BeTrue();
         }
@@ -163,9 +163,9 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
         [Test]
         public void should_not_fail_when_an_aid_or_episode_number_is_listed_twice()
         {
-            var duplicate = new Series { Id = 3, AniDbId = 7525, Title = "Oreimo again" };
+            var duplicate = new Series { Id = 3, AniDbId = 9541, Title = "Shingeki no Kyojin again" };
             GivenFranchiseEntries(_inOrder, duplicate);
-            Mocker.GetMock<IWatchOrderService>().Setup(w => w.Get(5)).Returns(Order(5, (7525, "1")));
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.Get(5)).Returns(Order(5, (9541, "1")));
             Mocker.GetMock<IEpisodeService>()
                   .Setup(e => e.GetEpisodesBySeries(It.IsAny<List<int>>()))
                   .Returns(new List<Episode>
@@ -186,7 +186,7 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
             GivenFranchiseEntries(_inOrder);
             Mocker.GetMock<IWatchOrderService>()
                   .Setup(w => w.CreateCustom(1, "Mine", true, It.IsAny<List<WatchOrderItem>>()))
-                  .Returns(Order(6, (7525, "2"), (7525, "1")));
+                  .Returns(Order(6, (9541, "2"), (9541, "1")));
 
             var result = Subject.Create(new WatchOrderCreateResource
             {
@@ -195,8 +195,8 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
                 IsRoute = true,
                 Items = new List<WatchOrderItemResource>
                 {
-                    new WatchOrderItemResource { AniDbId = 7525, AniDbEpisodeNumber = "2", Note = "x" },
-                    new WatchOrderItemResource { AniDbId = 7525, AniDbEpisodeNumber = "1" }
+                    new WatchOrderItemResource { AniDbId = 9541, AniDbEpisodeNumber = "2", Note = "x" },
+                    new WatchOrderItemResource { AniDbId = 9541, AniDbEpisodeNumber = "1" }
                 }
             });
 
@@ -213,13 +213,13 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
             GivenFranchiseEntries(_inOrder);
             Mocker.GetMock<IWatchOrderService>()
                   .Setup(w => w.UpdateCustom(It.Is<WatchOrder>(o => o.Id == 6 && o.Name == "Renamed" && o.IsRoute), It.IsAny<List<WatchOrderItem>>()))
-                  .Returns(Order(6, (7525, "3")));
+                  .Returns(Order(6, (9541, "3")));
 
             var result = Subject.Update(6, new WatchOrderResource
             {
                 Name = "Renamed",
                 IsRoute = true,
-                Items = new List<WatchOrderItemResource> { new WatchOrderItemResource { AniDbId = 7525, AniDbEpisodeNumber = "3" } }
+                Items = new List<WatchOrderItemResource> { new WatchOrderItemResource { AniDbId = 9541, AniDbEpisodeNumber = "3" } }
             });
 
             result.Value.Items.Single().AniDbEpisodeNumber.Should().Be("3");
@@ -229,7 +229,7 @@ namespace NzbDrone.Api.Test.v5.WatchOrders
         public void should_copy_with_the_name_from_the_request()
         {
             GivenFranchiseEntries(_inOrder);
-            Mocker.GetMock<IWatchOrderService>().Setup(w => w.CopyAsCustom(5, "Mine - Copy")).Returns(Order(7, (7525, "1")));
+            Mocker.GetMock<IWatchOrderService>().Setup(w => w.CopyAsCustom(5, "Mine - Copy")).Returns(Order(7, (9541, "1")));
 
             var result = Subject.Copy(5, new WatchOrderCopyResource { Name = "Mine - Copy" });
 

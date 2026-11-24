@@ -70,7 +70,7 @@ namespace NzbDrone.Core.Test.Community
             _stored.Keys.Should().BeEquivalentTo(BadUrl, OrdersUrl);
             Subject.LastUpdateError.Should().BeNull();
             Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
-            Subject.GetWatchOrders().Single().AniDbIds.Should().Equal(7525, 9134);
+            Subject.GetWatchOrders().Single().AniDbIds.Should().Equal(9541, 10944);
             _requests.Should().OnlyContain(r => r.RateLimitKey == "github-raw" && r.RateLimit == TimeSpan.FromSeconds(1));
             Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<CommunityDataUpdatedEvent>()), Times.Once());
         }
@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Test.Community
             Subject.UpdateIfStale();
 
             _stored[BadUrl].Json.Should().Be(good);
-            _stored[OrdersUrl].Json.Should().Contain("oreimo-true-route");
+            _stored[OrdersUrl].Json.Should().Contain("attack-on-titan-true-route");
             Subject.GetBadReleases().Groups.Should().Equal("BadGroup");
             Subject.GetWatchOrders().Should().HaveCount(1);
             Subject.LastUpdateError.Should().NotBeNullOrEmpty();

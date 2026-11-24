@@ -512,13 +512,13 @@ namespace NzbDrone.Core.Test.ImportListTests
         public void should_add_by_anidb_id()
         {
             _importListFetch.Series.ForEach(m => m.ImportListId = 1);
-            _importListFetch.Series[0].AniDbId = 7525;
+            _importListFetch.Series[0].AniDbId = 9541;
             WithList(1, true);
 
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 7525 && t[0].Title == "Breaking Bad"), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9541 && t[0].Title == "Breaking Bad"), true), Times.Once());
         }
 
         [Test]

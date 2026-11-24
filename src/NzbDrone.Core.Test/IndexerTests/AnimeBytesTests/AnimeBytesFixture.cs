@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.IndexerTests.AnimeBytesTests
 
             var newest = releases.First().Should().BeOfType<TorrentInfo>().Subject;
 
-            newest.Title.Should().Be("[Kawarr-Subs] Oreimo - 05 [1080p].mkv");
+            newest.Title.Should().Be("[Kawarr-Subs] Attack on Titan - 05 [1080p].mkv");
             newest.DownloadProtocol.Should().Be(DownloadProtocol.Torrent);
             newest.DownloadUrl.Should().Be("https://animebytes.tv/torrent/1001/download/SECRETPASSKEY00000000000000000000");
             newest.InfoUrl.Should().Be("https://animebytes.tv/torrent/1001/group");
@@ -66,9 +66,9 @@ namespace NzbDrone.Core.Test.IndexerTests.AnimeBytesTests
 
             var titles = releases.Select(r => r.Title).ToList();
 
-            titles.Should().Contain("[Kawarr-Subs] Oreimo - 05 [Web][MKV][h264][1080p][AAC][Softsubs (Kawarr-Subs)]");
-            titles.Should().Contain("[Kawarr-Subs] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 05 [Web][MKV][h264][1080p][AAC][Softsubs (Kawarr-Subs)]");
-            titles.Should().Contain("[Kawarr-Subs] Oreimo Blu-ray [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Attack on Titan - 05 [Web][MKV][h264][1080p][AAC][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Shingeki no Kyojin - 05 [Web][MKV][h264][1080p][AAC][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Attack on Titan Blu-ray [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
         }
 
         [Test]
@@ -121,8 +121,8 @@ namespace NzbDrone.Core.Test.IndexerTests.AnimeBytesTests
 
             var titles = (await Subject.FetchRecent()).Select(r => r.Title).ToList();
 
-            titles.Should().Contain("[Kawarr-Subs] Oreimo Special [Web][MKV][h264][720p][AAC][Softsubs (Kawarr-Subs)]");
-            titles.Should().Contain("[Kawarr-Subs] Oreimo Blu-ray [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Attack on Titan Special [Web][MKV][h264][720p][AAC][Softsubs (Kawarr-Subs)]");
+            titles.Should().Contain("[Kawarr-Subs] Attack on Titan Blu-ray [Blu-ray][MKV][h264][1080p][FLAC][Dual Audio][Softsubs (Kawarr-Subs)]");
         }
 
         [Test]

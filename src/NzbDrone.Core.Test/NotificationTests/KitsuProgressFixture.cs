@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.NotificationTests
         {
             _requests.Clear();
             _entries = @"[{""id"":""555"",""attributes"":{""progress"":2,""status"":""current""}}]";
-            _series = new Series { AniDbId = 10, Title = "Oreimo", EpisodeCount = 12 };
+            _series = new Series { AniDbId = 10, Title = "Attack on Titan", EpisodeCount = 12 };
 
             Subject.Definition = new NotificationDefinition { Settings = new KitsuProgressSettings { Username = "me@example.test", Password = "p&ss" } };
             Mocker.GetMock<IAnimeMappingService>().Setup(m => m.FindByAniDbId(10)).Returns(new AnimeIdMapping { AniDbId = 10, KitsuId = 5487 });

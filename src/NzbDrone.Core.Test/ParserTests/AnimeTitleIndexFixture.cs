@@ -26,21 +26,21 @@ namespace NzbDrone.Core.Test.ParserTests
                 new()
                 {
                     Id = 1,
-                    AniDbId = 7525,
-                    Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
-                    TitleEnglish = "Oreimo",
-                    Titles = [new AnimeTitle { Title = "俺の妹がこんなに可愛いわけがない", Language = "ja", Type = AnimeTitleType.Official }]
+                    AniDbId = 9541,
+                    Title = "Shingeki no Kyojin",
+                    TitleEnglish = "Attack on Titan",
+                    Titles = [new AnimeTitle { Title = "進撃の巨人", Language = "ja", Type = AnimeTitleType.Official }]
                 },
                 new()
                 {
                     Id = 2,
-                    AniDbId = 9134,
-                    Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai.",
-                    Titles = [new AnimeTitle { Title = "Oreimo", Language = "en", Type = AnimeTitleType.Synonym }]
+                    AniDbId = 10944,
+                    Title = "Shingeki no Kyojin Season 2",
+                    Titles = [new AnimeTitle { Title = "Attack on Titan", Language = "en", Type = AnimeTitleType.Synonym }]
                 }
             };
 
-            _franchises = new List<Franchise> { new() { Id = 1, Title = "Oreimo Franchise", RootAniDbId = 7525 } };
+            _franchises = new List<Franchise> { new() { Id = 1, Title = "Attack on Titan Franchise", RootAniDbId = 9541 } };
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetAllSeries()).Returns(() => _library);
             Mocker.GetMock<IFranchiseRepository>().Setup(f => f.All()).Returns(() => _franchises);
@@ -49,35 +49,35 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_find_every_alias_by_cleaned_title()
         {
-            Subject.FindByTitle("俺の妹がこんなに可愛いわけがない".CleanSeriesTitle()).Should().Equal(1);
-            Subject.FindByTitle("Oreimo Not A Title".CleanSeriesTitle()).Should().BeEmpty();
+            Subject.FindByTitle("進撃の巨人".CleanSeriesTitle()).Should().Equal(1);
+            Subject.FindByTitle("Attack on Titan Not A Title".CleanSeriesTitle()).Should().BeEmpty();
         }
 
         [Test]
         public void should_prefer_own_title_over_synonyms()
         {
-            _library[0].Title = "Oreimo";
+            _library[0].Title = "Attack on Titan";
 
-            Subject.FindByTitle("Oreimo".CleanSeriesTitle()).Should().Equal(1);
+            Subject.FindByTitle("Attack on Titan".CleanSeriesTitle()).Should().Equal(1);
         }
 
         [Test]
         public void should_return_every_entry_when_only_synonyms_match()
         {
-            Subject.FindByTitle("Oreimo".CleanSeriesTitle()).Should().BeEquivalentTo(new[] { 1, 2 });
+            Subject.FindByTitle("Attack on Titan".CleanSeriesTitle()).Should().BeEquivalentTo(new[] { 1, 2 });
         }
 
         [Test]
         public void should_find_franchise_root_by_franchise_title()
         {
-            Subject.FindByFranchiseTitle("Oreimo Franchise".CleanSeriesTitle()).Should().Equal(1);
-            Subject.FindByTitle("Oreimo Franchise".CleanSeriesTitle()).Should().BeEmpty();
+            Subject.FindByFranchiseTitle("Attack on Titan Franchise".CleanSeriesTitle()).Should().Equal(1);
+            Subject.FindByTitle("Attack on Titan Franchise".CleanSeriesTitle()).Should().BeEmpty();
         }
 
-        [TestCase("Oreimo - 04 [1080p]", "Oreimo")]
-        [TestCase("Oreimo_-_04", "Oreimo")]
-        [TestCase("Oreimo Franchise - 04", "Oreimo Franchise")]
-        [TestCase("【俺の妹がこんなに可愛いわけがない】 - 04", "【俺の妹がこんなに可愛いわけがない】")]
+        [TestCase("Attack on Titan - 04 [1080p]", "Attack on Titan")]
+        [TestCase("Attack on Titan_-_04", "Attack on Titan")]
+        [TestCase("Attack on Titan Franchise - 04", "Attack on Titan Franchise")]
+        [TestCase("【進撃の巨人】 - 04", "【進撃の巨人】")]
         public void should_find_longest_alias_at_word_boundary(string text, string alias)
         {
             var match = Subject.FindLongestPrefix(text);
@@ -87,8 +87,8 @@ namespace NzbDrone.Core.Test.ParserTests
             text.Substring(match.EndIndex).Should().Be(text.Substring(alias.Length));
         }
 
-        [TestCase("Oreimos - 04")]
-        [TestCase("Something Oreimo - 04")]
+        [TestCase("Attack on Titans - 04")]
+        [TestCase("Something Attack on Titan - 04")]
         [TestCase("")]
         public void should_not_match_inside_a_word_or_later_in_the_text(string text)
         {
@@ -112,8 +112,8 @@ namespace NzbDrone.Core.Test.ParserTests
                       return _library;
                   });
 
-            Subject.FindByTitle("oreimo");
-            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("attackontitan");
+            Subject.FindByTitle("attackontitan");
 
             calls.Should().Be(2);
         }
@@ -136,7 +136,7 @@ namespace NzbDrone.Core.Test.ParserTests
             // Resolve the subject once: every access on a cold fixture would otherwise build its own index
             var subject = Subject;
 
-            System.Threading.Tasks.Parallel.For(0, 8, _ => subject.FindByTitle("oreimo"));
+            System.Threading.Tasks.Parallel.For(0, 8, _ => subject.FindByTitle("attackontitan"));
 
             calls.Should().Be(1);
         }
@@ -144,13 +144,13 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_invalidate_on_edit_bulk_edit_and_franchise_events()
         {
-            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("attackontitan");
             Subject.Handle(new SeriesEditedEvent(_library[0], _library[0]));
-            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("attackontitan");
             Subject.Handle(new SeriesBulkEditedEvent(_library));
-            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("attackontitan");
             Subject.Handle(new FranchiseUpdatedEvent());
-            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("attackontitan");
 
             Mocker.GetMock<ISeriesService>().Verify(s => s.GetAllSeries(), Times.Exactly(4));
         }
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.ParserTests
         {
             Mocker.GetMock<IFranchiseService>()
                   .Setup(f => f.GetCachedMainStoryChain(7))
-                  .Returns(new List<MainStoryEntry> { new(7525, 1, 12, 0) });
+                  .Returns(new List<MainStoryEntry> { new(9541, 1, 12, 0) });
 
             Subject.GetMainStoryChain(7).Should().ContainSingle();
             Subject.GetMainStoryChain(7).Should().ContainSingle();
@@ -176,7 +176,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_cache_until_invalidated_by_series_events()
         {
-            Subject.FindByTitle("oreimo");
+            Subject.FindByTitle("attackontitan");
 
             _library.Add(new Series { Id = 3, AniDbId = 3, Title = "Brand New", Titles = new List<AnimeTitle>() });
 

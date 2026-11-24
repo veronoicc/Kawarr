@@ -147,7 +147,7 @@ namespace NzbDrone.Core.Test.IndexerTests.TorznabTests
         [Test]
         public async Task should_parse_aid_search_from_torznab_animetosho()
         {
-            var feed = ReadAllText(@"Files/Indexers/Torznab/animetosho_aid_7525.xml");
+            var feed = ReadAllText(@"Files/Indexers/Torznab/animetosho_aid_9541.xml");
 
             Mocker.GetMock<IHttpClient>()
                 .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
@@ -159,10 +159,10 @@ namespace NzbDrone.Core.Test.IndexerTests.TorznabTests
 
             var releaseInfo = releases.First().Should().BeOfType<TorrentInfo>().Subject;
 
-            releaseInfo.Title.Should().Be("Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
+            releaseInfo.Title.Should().Be("Attack.on.Titan.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
             releaseInfo.DownloadProtocol.Should().Be(DownloadProtocol.Torrent);
-            releaseInfo.DownloadUrl.Should().Be("https://storage.animetosho.net/legacy_tosho/storage/torrents/31d/2a0cc2cb87d3189771bb19d1178da99efe829.torrent?filename=Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe.torrent");
-            releaseInfo.MagnetUrl.Should().StartWith("magnet:?xt=urn:btih:31d2a0cc2cb87d3189771bb19d1178da99efe829&dn=Oreimo.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
+            releaseInfo.DownloadUrl.Should().Be("https://storage.animetosho.net/legacy_tosho/storage/torrents/31d/2a0cc2cb87d3189771bb19d1178da99efe829.torrent?filename=Attack.on.Titan.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe.torrent");
+            releaseInfo.MagnetUrl.Should().StartWith("magnet:?xt=urn:btih:31d2a0cc2cb87d3189771bb19d1178da99efe829&dn=Attack.on.Titan.S01.1080p.BluRay.x265.FLAC.2.0-GapMoe");
             releaseInfo.InfoUrl.Should().Be("https://animetosho.net/view/691303");
             releaseInfo.PublishDate.Should().Be(DateTime.Parse("Mon, 21 Sep 2026 15:23:25 +0000").ToUniversalTime());
             releaseInfo.Size.Should().Be(8666291282);

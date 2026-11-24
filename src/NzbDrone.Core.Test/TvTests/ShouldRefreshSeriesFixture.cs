@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void Setup()
         {
             _series = Builder<Series>.CreateNew()
-                                     .With(s => s.AniDbId = 7525)
+                                     .With(s => s.AniDbId = 9541)
                                      .With(s => s.Status = SeriesStatusType.Continuing)
                                      .With(s => s.LastAired = DateTime.UtcNow.AddDays(-2))
                                      .With(s => s.LastInfoSync = DateTime.UtcNow.AddDays(-1))
@@ -31,8 +31,8 @@ namespace NzbDrone.Core.Test.TvTests
         private void GivenCacheAge(TimeSpan age)
         {
             Mocker.GetMock<IAniDbCacheRepository>()
-                  .Setup(c => c.FindByAniDbId(7525))
-                  .Returns(AniDbCache.Create(7525, "<anime id=\"7525\"/>", DateTime.UtcNow - age));
+                  .Setup(c => c.FindByAniDbId(9541))
+                  .Returns(AniDbCache.Create(9541, "<anime id=\"9541\"/>", DateTime.UtcNow - age));
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.TvTests
         public void should_refresh_airing_series_without_cache_row()
         {
             Mocker.GetMock<IAniDbCacheRepository>()
-                  .Setup(c => c.FindByAniDbId(7525))
+                  .Setup(c => c.FindByAniDbId(9541))
                   .Returns((AniDbCache)null);
 
             Subject.ShouldRefresh(_series).Should().BeTrue();

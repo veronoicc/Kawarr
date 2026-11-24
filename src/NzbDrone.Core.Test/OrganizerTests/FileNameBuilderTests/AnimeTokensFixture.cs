@@ -29,19 +29,19 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series = new Series
             {
-                Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
-                TitleRomaji = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
-                TitleEnglish = "Oreimo",
-                TitleNative = "俺の妹がこんなに可愛いわけがない",
-                AniDbId = 7525,
+                Title = "Shingeki no Kyojin",
+                TitleRomaji = "Shingeki no Kyojin",
+                TitleEnglish = "Attack on Titan",
+                TitleNative = "進撃の巨人",
+                AniDbId = 9541,
                 FranchiseId = 5,
-                Year = 2010,
+                Year = 2013,
                 Seasons = new List<Season>()
             };
 
             _episode = new Episode
             {
-                Title = "There's No Way My Little Sister Can Be This Cute",
+                Title = "A Dim Light in the Darkness of Despair: Humanity Rises Again (1)",
                 SeasonNumber = 1,
                 EpisodeNumber = 3,
                 AbsoluteEpisodeNumber = 3,
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                   .Setup(c => c.GetConfig()).Returns(_namingConfig);
 
             Mocker.GetMock<IFranchiseRepository>()
-                  .Setup(f => f.Find(5)).Returns(new Franchise { Title = "Oreimo" });
+                  .Setup(f => f.Find(5)).Returns(new Franchise { Title = "Attack on Titan" });
 
             Mocker.GetMock<IQualityDefinitionService>()
                   .Setup(v => v.Get(It.IsAny<Quality>()))
@@ -88,23 +88,23 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_build_default_format()
         {
-            _series.TitleEnglish = "Oreimo";
-            _series.Title = "Oreimo";
+            _series.TitleEnglish = "Attack on Titan";
+            _series.Title = "Attack on Titan";
 
             Build(_episode)
-                .Should().Be("Oreimo - S01E03 - There's No Way My Little Sister Can Be This Cute [WEBDL-1080p][Dual Audio][SubsPlease]");
+                .Should().Be("Attack on Titan - S01E03 - A Dim Light in the Darkness of Despair - Humanity Rises Again (1) [WEBDL-1080p][Dual Audio][SubsPlease]");
         }
 
-        [TestCase("{AniDB Id}", "7525")]
+        [TestCase("{AniDB Id}", "9541")]
         [TestCase("{AniDB Episode Id}", "126579")]
         [TestCase("{AniDB Episode}", "3")]
         [TestCase("{Episode Type}", "Regular")]
-        [TestCase("{Entry Title}", "Ore no Imouto ga Konna ni Kawaii Wake ga Nai")]
-        [TestCase("{Title Romaji}", "Ore no Imouto ga Konna ni Kawaii Wake ga Nai")]
-        [TestCase("{Title English}", "Oreimo")]
-        [TestCase("{Title Native}", "俺の妹がこんなに可愛いわけがない")]
-        [TestCase("{Franchise Title}", "Oreimo")]
-        [TestCase("{Year}", "2010")]
+        [TestCase("{Entry Title}", "Shingeki no Kyojin")]
+        [TestCase("{Title Romaji}", "Shingeki no Kyojin")]
+        [TestCase("{Title English}", "Attack on Titan")]
+        [TestCase("{Title Native}", "進撃の巨人")]
+        [TestCase("{Franchise Title}", "Attack on Titan")]
+        [TestCase("{Year}", "2013")]
         [TestCase("{Tvdb Season}", "2")]
         [TestCase("{Tvdb Episode:00}", "05")]
         [TestCase("{Tmdb Season:00}", "01")]
@@ -191,13 +191,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_use_output_season_for_season_folder()
         {
-            _series.Path = Path.Combine("media", "Oreimo");
+            _series.Path = Path.Combine("media", "Attack on Titan");
             _series.SeasonFolder = true;
             _namingConfig.EpisodeFormat = "{Entry Title}";
             _episode.TmdbSeasonNumber = 2;
 
             Subject.BuildFilePath(new List<Episode> { _episode }, _series, _episodeFile, ".mkv")
-                   .Should().Be(Path.Combine("media", "Oreimo", "Season 02", _series.Title + ".mkv"));
+                   .Should().Be(Path.Combine("media", "Attack on Titan", "Season 02", _series.Title + ".mkv"));
         }
 
         [TestCase("S{Output Season:00}E{Output Episode:00}", true)]
@@ -243,10 +243,10 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_build_entry_unmapped_and_movie_folders_from_defaults()
         {
-            Subject.GetFranchiseFolder(_series).Should().Be("Oreimo");
-            Subject.GetEntryFolder(_series).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai [anidb-7525]");
-            Subject.GetUnmappedFolder(_series).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
-            Subject.GetMovieName(_series).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai (2010)");
+            Subject.GetFranchiseFolder(_series).Should().Be("Attack on Titan");
+            Subject.GetEntryFolder(_series).Should().Be("Shingeki no Kyojin [anidb-9541]");
+            Subject.GetUnmappedFolder(_series).Should().Be("Shingeki no Kyojin");
+            Subject.GetMovieName(_series).Should().Be("Shingeki no Kyojin (2013)");
         }
 
         [Test]
@@ -328,7 +328,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_return_the_season_used_for_season_folders(OutputNumbering numbering, int expected, string folder)
         {
             _namingConfig.OutputNumbering = numbering;
-            _series.Path = Path.Combine("media", "Oreimo");
+            _series.Path = Path.Combine("media", "Attack on Titan");
             _series.SeasonFolder = true;
             _episode.SeasonNumber = 1;
             _episode.TmdbSeasonNumber = 2;
@@ -350,7 +350,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         }
 
         [Test]
-        public void should_render_oreimo_samples_per_title_language()
+        public void should_render_attack_on_titan_samples_per_title_language()
         {
             Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>()
                   .Setup(c => c.TitleLanguage).Returns(NzbDrone.Core.Configuration.TitleLanguage.English);
@@ -358,18 +358,18 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             var samples = new FileNameSampleService(Subject, Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>().Object);
 
             samples.GetAnimeSample(_namingConfig).FileName
-                   .Should().Be("Oreimo - S01E03 - There's No Way My Little Sister Can Be This Cute [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+                   .Should().Be("Attack on Titan - S01E03 - A Dim Light in the Darkness of Despair - Humanity Rises Again (1) [WEBDL-1080p v2][Dual Audio][RlsGrp]");
             samples.GetAnimeMultiEpisodeSample(_namingConfig).FileName
-                   .Should().Be("Oreimo - S01E03-E05 - There's No Way My Little Sister Can Be This Cute + There's No Way My Little Sister Would Go To Summer Comiket + There's No Way My Little Sister's Friend Can Be This XX [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+                   .Should().Be("Attack on Titan - S01E03-E05 - A Dim Light in the Darkness of Despair - Humanity Rises Again + Night of the Graduation Ceremony - Humanity Rises Again + First Battle - Battle of Trost [WEBDL-1080p v2][Dual Audio][RlsGrp]");
             samples.GetAnimeSpecialSample(_namingConfig).FileName
-                   .Should().Be("Oreimo - S00E01 - There's No Way My Little Sister's Life Advice Can End Like This (True Route) [WEBDL-1080p v2][Dual Audio][RlsGrp]");
+                   .Should().Be("Attack on Titan - S00E01 - Chousadan - Sono Saki e [WEBDL-1080p v2][Dual Audio][RlsGrp]");
             samples.GetSeasonFolderSample(_namingConfig).Should().Be("Season 01");
-            samples.GetEntryFolderSample(_namingConfig).Should().Be("Oreimo [anidb-7525]");
+            samples.GetEntryFolderSample(_namingConfig).Should().Be("Attack on Titan [anidb-9541]");
 
             Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>()
                   .Setup(c => c.TitleLanguage).Returns(NzbDrone.Core.Configuration.TitleLanguage.Romaji);
 
-            samples.GetFranchiseFolderSample(_namingConfig).Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
+            samples.GetFranchiseFolderSample(_namingConfig).Should().Be("Shingeki no Kyojin");
         }
     }
 }

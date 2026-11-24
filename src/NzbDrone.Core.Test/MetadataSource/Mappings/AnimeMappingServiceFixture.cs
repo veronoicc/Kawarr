@@ -54,24 +54,24 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         {
             Subject.UpdateIfStale();
 
-            _replaced.Should().HaveCount(10);
+            _replaced.Should().HaveCount(7);
 
-            var oreimo = _replaced.Single(m => m.AniDbId == 7525);
-            oreimo.AniListId.Should().Be(8769);
-            oreimo.MalId.Should().Be(8769);
-            oreimo.KitsuId.Should().Be(5487);
-            oreimo.TvdbId.Should().Be(194961);
-            oreimo.TmdbTvId.Should().Be(56353);
-            oreimo.TmdbMovieId.Should().BeNull();
-            oreimo.ImdbId.Should().Be("tt1751305");
-            oreimo.AnimeListsMapping.DefaultTvdbSeason.Should().Be("1");
-            oreimo.AnimeListsMapping.EpisodeOffset.Should().Be(0);
-            oreimo.AnimeListsMapping.TmdbTvId.Should().Be(56353);
-            oreimo.AnimeListsMapping.TmdbSeason.Should().Be(1);
+            var snk = _replaced.Single(m => m.AniDbId == 9541);
+            snk.AniListId.Should().Be(16498);
+            snk.MalId.Should().Be(16498);
+            snk.KitsuId.Should().Be(7442);
+            snk.TvdbId.Should().Be(267440);
+            snk.TmdbTvId.Should().Be(1429);
+            snk.TmdbMovieId.Should().BeNull();
+            snk.ImdbId.Should().Be("tt2560140");
+            snk.AnimeListsMapping.DefaultTvdbSeason.Should().Be("1");
+            snk.AnimeListsMapping.EpisodeOffset.Should().Be(0);
+            snk.AnimeListsMapping.TmdbTvId.Should().Be(1429);
+            snk.AnimeListsMapping.TmdbSeason.Should().Be(1);
 
-            var sequel = _replaced.Single(m => m.AniDbId == 9134);
-            sequel.AniListId.Should().Be(13659);
-            sequel.TvdbId.Should().Be(194961);
+            var sequel = _replaced.Single(m => m.AniDbId == 10944);
+            sequel.AniListId.Should().Be(20958);
+            sequel.TvdbId.Should().Be(267440);
             sequel.AnimeListsMapping.DefaultTvdbSeason.Should().Be("2");
             sequel.AnimeListsMapping.TmdbSeason.Should().Be(2);
         }
@@ -81,7 +81,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         {
             Subject.UpdateIfStale();
 
-            _replaced.Single(m => m.AniDbId == 7656).AniListId.Should().BeNull();
+            _replaced.Single(m => m.AniDbId == 15113).TmdbTvId.Should().BeNull();
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         {
             Subject.UpdateIfStale();
 
-            var sequel = _replaced.Single(m => m.AniDbId == 9134).AnimeListsMapping;
+            var sequel = _replaced.Single(m => m.AniDbId == 10944).AnimeListsMapping;
 
             sequel.Mappings.Should().HaveCount(2);
 
@@ -115,12 +115,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         [Test]
         public void should_take_first_of_plus_list_in_explicit_mapping()
         {
-            _animeLists = @"<anime-list><anime anidbid=""7525"" tvdbid=""194961"" defaulttvdbseason=""1"" episodeoffset="""">
+            _animeLists = @"<anime-list><anime anidbid=""9541"" tvdbid=""267440"" defaulttvdbseason=""1"" episodeoffset="""">
                 <mapping-list><mapping anidbseason=""1"" tvdbseason=""1"">;1-1+2;2-3;</mapping></mapping-list></anime></anime-list>";
 
             Subject.UpdateIfStale();
 
-            _replaced.Single(m => m.AniDbId == 7525).AnimeListsMapping.Mappings.Single().Explicit.Should().Equal(new Dictionary<int, int> { { 1, 1 }, { 2, 3 } });
+            _replaced.Single(m => m.AniDbId == 9541).AnimeListsMapping.Mappings.Single().Explicit.Should().Equal(new Dictionary<int, int> { { 1, 1 }, { 2, 3 } });
         }
 
         [Test]
@@ -220,14 +220,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
         [Test]
         public void should_find_by_each_external_id()
         {
-            var mapping = new AnimeIdMapping { AniDbId = 7525, AniListId = 8769 };
-            Mocker.GetMock<IAnimeIdMappingRepository>().Setup(r => r.FindByAniDbId(7525)).Returns(mapping);
-            Mocker.GetMock<IAnimeIdMappingRepository>().Setup(r => r.FindByAniListId(8769)).Returns(mapping);
-            Mocker.GetMock<IAnimeIdMappingRepository>().Setup(r => r.FindByTvdbId(194961)).Returns(new List<AnimeIdMapping> { mapping });
+            var mapping = new AnimeIdMapping { AniDbId = 9541, AniListId = 16498 };
+            Mocker.GetMock<IAnimeIdMappingRepository>().Setup(r => r.FindByAniDbId(9541)).Returns(mapping);
+            Mocker.GetMock<IAnimeIdMappingRepository>().Setup(r => r.FindByAniListId(16498)).Returns(mapping);
+            Mocker.GetMock<IAnimeIdMappingRepository>().Setup(r => r.FindByTvdbId(267440)).Returns(new List<AnimeIdMapping> { mapping });
 
-            Subject.FindByAniDbId(7525).Should().BeSameAs(mapping);
-            Subject.FindByAniListId(8769).Should().BeSameAs(mapping);
-            Subject.FindByTvdbId(194961).Should().ContainSingle();
+            Subject.FindByAniDbId(9541).Should().BeSameAs(mapping);
+            Subject.FindByAniListId(16498).Should().BeSameAs(mapping);
+            Subject.FindByTvdbId(267440).Should().ContainSingle();
         }
     }
 }

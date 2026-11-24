@@ -28,7 +28,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             _titles = titles;
         }
 
-        // Turns a library folder name ("[Group] Title (BD 1080p) [anidb-7525]") into a title search term.
+        // Turns a library folder name ("[Group] Title (BD 1080p) [anidb-9541]") into a title search term.
         public static string CleanFolderName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))

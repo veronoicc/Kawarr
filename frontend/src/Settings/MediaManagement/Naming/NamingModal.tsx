@@ -204,7 +204,7 @@ const entryTokens = [
     example: "The Series Title's!",
     footNotes: '1',
   },
-  { token: '{AniDB Id}', example: '7525' },
+  { token: '{AniDB Id}', example: '9541' },
   { token: '{Year}', example: '2010' },
 ];
 

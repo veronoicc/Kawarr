@@ -1,25 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <anime-list>
-<anime anidbid="7525" tvdbid="194961" defaulttvdbseason="1" episodeoffset="" tmdbtv="56353" tmdbseason="1" tmdboffset="" tmdbid="" imdbid="">
-    <name>Ore no Imouto ga Konna ni Kawaii Wake ga Nai</name>
-    <mapping-list>
-      <mapping anidbseason="0" tvdbseason="0">;21-0;22-0;</mapping>
-    </mapping-list>
-    <supplemental-info>
-      <studio>AIC Build</studio>
-    </supplemental-info>
-  </anime>
-<anime anidbid="9134" tvdbid="194961" defaulttvdbseason="2" episodeoffset="" tmdbtv="56353" tmdbseason="2" tmdboffset="" tmdbid="" imdbid="">
-    <name>Ore no Imouto ga Konna ni Kawaii Wake ga Nai.</name>
-    <mapping-list>
-      <mapping anidbseason="0" tvdbseason="0">;4-22;5-23;6-27;7-28;8-29;9-29;10-29;11-31;12-31;13-0;14-0;15-33;16-0;17-0;18-0;19-0;20-0;</mapping>
-      <mapping anidbseason="0" tvdbseason="2">;1-14;2-15;3-16;</mapping>
-    </mapping-list>
-    <before>;1-14;2-15;3-16;</before>
-  </anime>
-<anime anidbid="7656" tvdbid="195231" defaulttvdbseason="1" episodeoffset="" tmdbtv="68005" tmdbseason="1" tmdboffset="" tmdbid="" imdbid="">
-    <name>Yosuga no Sora</name>
-  </anime>
 <anime anidbid="69" tvdbid="81797" defaulttvdbseason="a" episodeoffset="" tmdbtv="37854" tmdbseason="a" tmdboffset="" tmdbid="" imdbid="">
     <name>One Piece</name>
     <mapping-list>
@@ -80,8 +60,10 @@
 <anime anidbid="10944" tvdbid="267440" defaulttvdbseason="2" episodeoffset="" tmdbtv="1429" tmdbseason="2" tmdboffset="" tmdbid="" imdbid="">
     <name>Shingeki no Kyojin Season 2</name>
     <mapping-list>
-      <mapping anidbseason="0" tvdbseason="0">;1-0;2-0;3-0;4-0;</mapping>
+      <mapping anidbseason="0" tvdbseason="0">;4-22;5-23;6-27;7-28;8-29;9-29;10-29;11-31;12-31;13-0;14-0;15-33;16-0;17-0;18-0;19-0;20-0;</mapping>
+      <mapping anidbseason="0" tvdbseason="2">;1-14;2-15;3-16;</mapping>
     </mapping-list>
+    <before>;1-14;2-15;3-16;</before>
   </anime>
 <anime anidbid="11803" tvdbid="307375" defaulttvdbseason="1" episodeoffset="" tmdbtv="67075" tmdbseason="1" tmdboffset="" tmdbid="" imdbid="">
     <name>Mob Psycho 100</name>

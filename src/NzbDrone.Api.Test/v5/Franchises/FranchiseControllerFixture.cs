@@ -20,7 +20,7 @@ namespace NzbDrone.Api.Test.v5.Franchises
         [SetUp]
         public void Setup()
         {
-            _franchise = new Franchise { Id = 1, Title = "Oreimo", RootAniDbId = 7525, QualityProfileId = 1 };
+            _franchise = new Franchise { Id = 1, Title = "Shingeki no Kyojin", RootAniDbId = 9541, QualityProfileId = 1 };
 
             Mocker.GetMock<IFranchiseService>().Setup(f => f.Get(1)).Returns(_franchise);
 
@@ -28,28 +28,28 @@ namespace NzbDrone.Api.Test.v5.Franchises
                   .Setup(s => s.FindByFranchiseId(1))
                   .Returns(new List<Series>
                   {
-                      new Series { Id = 11, AniDbId = 9134, Title = "Season 2", Format = AnimeFormat.TvSeries },
-                      new Series { Id = 10, AniDbId = 7525, Title = "Season 1", Format = AnimeFormat.TvSeries }
+                      new Series { Id = 11, AniDbId = 10944, Title = "Season 2", Format = AnimeFormat.TvSeries },
+                      new Series { Id = 10, AniDbId = 9541, Title = "Season 1", Format = AnimeFormat.TvSeries }
                   });
 
             Mocker.GetMock<IAnimeRelationRepository>()
-                  .Setup(r => r.FindByAniDbId(7525))
+                  .Setup(r => r.FindByAniDbId(9541))
                   .Returns(new List<AnimeRelation>
                   {
-                      new AnimeRelation { AniDbId = 7525, RelatedAniDbId = 9134, RelationType = AnimeRelationType.Sequel },
-                      new AnimeRelation { AniDbId = 7525, RelatedAniDbId = 11981, RelationType = AnimeRelationType.SameSetting }
+                      new AnimeRelation { AniDbId = 9541, RelatedAniDbId = 10944, RelationType = AnimeRelationType.Sequel },
+                      new AnimeRelation { AniDbId = 9541, RelatedAniDbId = 11803, RelationType = AnimeRelationType.SameSetting }
                   });
 
             Mocker.GetMock<IAnimeRelationRepository>()
-                  .Setup(r => r.FindByAniDbId(9134))
+                  .Setup(r => r.FindByAniDbId(10944))
                   .Returns(new List<AnimeRelation>());
 
             Mocker.GetMock<IAniDbTitlesService>()
-                  .Setup(t => t.GetTitles(11981))
+                  .Setup(t => t.GetTitles(11803))
                   .Returns(new List<AniDbTitle>
                   {
-                      new AniDbTitle { AniDbId = 11981, Title = "Eromanga Sensei (syn)", Type = "syn" },
-                      new AniDbTitle { AniDbId = 11981, Title = "Eromanga-sensei", Type = "main" }
+                      new AniDbTitle { AniDbId = 11803, Title = "Mob Psycho 100 (syn)", Type = "syn" },
+                      new AniDbTitle { AniDbId = 11803, Title = "Mob Psycho 100", Type = "main" }
                   });
         }
 
@@ -58,9 +58,9 @@ namespace NzbDrone.Api.Test.v5.Franchises
         {
             var resource = Subject.Get(1).Value;
 
-            resource.Entries.Select(e => e.AniDbId).Should().Equal(7525, 9134);
+            resource.Entries.Select(e => e.AniDbId).Should().Equal(9541, 10944);
 
-            var sequel = resource.Relations.Single(r => r.RelatedAniDbId == 9134);
+            var sequel = resource.Relations.Single(r => r.RelatedAniDbId == 10944);
             sequel.InLibrary.Should().BeTrue();
             sequel.SeriesId.Should().Be(11);
             sequel.RelatedTitle.Should().Be("Season 2");
@@ -69,11 +69,11 @@ namespace NzbDrone.Api.Test.v5.Franchises
         [Test]
         public void should_use_anidb_titles_for_relations_not_in_library()
         {
-            var related = Subject.Get(1).Value.Relations.Single(r => r.RelatedAniDbId == 11981);
+            var related = Subject.Get(1).Value.Relations.Single(r => r.RelatedAniDbId == 11803);
 
             related.InLibrary.Should().BeFalse();
             related.SeriesId.Should().BeNull();
-            related.RelatedTitle.Should().Be("Eromanga-sensei");
+            related.RelatedTitle.Should().Be("Mob Psycho 100");
         }
 
         [Test]

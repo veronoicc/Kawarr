@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
     [TestFixture]
     public class KawarrNfoMetadataFixture : CoreTest<KawarrNfoMetadata>
     {
-        private const string Folder = "/anime/Oreimo";
+        private const string Folder = "/anime/Attack on Titan";
 
         private Series _tv;
         private Series _sequel;
@@ -29,9 +29,9 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
         [SetUp]
         public void Setup()
         {
-            _tv = new Series { Id = 1, AniDbId = 7525, FranchiseId = 5, Title = "Oreimo", TitleNative = "俺の妹", TitleRomaji = "Ore no Imouto", Path = Folder, TmdbId = 56353, TvdbId = 1, ImdbId = "tt1", Overview = "plot", Format = AnimeFormat.TvSeries };
-            _sequel = new Series { Id = 2, AniDbId = 9134, FranchiseId = 5, Title = "Oreimo 2", Path = Folder, Format = AnimeFormat.TvSeries };
-            _franchise = new Franchise { Id = 5, Title = "Oreimo Franchise", RootAniDbId = 7525 };
+            _tv = new Series { Id = 1, AniDbId = 9541, FranchiseId = 5, Title = "Attack on Titan", TitleNative = "進撃の巨人", TitleRomaji = "Shingeki no Kyojin", Path = Folder, TmdbId = 1429, TvdbId = 1, ImdbId = "tt1", Overview = "plot", Format = AnimeFormat.TvSeries };
+            _sequel = new Series { Id = 2, AniDbId = 10944, FranchiseId = 5, Title = "Attack on Titan Season 2", Path = Folder, Format = AnimeFormat.TvSeries };
+            _franchise = new Franchise { Id = 5, Title = "Attack on Titan Franchise", RootAniDbId = 9541 };
             _config = NamingConfig.Default;
 
             Subject.Definition = new MetadataDefinition { Settings = new KawarrNfoSettings() };
@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
 
         private static EpisodeFile FileOf(params Episode[] episodes)
         {
-            return new EpisodeFile { RelativePath = "Season 01/Oreimo - S01E01.mkv", Episodes = new LazyLoaded<List<Episode>>(episodes.ToList()) };
+            return new EpisodeFile { RelativePath = "Season 01/Attack on Titan - S01E01.mkv", Episodes = new LazyLoaded<List<Episode>>(episodes.ToList()) };
         }
 
         private static XElement Root(string contents) => XDocument.Parse(contents.Substring(contents.IndexOf("<", System.StringComparison.Ordinal))).Root;
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
 
             var ids = Root(result.Contents).Elements("uniqueid").ToList();
 
-            ids.Single(i => (string)i.Attribute("type") == "anidb").Should().Match<XElement>(i => i.Value == "7525" && (string)i.Attribute("default") == "true");
+            ids.Single(i => (string)i.Attribute("type") == "anidb").Should().Match<XElement>(i => i.Value == "9541" && (string)i.Attribute("default") == "true");
             ids.Select(i => (string)i.Attribute("type")).Should().Contain(new[] { "tmdb", "tvdb", "imdb" });
         }
 
@@ -118,8 +118,8 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
         {
             var root = Root(Subject.SeriesMetadata(_tv, SeriesMetadataReason.Scan).Contents);
 
-            root.Element("set").Element("name").Value.Should().Be("Oreimo Franchise");
-            root.Elements("namedseason").ToDictionary(n => (string)n.Attribute("number"), n => n.Value).Should().BeEquivalentTo(new Dictionary<string, string> { ["1"] = "Oreimo", ["2"] = "Oreimo 2" });
+            root.Element("set").Element("name").Value.Should().Be("Attack on Titan Franchise");
+            root.Elements("namedseason").ToDictionary(n => (string)n.Attribute("number"), n => n.Value).Should().BeEquivalentTo(new Dictionary<string, string> { ["1"] = "Attack on Titan", ["2"] = "Attack on Titan Season 2" });
         }
 
         [Test]
@@ -132,13 +132,13 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
         public void should_describe_the_entry_with_entry_grouping()
         {
             _config.FolderGrouping = FolderGrouping.Entry;
-            _sequel.Path = "/anime/Oreimo 2";
+            _sequel.Path = "/anime/Attack on Titan Season 2";
 
             var root = Root(Subject.SeriesMetadata(_sequel, SeriesMetadataReason.Scan).Contents);
 
-            root.Element("title").Value.Should().Be("Oreimo 2");
-            root.Elements("uniqueid").Single(i => (string)i.Attribute("default") == "true").Value.Should().Be("9134");
-            root.Element("set").Element("name").Value.Should().Be("Oreimo Franchise");
+            root.Element("title").Value.Should().Be("Attack on Titan Season 2");
+            root.Elements("uniqueid").Single(i => (string)i.Attribute("default") == "true").Value.Should().Be("10944");
+            root.Element("set").Element("name").Value.Should().Be("Attack on Titan Franchise");
         }
 
         [Test]
@@ -150,13 +150,13 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
 
             var movie = new Series { Id = 3, AniDbId = 12345, FranchiseId = 5, Title = "Movie", Format = AnimeFormat.Movie, Path = "/anime/Movies/Movie" };
 
-            Root(Subject.SeriesMetadata(movie, SeriesMetadataReason.Scan).Contents).Element("set").Element("name").Value.Should().Be("Oreimo Franchise");
+            Root(Subject.SeriesMetadata(movie, SeriesMetadataReason.Scan).Contents).Element("set").Element("name").Value.Should().Be("Attack on Titan Franchise");
         }
 
         [Test]
         public void should_write_anilist_and_mal_ids_and_omit_zero_ids()
         {
-            _tv.AniListIds = new HashSet<int> { 8769 };
+            _tv.AniListIds = new HashSet<int> { 16498 };
             _tv.MalIds = new HashSet<int> { 1234 };
             _tv.TmdbId = 0;
             _tv.TvdbId = 0;
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
 
             var ids = Root(Subject.SeriesMetadata(_tv, SeriesMetadataReason.Scan).Contents).Elements("uniqueid").ToDictionary(i => (string)i.Attribute("type"), i => i.Value);
 
-            ids.Should().BeEquivalentTo(new Dictionary<string, string> { ["anidb"] = "7525", ["anilist"] = "8769", ["mal"] = "1234" });
+            ids.Should().BeEquivalentTo(new Dictionary<string, string> { ["anidb"] = "9541", ["anilist"] = "16498", ["mal"] = "1234" });
         }
 
         [Test]
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.Consumers.Kawarr
         public void should_take_images_from_the_same_entry_as_the_tvshow_urls()
         {
             // The franchise root is the sequel while the lowest-id entry (the file owner) is the first one
-            _franchise.RootAniDbId = 9134;
+            _franchise.RootAniDbId = 10944;
             _tv.Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Poster, "http://tv/poster.jpg") };
             _sequel.Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Poster, "http://sequel/poster.jpg") };
             Mocker.GetMock<IMapCoversToLocal>().Setup(m => m.GetCoverPath(2, MediaCoverTypes.Poster, null)).Returns("/covers/2/poster.jpg");

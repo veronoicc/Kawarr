@@ -196,12 +196,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
 
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.ResolveEpisodes(fileEpisodeInfo, _series, null, true))
-                  .Returns(new FranchiseResolution { Entry = _series, MissingSiblingAniDbId = 9134, MissingSiblingTitle = "Oreimo 2" });
+                  .Returns(new FranchiseResolution { Entry = _series, MissingSiblingAniDbId = 10944, MissingSiblingTitle = "Attack on Titan Season 2" });
 
             Subject.Aggregate(localEpisode, null);
 
-            localEpisode.MissingSiblingAniDbId.Should().Be(9134);
-            localEpisode.MissingSiblingTitle.Should().Be("Oreimo 2");
+            localEpisode.MissingSiblingAniDbId.Should().Be(10944);
+            localEpisode.MissingSiblingTitle.Should().Be("Attack on Titan Season 2");
         }
 
         [Test]

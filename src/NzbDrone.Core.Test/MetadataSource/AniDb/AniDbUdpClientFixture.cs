@@ -47,11 +47,11 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_auth_then_file_lookup()
         {
-            Reply("200 abc123 LOGIN ACCEPTED", "220 FILE\n11|7525|126577|42\n");
+            Reply("200 abc123 LOGIN ACCEPTED", "220 FILE\n11|9541|126577|42\n");
 
             var info = Subject.IdentifyFile(1234, "ed2khash");
 
-            info.Should().BeEquivalentTo(new AniDbFileInfo { Fid = 11, Aid = 7525, Eid = 126577, Gid = 42 });
+            info.Should().BeEquivalentTo(new AniDbFileInfo { Fid = 11, Aid = 9541, Eid = 126577, Gid = 42 });
             _sent.Should().HaveCount(2);
             _sent[0].Should().Be("AUTH user=user&pass=p&amp;ss&protover=3&client=kawarrudp&clientver=1&enc=UTF-8");
             _sent[1].Should().Be("FILE size=1234&ed2k=ed2khash&fmask=7000000000&amask=00000000&s=abc123");

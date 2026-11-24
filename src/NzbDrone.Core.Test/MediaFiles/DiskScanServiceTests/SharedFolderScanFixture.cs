@@ -38,18 +38,18 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         public void Setup()
         {
             _rootFolder = @"C:\Test\TV".AsOsAgnostic();
-            _sharedFolder = @"C:\Test\TV\Oreimo".AsOsAgnostic();
+            _sharedFolder = @"C:\Test\TV\Attack on Titan".AsOsAgnostic();
 
-            _first = Builder<Series>.CreateNew().With(s => s.Id = 1).With(s => s.Title = "Oreimo").With(s => s.Path = _sharedFolder).Build();
-            _second = Builder<Series>.CreateNew().With(s => s.Id = 2).With(s => s.Title = "Oreimo 2").With(s => s.Path = _sharedFolder).Build();
+            _first = Builder<Series>.CreateNew().With(s => s.Id = 1).With(s => s.Title = "Attack on Titan").With(s => s.Path = _sharedFolder).Build();
+            _second = Builder<Series>.CreateNew().With(s => s.Id = 2).With(s => s.Title = "Attack on Titan Season 2").With(s => s.Path = _sharedFolder).Build();
             _first.AddOptions = null;
             _second.AddOptions = null;
 
-            _firstFile = Path.Combine(_sharedFolder, "Season 01", "Oreimo - S01E01.mkv");
-            _secondFile = Path.Combine(_sharedFolder, "Season 02", "Oreimo - S02E01.mkv");
-            _newFile = Path.Combine(_sharedFolder, "Season 02", "Oreimo - S02E02.mkv");
-            _firstSubtitle = Path.Combine(_sharedFolder, "Season 01", "Oreimo - S01E01.en.srt");
-            _secondSubtitle = Path.Combine(_sharedFolder, "Season 02", "Oreimo - S02E01.en.srt");
+            _firstFile = Path.Combine(_sharedFolder, "Season 01", "Attack on Titan - S01E01.mkv");
+            _secondFile = Path.Combine(_sharedFolder, "Season 02", "Attack on Titan - S02E01.mkv");
+            _newFile = Path.Combine(_sharedFolder, "Season 02", "Attack on Titan - S02E02.mkv");
+            _firstSubtitle = Path.Combine(_sharedFolder, "Season 01", "Attack on Titan - S01E01.en.srt");
+            _secondSubtitle = Path.Combine(_sharedFolder, "Season 02", "Attack on Titan - S02E01.en.srt");
             _seriesNfo = Path.Combine(_sharedFolder, "tvshow.nfo");
 
             Mocker.GetMock<IDiskProvider>()
@@ -74,21 +74,21 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.GetFilesBySeries(1))
-                  .Returns(new List<EpisodeFile> { new EpisodeFile { Id = 10, SeriesId = 1, RelativePath = Path.Combine("Season 01", "Oreimo - S01E01.mkv") } });
+                  .Returns(new List<EpisodeFile> { new EpisodeFile { Id = 10, SeriesId = 1, RelativePath = Path.Combine("Season 01", "Attack on Titan - S01E01.mkv") } });
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.GetFilesBySeries(2))
-                  .Returns(new List<EpisodeFile> { new EpisodeFile { Id = 20, SeriesId = 2, RelativePath = Path.Combine("Season 02", "Oreimo - S02E01.mkv") } });
+                  .Returns(new List<EpisodeFile> { new EpisodeFile { Id = 20, SeriesId = 2, RelativePath = Path.Combine("Season 02", "Attack on Titan - S02E01.mkv") } });
 
             // The new file is episode 2 of the second entry
-            var info = new ParsedEpisodeInfo { SeriesTitle = "Oreimo 2" };
+            var info = new ParsedEpisodeInfo { SeriesTitle = "Attack on Titan Season 2" };
 
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.ParsePath(_newFile))
                   .Returns(info);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetSeries("Oreimo 2"))
+                  .Setup(s => s.GetSeries("Attack on Titan Season 2"))
                   .Returns(_second);
 
             Mocker.GetMock<IParsingService>()

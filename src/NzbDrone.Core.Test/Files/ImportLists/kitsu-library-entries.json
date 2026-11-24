@@ -17,11 +17,11 @@
     {
       "id": "7442",
       "type": "anime",
-      "attributes": { "canonicalTitle": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" },
+      "attributes": { "canonicalTitle": "Shingeki no Kyojin" },
       "relationships": { "mappings": { "data": [ { "type": "mappings", "id": "9001" }, { "type": "mappings", "id": "9002" } ] } }
     },
-    { "id": "9001", "type": "mappings", "attributes": { "externalSite": "myanimelist/anime", "externalId": "8769" } },
-    { "id": "9002", "type": "mappings", "attributes": { "externalSite": "anidb", "externalId": "7525" } },
+    { "id": "9001", "type": "mappings", "attributes": { "externalSite": "myanimelist/anime", "externalId": "16498" } },
+    { "id": "9002", "type": "mappings", "attributes": { "externalSite": "anidb", "externalId": "9541" } },
     {
       "id": "12",
       "type": "anime",

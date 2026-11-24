@@ -214,13 +214,13 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             _capabilities.SupportsAniDbEpisodeSearch = true;
             _capabilities.SupportsAniDbAnimeSearch = true;
             _animeSearchCriteria.AniDbEpisodeId = 126577;
-            _animeSearchCriteria.AniDbId = 7525;
+            _animeSearchCriteria.AniDbId = 9541;
 
             var chain = Subject.GetSearchRequests(_animeSearchCriteria);
 
             chain.Tiers.Should().Be(2);
             chain.GetTier(0).First().First().Url.FullUri.Should().Contain("&eid=126577");
-            chain.GetTier(1).First().First().Url.FullUri.Should().Contain("&aid=7525").And.NotContain("eid=");
+            chain.GetTier(1).First().First().Url.FullUri.Should().Contain("&aid=9541").And.NotContain("eid=");
         }
 
         [Test]
@@ -229,12 +229,12 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             _capabilities.SupportedSearchParameters = new[] { "q", "aid" };
             _capabilities.SupportsAniDbAnimeSearch = true;
             _animeSearchCriteria.AniDbEpisodeId = 126577;
-            _animeSearchCriteria.AniDbId = 7525;
+            _animeSearchCriteria.AniDbId = 9541;
 
             var tiers = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().ToList();
 
             tiers.Should().HaveCount(1);
-            tiers[0].First().Url.FullUri.Should().Contain("&aid=7525").And.NotContain("eid=");
+            tiers[0].First().Url.FullUri.Should().Contain("&aid=9541").And.NotContain("eid=");
         }
 
         [Test]
@@ -243,7 +243,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             _capabilities.SupportedSearchParameters = new[] { "q", "eid" };
             _capabilities.SupportsAniDbEpisodeSearch = true;
             _animeSearchCriteria.AniDbEpisodeId = 126577;
-            _animeSearchCriteria.AniDbId = 7525;
+            _animeSearchCriteria.AniDbId = 9541;
 
             var tiers = Subject.GetSearchRequests(_animeSearchCriteria).GetAllTiers().ToList();
 
@@ -256,7 +256,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         {
             _capabilities.SupportedSearchParameters = new[] { "q", "aid", "eid" };
             _capabilities.SupportsAniDbAnimeSearch = true;
-            _animeSeasonSearchCriteria.AniDbId = 7525;
+            _animeSeasonSearchCriteria.AniDbId = 9541;
             _animeSeasonSearchCriteria.SeasonNumber = 1;
 
             var results = Subject.GetSearchRequests(_animeSeasonSearchCriteria);
@@ -266,7 +266,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             var url = results.GetAllTiers().First().First().Url.FullUri;
 
             url.Should().Contain("?t=search&");
-            url.Should().Contain("&aid=7525");
+            url.Should().Contain("&aid=9541");
             url.Should().NotContain("q=");
         }
 
@@ -299,7 +299,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         {
             _capabilities.SupportedSearchParameters = new[] { "q", "aid", "eid" };
             _capabilities.SupportsAniDbAnimeSearch = true;
-            _animeSeasonSearchCriteria.AniDbId = 7525;
+            _animeSeasonSearchCriteria.AniDbId = 9541;
             _animeSeasonSearchCriteria.SeasonNumber = 0;
 
             Subject.GetSearchRequests(_animeSeasonSearchCriteria).GetAllTiers().Should().BeEmpty();

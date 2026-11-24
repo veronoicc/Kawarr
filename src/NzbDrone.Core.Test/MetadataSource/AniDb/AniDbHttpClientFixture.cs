@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
     [TestFixture]
     public class AniDbHttpClientFixture : CoreTest<AniDbHttpClient>
     {
-        private const string AnimeXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><anime id=\"7525\" restricted=\"false\"><type>TV Series</type></anime>";
+        private const string AnimeXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><anime id=\"9541\" restricted=\"false\"><type>TV Series</type></anime>";
 
         private AniDbCache _stored;
         private int _executeCount;
@@ -53,10 +53,10 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_fetch_and_cache_xml()
         {
-            Subject.GetAnimeXml(7525).Should().Be(AnimeXml);
+            Subject.GetAnimeXml(9541).Should().Be(AnimeXml);
 
             _executeCount.Should().Be(1);
-            _stored.AniDbId.Should().Be(7525);
+            _stored.AniDbId.Should().Be(9541);
             _stored.GetXml().Should().Be(AnimeXml);
             _stored.FetchedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         }
@@ -64,9 +64,9 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_return_cached_xml_when_younger_than_24h()
         {
-            _stored = AniDbCache.Create(7525, AnimeXml, DateTime.UtcNow.AddHours(-23));
+            _stored = AniDbCache.Create(9541, AnimeXml, DateTime.UtcNow.AddHours(-23));
 
-            Subject.GetAnimeXml(7525).Should().Be(AnimeXml);
+            Subject.GetAnimeXml(9541).Should().Be(AnimeXml);
 
             _executeCount.Should().Be(0);
         }
@@ -74,9 +74,9 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_refetch_when_cache_older_than_24h()
         {
-            _stored = AniDbCache.Create(7525, "<anime id=\"7525\" restricted=\"false\" />", DateTime.UtcNow.AddHours(-25));
+            _stored = AniDbCache.Create(9541, "<anime id=\"9541\" restricted=\"false\" />", DateTime.UtcNow.AddHours(-25));
 
-            Subject.GetAnimeXml(7525).Should().Be(AnimeXml);
+            Subject.GetAnimeXml(9541).Should().Be(AnimeXml);
 
             _executeCount.Should().Be(1);
         }
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         {
             var subject = Subject;
 
-            Parallel.For(0, 10, new ParallelOptions { MaxDegreeOfParallelism = 10 }, _ => subject.GetAnimeXml(7525).Should().Be(AnimeXml));
+            Parallel.For(0, 10, new ParallelOptions { MaxDegreeOfParallelism = 10 }, _ => subject.GetAnimeXml(9541).Should().Be(AnimeXml));
 
             _executeCount.Should().Be(1);
         }
@@ -94,7 +94,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_use_rate_limit_key_and_interval()
         {
-            Subject.GetAnimeXml(7525);
+            Subject.GetAnimeXml(9541);
 
             _lastRequest.RateLimit.Should().Be(TimeSpan.FromMilliseconds(2500));
             _lastRequest.RateLimitKey.Should().Be("anidb-http");
@@ -103,9 +103,9 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_build_request_url_and_user_agent()
         {
-            Subject.GetAnimeXml(7525);
+            Subject.GetAnimeXml(9541);
 
-            _lastRequest.Url.FullUri.Should().Be("http://api.anidb.net:9001/httpapi?request=anime&client=kawarrhttp&clientver=1&protover=1&aid=7525");
+            _lastRequest.Url.FullUri.Should().Be("http://api.anidb.net:9001/httpapi?request=anime&client=kawarrhttp&clientver=1&protover=1&aid=9541");
             _lastRequest.Headers["User-Agent"].Should().StartWith("Kawarr/");
         }
 
@@ -114,7 +114,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         {
             _responseBody = "<error>Banned</error>";
 
-            Action act = () => Subject.GetAnimeXml(7525);
+            Action act = () => Subject.GetAnimeXml(9541);
 
             act.Should().Throw<AniDbBannedException>();
 
@@ -128,10 +128,10 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         [Test]
         public void should_return_stale_cache_while_banned()
         {
-            _stored = AniDbCache.Create(7525, AnimeXml, DateTime.UtcNow.AddDays(-3));
+            _stored = AniDbCache.Create(9541, AnimeXml, DateTime.UtcNow.AddDays(-3));
             Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbBannedUntil).Returns(DateTime.UtcNow.AddHours(5));
 
-            Subject.GetAnimeXml(7525).Should().Be(AnimeXml);
+            Subject.GetAnimeXml(9541).Should().Be(AnimeXml);
 
             _executeCount.Should().Be(0);
         }
@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbBannedUntil).Returns(DateTime.UtcNow.AddHours(5));
 
-            Action act = () => Subject.GetAnimeXml(7525);
+            Action act = () => Subject.GetAnimeXml(9541);
 
             act.Should().Throw<AniDbBannedException>();
             _executeCount.Should().Be(0);

@@ -32,15 +32,15 @@ namespace NzbDrone.Api.Test.v3.Series
         [Test]
         public void should_resolve_tvdb_id_to_main_entry()
         {
-            GivenMappings(Mapping(9134, "2"), Mapping(7525, "1"), Mapping(11981, "0"));
+            GivenMappings(Mapping(10944, "2"), Mapping(9541, "1"), Mapping(11803, "0"));
 
-            Subject.ResolveAniDbId(133391).Should().Be(7525);
+            Subject.ResolveAniDbId(133391).Should().Be(9541);
         }
 
         [Test]
         public void should_prefer_absolute_default_season_and_lowest_aid()
         {
-            GivenMappings(Mapping(9134, "a"), Mapping(8000, "a"), Mapping(7000, "2"));
+            GivenMappings(Mapping(10944, "a"), Mapping(8000, "a"), Mapping(7000, "2"));
 
             Subject.ResolveAniDbId(133391).Should().Be(8000);
         }
@@ -48,7 +48,7 @@ namespace NzbDrone.Api.Test.v3.Series
         [Test]
         public void should_fall_back_to_lowest_aid_with_that_tvdb_id()
         {
-            GivenMappings(Mapping(9134, "2"), Mapping(8000, "3"));
+            GivenMappings(Mapping(10944, "2"), Mapping(8000, "3"));
 
             Subject.ResolveAniDbId(133391).Should().Be(8000);
         }
@@ -67,9 +67,9 @@ namespace NzbDrone.Api.Test.v3.Series
         [Test]
         public void should_resolve_anidb_id_from_tvdb_id_when_adding_without_anidb_id()
         {
-            GivenMappings(Mapping(9134, "2"), Mapping(7525, "1"));
+            GivenMappings(Mapping(10944, "2"), Mapping(9541, "1"));
 
-            var added = new NzbDrone.Core.Tv.Series { Id = 5, AniDbId = 7525, Images = new List<NzbDrone.Core.MediaCover.MediaCover>(), Seasons = new List<NzbDrone.Core.Tv.Season>() };
+            var added = new NzbDrone.Core.Tv.Series { Id = 5, AniDbId = 9541, Images = new List<NzbDrone.Core.MediaCover.MediaCover>(), Seasons = new List<NzbDrone.Core.Tv.Season>() };
 
             NzbDrone.Core.Tv.Series passed = null;
 
@@ -88,7 +88,7 @@ namespace NzbDrone.Api.Test.v3.Series
 
             Subject.AddSeries(new SeriesResource { TvdbId = 133391, AniDbId = 0 });
 
-            passed.AniDbId.Should().Be(7525);
+            passed.AniDbId.Should().Be(9541);
         }
     }
 }

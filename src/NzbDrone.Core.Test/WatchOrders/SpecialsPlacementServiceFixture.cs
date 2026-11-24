@@ -22,8 +22,8 @@ namespace NzbDrone.Core.Test.WatchOrders
     public class SpecialsPlacementServiceFixture : CoreTest<SpecialsPlacementService>
     {
         private const int Franchise = 1;
-        private const int Tv = 7525;
-        private const int Sequel = 9134;
+        private const int Tv = 9541;
+        private const int Sequel = 10944;
 
         private List<Episode> _episodes;
         private WatchOrder _default;
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.WatchOrders
             _episodes.AddRange(Enumerable.Range(1, 4).Select(n => Ep(1, 0, n, "S" + n)));
             _episodes.AddRange(Enumerable.Range(1, 13).Select(n => Ep(2, 1, n, n.ToString())));
 
-            // True Route: 7525:1-11, S1-S4, 9134:1-13
+            // True Route: 9541:1-11, S1-S4, 10944:1-13
             _default = Order(WatchOrderKind.Custom, Items(Tv, "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11").Concat(Items(Tv, "S1", "S2", "S3", "S4")).Concat(Items(Sequel, Enumerable.Range(1, 13).Select(n => n.ToString()).ToArray())));
             _release = Order(WatchOrderKind.Release, Items(Tv, Enumerable.Range(1, 12).Select(n => n.ToString()).ToArray()).Concat(Items(Sequel, Enumerable.Range(1, 13).Select(n => n.ToString()).ToArray())));
 
@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.WatchOrders
             var extra = Ep(1, 0, 5, "S5");
             _episodes.Add(extra);
 
-            // Release order: ... 7525:12, S5, 9134:1 ...
+            // Release order: ... 9541:12, S5, 10944:1 ...
             var items = _release.Items.ToList();
             items.Insert(12, new WatchOrderItem { AniDbId = Tv, AniDbEpisodeNumber = "S5" });
             _release = Order(WatchOrderKind.Release, items);
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Test.WatchOrders
             var extra = Ep(1, 0, 5, "S5");
             _episodes.Add(extra);
 
-            // Release order: ... 7525:11, S5, 7525:12, 9134:1 ... while the default order would put a special before 9134:1
+            // Release order: ... 9541:11, S5, 9541:12, 10944:1 ... while the default order would put a special before 10944:1
             var items = _release.Items.ToList();
             items.Insert(11, new WatchOrderItem { AniDbId = Tv, AniDbEpisodeNumber = "S5" });
             _release = Order(WatchOrderKind.Release, items);

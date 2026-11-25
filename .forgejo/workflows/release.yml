@@ -1,0 +1,59 @@
+name: Release
+
+# Pushing a tag like v5.0.1 builds every platform and publishes the packages as a release on this instance
+# (distribution/debian/install.sh downloads from the latest one).
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Version from tag
+        id: version
+        shell: bash
+        run: |
+          version="${FORGEJO_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || { echo "::error::Tag $FORGEJO_REF_NAME is not v<major>.<minor>[.<patch>[.<build>]]"; exit 1; }
+          echo "version=$version" >> "$FORGEJO_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.forgejo/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      branch: main
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packages
+        uses: forgejo/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: packages
+
+      - name: Create release
+        shell: bash
+        env:
+          TOKEN: ${{ forgejo.token }}
+          API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
+        run: |
+          set -euo pipefail
+          ls -l packages
+
+          id=$(curl -fsS -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg tag "$FORGEJO_REF_NAME" --arg name "Kawarr ${{ needs.version.outputs.version }}" '{tag_name: $tag, name: $name}')" \
+            "$API/releases" | jq -r .id)
+
+          for file in packages/*; do
+            echo "Uploading ${file##*/}"
+            curl -fsS --retry 3 -X POST -H "Authorization: token $TOKEN" -F "attachment=@$file" \
+              "$API/releases/$id/assets?name=$(jq -rn --arg n "${file##*/}" '$n|@uri')" > /dev/null
+          done

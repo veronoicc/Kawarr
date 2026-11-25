@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "src/Kawarr.Api.*/openapi.json"
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "src/NzbDrone.Core/Localization/Core/**"
+      - "src/Kawarr.Api.*/openapi.json"
+
+concurrency:
+  group: ${{ forgejo.workflow }}-${{ forgejo.event.pull_request.number || forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  FRAMEWORK: net10.0
+  RAW_BRANCH_NAME: ${{ forgejo.head_ref || forgejo.ref_name }}
+  KAWARR_MAJOR_VERSION: 5
+  VERSION: 5.0.0
+
+# Merge checks: one linux-x64 build plus all tests. Every platform is built by build.yml on main,
+# releases by release.yml. All jobs run on the instance's Linux docker runners (ubuntu-latest).
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      framework: ${{ steps.variables.outputs.framework }}
+      major_version: ${{ steps.variables.outputs.major_version }}
+      version: ${{ steps.variables.outputs.version }}
+      branch: ${{ steps.variables.outputs.branch }}
+    steps:
+      - name: Setup Environment Variables
+        id: variables
+        shell: bash
+        run: |
+          echo "framework=${{ env.FRAMEWORK }}" >> "$FORGEJO_OUTPUT"
+          echo "major_version=${{ env.KAWARR_MAJOR_VERSION }}" >> "$FORGEJO_OUTPUT"
+          echo "version=${{ env.VERSION }}.${{ forgejo.run_number }}" >> "$FORGEJO_OUTPUT"
+          echo "branch=${RAW_BRANCH_NAME//\//-}" >> "$FORGEJO_OUTPUT"
+
+  backend:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Build
+        uses: ./.forgejo/actions/build
+        with:
+          branch: ${{ needs.prepare.outputs.branch }}
+          version: ${{ needs.prepare.outputs.version }}
+          framework: ${{ needs.prepare.outputs.framework }}
+          runtime: linux-x64
+          package_tests: true
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+
+      - name: Yarn Install
+        run: |
+          corepack enable
+          # corepack fetches yarn itself without retrying; the runners' network drops connections now and then
+          for i in 1 2 3; do yarn --version && break; sleep 15; done
+          yarn install --frozen-lockfile --network-timeout 600000
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Stylelint
+        run: yarn stylelint
+
+      - name: Build
+        run: yarn build
+
+      - name: Typecheck
+        run: yarn typecheck
+
+  unit_test:
+    needs: backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Test
+        uses: ./.forgejo/actions/test
+        with:
+          artifact: tests-linux-x64
+          filter: TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest
+
+  unit_test_postgres:
+    needs: backend
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: [16, 17, 18]
+    services:
+      postgres:
+        # Forgejo's mirror avoids Docker Hub's anonymous pull limits and auth hiccups
+        image: data.forgejo.org/oci/postgres:${{ matrix.postgres-version }}
+        env:
+          POSTGRES_PASSWORD: postgres
+          # Runner containers share the host network; a per-version port keeps parallel jobs apart.
+          PGPORT: 54${{ matrix.postgres-version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Test
+        uses: ./.forgejo/actions/test
+        with:
+          artifact: tests-linux-x64
+          filter: TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory!=IntegrationTest&TestCategory!=AutomationTest
+          postgres_port: 54${{ matrix.postgres-version }}
+
+  integration_test:
+    needs: [prepare, backend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Test
+        uses: ./.forgejo/actions/test
+        with:
+          artifact: tests-linux-x64
+          filter: TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory=IntegrationTest
+          binary_artifact: build-linux-x64
+          binary_path: linux-x64/${{ needs.prepare.outputs.framework }}/Kawarr

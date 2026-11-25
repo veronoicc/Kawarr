@@ -11,8 +11,8 @@ RUN corepack enable && yarn install --frozen-lockfile --network-timeout 600000
 COPY . .
 RUN yarn build
 
-# Keep in sync with global.json. Publishes both architectures once on the build host;
-# the final stage picks its own (podman resolves TARGETARCH wrongly inside --platform=$BUILDPLATFORM stages).
+# Keep in sync with global.json. Runs once on the build host and publishes both architectures,
+# so a multi-platform build compiles a single time; the final stage copies its own architecture's output.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.404-noble AS backend
 ARG KAWARR_VERSION=
 ARG KAWARR_BRANCH=main

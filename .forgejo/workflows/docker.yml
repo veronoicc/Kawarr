@@ -1,0 +1,57 @@
+name: Docker
+
+# Builds the runtime image from the repo's Dockerfile and pushes it to this instance's container registry:
+# tags v1.2.3 -> :1.2.3 and :latest, main -> :main. Manual runs only build unless "push" is ticked.
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the image"
+        type: boolean
+        default: false
+
+env:
+  # Registry image paths must be lowercase
+  IMAGE: git.sapphic.world/kawarr/kawarr
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Tags
+        id: tags
+        shell: bash
+        run: |
+          if [[ "$FORGEJO_REF_TYPE" == tag ]]; then
+            version="${FORGEJO_REF_NAME#v}"
+            echo "tags=-t $IMAGE:$version -t $IMAGE:latest" >> "$FORGEJO_OUTPUT"
+            echo "version=$version" >> "$FORGEJO_OUTPUT"
+          else
+            echo "tags=-t $IMAGE:${FORGEJO_REF_NAME//\//-}" >> "$FORGEJO_OUTPUT"
+          fi
+
+      - name: Log in
+        if: ${{ forgejo.event_name == 'push' || inputs.push }}
+        shell: bash
+        env:
+          # A token with package:write; the automatic job token is used when the secret is unset
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN || forgejo.token }}
+        run: echo "$REGISTRY_TOKEN" | docker login git.sapphic.world -u "${{ forgejo.actor }}" --password-stdin
+
+      # The Dockerfile cross-publishes from the build host, so arm64 needs no QEMU
+      - name: Build and push
+        shell: bash
+        run: |
+          docker info --format 'Docker {{.ServerVersion}}'
+          docker buildx create --use --name kawarr
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            --build-arg KAWARR_VERSION=${{ steps.tags.outputs.version }} ${{ steps.tags.outputs.tags }} \
+            ${{ (forgejo.event_name == 'push' || inputs.push) && '--push' || '' }} .

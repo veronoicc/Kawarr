@@ -21,11 +21,11 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
     {
         private const string Dump = @"<?xml version=""1.0"" encoding=""UTF-8""?>
 <animetitles>
-  <anime aid=""7525"">
-    <title xml:lang=""x-jat"" type=""main"">Ore no Imouto ga Konna ni Kawaii Wake ga Nai</title>
-    <title xml:lang=""en"" type=""official"">Oreimo</title>
-    <title xml:lang=""ja"" type=""short"">俺妹</title>
-    <title xml:lang=""en"" type=""syn"">My Little Sister Can't Be This Cute</title>
+  <anime aid=""9541"">
+    <title xml:lang=""x-jat"" type=""main"">Shingeki no Kyojin</title>
+    <title xml:lang=""en"" type=""official"">Attack on Titan</title>
+    <title xml:lang=""ja"" type=""short"">進撃の巨人</title>
+    <title xml:lang=""en"" type=""syn"">Advancing Giants</title>
   </anime>
   <anime aid=""86"">
     <title xml:lang=""x-jat"" type=""main"">86</title>
@@ -74,7 +74,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
             var titles = AniDbTitlesService.ParseDump(new MemoryStream(Encoding.UTF8.GetBytes(Dump)));
 
             titles.Should().HaveCount(5);
-            titles.Should().Contain(t => t.AniDbId == 7525 && t.Language == "x-jat" && t.Type == "main" && t.CleanTitle == "orenoimoutogakonnanikawaiiwakeganai");
+            titles.Should().Contain(t => t.AniDbId == 9541 && t.Language == "x-jat" && t.Type == "main" && t.CleanTitle == "shingekinokyojin");
             titles.Should().Contain(t => t.AniDbId == 86 && t.CleanTitle == "86");
         }
 
@@ -171,7 +171,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         public void should_fall_back_to_offline_database_when_anidb_blocks()
         {
             var json = @"{ ""data"": [
-              { ""sources"": [ ""https://anidb.net/anime/7525"", ""https://myanimelist.net/anime/8769"" ], ""title"": ""Ore no Imouto ga Konna ni Kawaii Wake ga Nai"", ""synonyms"": [ ""Oreimo"", ""My Little Sister Can't Be This Cute"" ] },
+              { ""sources"": [ ""https://anidb.net/anime/9541"", ""https://myanimelist.net/anime/16498"" ], ""title"": ""Shingeki no Kyojin"", ""synonyms"": [ ""Attack on Titan"", ""Advancing Giants"" ] },
               { ""sources"": [ ""https://myanimelist.net/anime/1"" ], ""title"": ""No AniDB source"", ""synonyms"": [] }
             ] }";
 
@@ -181,8 +181,8 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
             Subject.UpdateIfStale();
 
             _replaced.Should().HaveCount(3);
-            _replaced.Should().OnlyContain(t => t.AniDbId == 7525);
-            _replaced.Should().Contain(t => t.Type == "main" && t.Language == "x-jat" && t.Title == "Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
+            _replaced.Should().OnlyContain(t => t.AniDbId == 9541);
+            _replaced.Should().Contain(t => t.Type == "main" && t.Language == "x-jat" && t.Title == "Shingeki no Kyojin");
             _replaced.Count(t => t.Type == "syn").Should().Be(2);
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -220,10 +220,10 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         public void should_return_titles_for_aid()
         {
             Mocker.GetMock<IAniDbTitlesRepository>()
-                  .Setup(r => r.FindByAniDbId(7525))
-                  .Returns(new List<AniDbTitle> { new AniDbTitle { AniDbId = 7525, Title = "Oreimo" } });
+                  .Setup(r => r.FindByAniDbId(9541))
+                  .Returns(new List<AniDbTitle> { new AniDbTitle { AniDbId = 9541, Title = "Attack on Titan" } });
 
-            Subject.GetTitles(7525).Should().ContainSingle();
+            Subject.GetTitles(9541).Should().ContainSingle();
         }
     }
 }

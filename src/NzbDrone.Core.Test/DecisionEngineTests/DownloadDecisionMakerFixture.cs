@@ -104,13 +104,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             GivenSpecifications(_pass1);
 
             _remoteEpisode.Episodes = new List<Episode>();
-            _remoteEpisode.MissingSiblingAniDbId = 9134;
-            _remoteEpisode.MissingSiblingTitle = "Oreimo 2";
+            _remoteEpisode.MissingSiblingAniDbId = 10944;
+            _remoteEpisode.MissingSiblingTitle = "Attack on Titan Season 2";
 
             var decision = Subject.GetRssDecision(_reports).Single();
 
             decision.Approved.Should().BeFalse();
-            decision.Rejections.Should().ContainSingle(r => r.Reason == DownloadRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Oreimo 2 (AniDB 9134)");
+            decision.Rejections.Should().ContainSingle(r => r.Reason == DownloadRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Attack on Titan Season 2 (AniDB 10944)");
         }
 
         [Test]

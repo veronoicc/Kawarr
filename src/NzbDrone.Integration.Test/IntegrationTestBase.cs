@@ -89,12 +89,26 @@ namespace NzbDrone.Integration.Test
 
         protected abstract void StopTestTarget();
 
+        // Called when setup or a test fails, while the target is still running
+        protected virtual void DumpDiagnostics(string reason)
+        {
+        }
+
         [OneTimeSetUp]
         public void SmokeTestSetup()
         {
             StartTestTarget();
             InitRestClients();
-            InitializeTestTarget();
+
+            try
+            {
+                InitializeTestTarget();
+            }
+            catch
+            {
+                DumpDiagnostics("setup-" + GetType().Name);
+                throw;
+            }
         }
 
         protected virtual void InitRestClients()
@@ -137,12 +151,18 @@ namespace NzbDrone.Integration.Test
             TempDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "_test_" + ProcessProvider.GetCurrentProcessId() + "_" + DateTime.UtcNow.Ticks);
 
             // Wait for things to get quiet, otherwise the previous test might influence the current one.
+            // A failure here still reaches IntegrationTearDown, which dumps diagnostics.
             Commands.WaitAll();
         }
 
         [TearDown]
         public async Task IntegrationTearDown()
         {
+            if (TestContext.CurrentContext.Result.Outcome.Status == NUnit.Framework.Interfaces.TestStatus.Failed)
+            {
+                DumpDiagnostics(GetType().Name + "-" + TestContext.CurrentContext.Test.Name);
+            }
+
             if (_signalrConnection != null)
             {
                 await _signalrConnection.StopAsync();
@@ -236,13 +256,21 @@ namespace NzbDrone.Integration.Test
             Assert.Fail("Timed on wait");
         }
 
-        public SeriesResource EnsureSeries(int tvdbId, string seriesTitle, bool? monitored = null)
+        // Entries with recorded AniDB responses (src/NzbDrone.Core.Test/Files/AniDb) served by ReferenceDataServer; Shingeki no Kyojin: 25 weekly episodes, 2013-04-07..2013-09-28.
+        public const int ShingekiAniDbId = 9541;
+        public const string ShingekiTitle = "Shingeki no Kyojin";
+
+        // Second, distinct entry for tests that need two series.
+        public const int FrierenAniDbId = 17617;
+        public const string FrierenTitle = "Sousou no Frieren";
+
+        public SeriesResource EnsureSeries(int aniDbId, string seriesTitle, bool? monitored = null)
         {
-            var result = Series.All().FirstOrDefault(v => v.TvdbId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.AniDbId == aniDbId);
 
             if (result == null)
             {
-                var lookup = Series.Lookup("tvdb:" + tvdbId);
+                var lookup = Series.Lookup("anidb:" + aniDbId);
                 var series = lookup.First();
                 series.QualityProfileId = 1;
                 series.Path = Path.Combine(SeriesRootFolder, series.Title);
@@ -285,9 +313,9 @@ namespace NzbDrone.Integration.Test
             return result;
         }
 
-        public void EnsureNoSeries(int tvdbId, string seriesTitle)
+        public void EnsureNoSeries(int aniDbId, string seriesTitle)
         {
-            var result = Series.All().FirstOrDefault(v => v.TvdbId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.AniDbId == aniDbId);
 
             if (result != null)
             {
@@ -318,14 +346,17 @@ namespace NzbDrone.Integration.Test
             return result.EpisodeFile;
         }
 
-        public QualityProfileResource EnsureQualityProfileCutoff(int profileId, Quality cutoff, bool upgradeAllowed)
+        public const int AnimeQualityGroupId = 1000;
+
+        // cutoffId is a quality id or a group id: Kawarr's default profile 1 has a single "Anime" group (1000) holding every allowed quality.
+        public QualityProfileResource EnsureQualityProfileCutoff(int profileId, int cutoffId, bool upgradeAllowed)
         {
             var needsUpdate = false;
             var profile = QualityProfiles.Get(profileId);
 
-            if (profile.Cutoff != cutoff.Id)
+            if (profile.Cutoff != cutoffId)
             {
-                profile.Cutoff = cutoff.Id;
+                profile.Cutoff = cutoffId;
                 needsUpdate = true;
             }
 

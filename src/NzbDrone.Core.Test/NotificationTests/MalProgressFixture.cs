@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.NotificationTests
         {
             _requests.Clear();
             _listStatus = @"{""status"":""watching"",""num_episodes_watched"":2}";
-            _series = new Series { AniDbId = 10, Title = "Oreimo", EpisodeCount = 12, MalIds = new HashSet<int> { 8769 } };
+            _series = new Series { AniDbId = 10, Title = "Attack on Titan", EpisodeCount = 12, MalIds = new HashSet<int> { 16498 } };
             _settings = new MalProgressSettings { AccessToken = "tok", RefreshToken = "refresh", Expires = DateTime.UtcNow.AddHours(1) };
 
             Subject.Definition = new NotificationDefinition { Id = 7, Settings = _settings };
@@ -61,11 +61,11 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             _requests.Should().HaveCount(2);
             _requests[0].Method.Should().Be(HttpMethod.Get);
-            _requests[0].Url.ToString().Should().Contain("/v2/anime/8769").And.Contain("fields=my_list_status");
+            _requests[0].Url.ToString().Should().Contain("/v2/anime/16498").And.Contain("fields=my_list_status");
 
             var patch = _requests[1];
             patch.Method.Should().Be(HttpMethod.Patch);
-            patch.Url.ToString().Should().Contain("https://api.myanimelist.net/v2/anime/8769/my_list_status");
+            patch.Url.ToString().Should().Contain("https://api.myanimelist.net/v2/anime/16498/my_list_status");
             patch.Headers["Authorization"].Should().Be("Bearer tok");
             patch.Headers.ContentType.Should().Be("application/x-www-form-urlencoded");
             patch.RateLimitKey.Should().Be("mal");

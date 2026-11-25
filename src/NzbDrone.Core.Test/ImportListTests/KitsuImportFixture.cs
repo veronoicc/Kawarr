@@ -56,8 +56,8 @@ namespace NzbDrone.Core.Test.ImportListTests
             System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("include=anime.mappings");
 
             items.Should().HaveCount(2);
-            items[0].Title.Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
-            items[0].AniDbId.Should().Be(7525);
+            items[0].Title.Should().Be("Shingeki no Kyojin");
+            items[0].AniDbId.Should().Be(9541);
             items[1].AniDbId.Should().Be(4242);
             items[1].MalId.Should().Be(7);
         }

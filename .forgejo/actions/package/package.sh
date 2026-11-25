@@ -52,11 +52,6 @@ do
 	fi
     
   if [[ "$name" == *"win"* ]]; then
-    if [ "$RUNNER_OS" = "Windows" ]
-      then
-        (cd $folderName; 7z a -tzip "../../../$artifactsFolder/$archiveName.zip" ./Kawarr)
-      else
-      (cd $folderName; zip -rq "../../../$artifactsFolder/$archiveName.zip" ./Kawarr)
-    fi
+    (cd $folderName; zip -rq "../../../$artifactsFolder/$archiveName.zip" ./Kawarr)
 	fi
 done

@@ -89,14 +89,14 @@ namespace NzbDrone.Core.Test.OrganizerTests
             Subject.BuildFilePath(fakeEpisodes, fakeSeries, fakeEpisodeFile, ".mkv").Should().Be(expectedPath.AsOsAgnostic());
         }
 
-        private Series GivenOreimoSequel()
+        private Series GivenAttackOnTitanSequel()
         {
             _namingConfig.FolderGrouping = FolderGrouping.Franchise;
             _namingConfig.RenameEpisodes = true;
 
             Mocker.GetMock<IFranchiseRepository>()
                   .Setup(f => f.Find(5))
-                  .Returns(new Franchise { Id = 5, Title = "Oreimo" });
+                  .Returns(new Franchise { Id = 5, Title = "Attack on Titan" });
 
             Mocker.GetMock<IQualityDefinitionService>()
                   .Setup(v => v.Get(It.IsAny<Quality>()))
@@ -108,12 +108,12 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             return new Series
             {
-                Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai.",
-                AniDbId = 9134,
+                Title = "Shingeki no Kyojin Season 2.",
+                AniDbId = 10944,
                 FranchiseId = 5,
                 Format = AnimeFormat.TvSeries,
                 Year = 2013,
-                Path = @"C:\Test\Oreimo".AsOsAgnostic(),
+                Path = @"C:\Test\Attack on Titan".AsOsAgnostic(),
                 SeasonFolder = true,
                 Seasons = new List<Season>()
             };
@@ -141,38 +141,38 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [Test]
         public void should_put_mapped_entry_in_the_tmdb_season_folder_of_the_franchise()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
 
             var path = Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv");
 
-            path.Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), "Season 02", "Oreimo - S02E01 - Episode Title"));
+            path.Should().StartWith(Path.Combine(@"C:\Test\Attack on Titan".AsOsAgnostic(), "Season 02", "Attack on Titan - S02E01 - Episode Title"));
         }
 
         [Test]
         public void should_put_unmapped_episode_in_the_unmapped_folder_of_the_franchise()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
 
             var path = Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv");
 
-            path.Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01", "Oreimo - S01E01 - Episode Title"));
+            path.Should().StartWith(Path.Combine(@"C:\Test\Attack on Titan".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01", "Attack on Titan - S01E01 - Episode Title"));
         }
 
         [Test]
         public void should_put_every_entry_in_its_own_subfolder_with_anidb_numbering_in_a_franchise()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
             _namingConfig.OutputNumbering = OutputNumbering.AniDb;
 
             // Mapped or not, AniDB numbering would make S01E01 of two entries collide in the shared folder
             Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv")
-                   .Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01", "Oreimo - S01E01"));
+                   .Should().StartWith(Path.Combine(@"C:\Test\Attack on Titan".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01", "Attack on Titan - S01E01"));
         }
 
         [Test]
         public void should_not_use_the_unmapped_folder_for_a_special_of_a_separate_folder_movie()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
             var movieRoot = @"C:\Test\Movies".AsOsAgnostic();
 
             series.Format = AnimeFormat.Movie;
@@ -191,40 +191,40 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [Test]
         public void should_make_the_unmapped_folder_unique_when_two_entries_of_the_franchise_render_the_same_name()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
             series.Id = 2;
             _namingConfig.OutputNumbering = OutputNumbering.AniDb;
-            _namingConfig.UnmappedFolderFormat = "Oreimo";
+            _namingConfig.UnmappedFolderFormat = "Attack on Titan";
 
             Mocker.GetMock<ISeriesRepository>()
                   .Setup(r => r.FindByFranchiseId(5))
-                  .Returns(new List<Series> { new Series { Id = 1, AniDbId = 7525, FranchiseId = 5, Title = "Other" }, series });
+                  .Returns(new List<Series> { new Series { Id = 1, AniDbId = 9541, FranchiseId = 5, Title = "Other" }, series });
 
             Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv")
-                   .Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), "Oreimo [anidb-9134]", "Season 01"));
+                   .Should().StartWith(Path.Combine(@"C:\Test\Attack on Titan".AsOsAgnostic(), "Attack on Titan [anidb-10944]", "Season 01"));
 
             // A distinct name needs no suffix
             _namingConfig.UnmappedFolderFormat = "{Entry Title}";
 
             Subject.BuildFilePath(new List<Episode> { GivenEpisode(2, 1) }, series, GivenFile(), ".mkv")
-                   .Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01"));
+                   .Should().StartWith(Path.Combine(@"C:\Test\Attack on Titan".AsOsAgnostic(), series.Title.TrimEnd('.'), "Season 01"));
         }
 
         [Test]
         public void should_not_use_the_unmapped_folder_in_entry_layout()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
             _namingConfig.FolderGrouping = FolderGrouping.Entry;
 
             var path = Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv");
 
-            path.Should().StartWith(Path.Combine(@"C:\Test\Oreimo".AsOsAgnostic(), "Season 01", "Oreimo - S01E01 - Episode Title"));
+            path.Should().StartWith(Path.Combine(@"C:\Test\Attack on Titan".AsOsAgnostic(), "Season 01", "Attack on Titan - S01E01 - Episode Title"));
         }
 
         [Test]
         public void should_put_a_movie_in_its_own_movie_folder()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
             var movieRoot = @"C:\Test\Movies".AsOsAgnostic();
 
             series.Format = AnimeFormat.Movie;
@@ -243,29 +243,29 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [Test]
         public void should_put_an_unmapped_movie_in_the_franchise_folder_root()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
 
             series.Format = AnimeFormat.Movie;
 
             Subject.BuildFilePath(new List<Episode> { GivenEpisode(null, null) }, series, GivenFile(), ".mkv")
-                   .Should().StartWith(series.Path + Path.DirectorySeparatorChar + "Oreimo - S01E01");
+                   .Should().StartWith(series.Path + Path.DirectorySeparatorChar + "Attack on Titan - S01E01");
         }
 
         [Test]
         public void should_use_the_franchise_folder_as_series_path()
         {
-            var series = GivenOreimoSequel();
+            var series = GivenAttackOnTitanSequel();
             var root = @"C:\Test".AsOsAgnostic();
             series.RootFolderPath = root;
 
-            Subject.GetSeriesPath(series).Should().Be(Path.Combine(root, "Oreimo"));
+            Subject.GetSeriesPath(series).Should().Be(Path.Combine(root, "Attack on Titan"));
 
             Mocker.GetMock<IFranchiseRepository>()
                   .Setup(f => f.Find(5))
-                  .Returns(new Franchise { Id = 5, Title = "Oreimo", Path = Path.Combine(root, "Renamed Folder") });
+                  .Returns(new Franchise { Id = 5, Title = "Attack on Titan", Path = Path.Combine(root, "Renamed Folder") });
 
             Subject.GetSeriesPath(series).Should().Be(Path.Combine(root, "Renamed Folder"));
-            Subject.GetFranchisePath(series).Should().Be(Path.Combine(root, "Oreimo"));
+            Subject.GetFranchisePath(series).Should().Be(Path.Combine(root, "Attack on Titan"));
         }
     }
 }

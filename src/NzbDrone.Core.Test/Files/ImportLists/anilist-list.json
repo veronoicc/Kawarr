@@ -7,13 +7,13 @@
           "status": "CURRENT",
           "progress": 3,
           "media": {
-            "id": 8769,
+            "id": 16498,
             "format": "TV",
-            "title": { "userPreferred": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai", "romaji": "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" },
+            "title": { "userPreferred": "Shingeki no Kyojin", "romaji": "Shingeki no Kyojin" },
             "status": "FINISHED",
-            "episodes": 12,
-            "startDate": { "year": 2010, "month": 10, "day": 3 },
-            "endDate": { "year": 2010, "month": 12, "day": 19 }
+            "episodes": 25,
+            "startDate": { "year": 2013, "month": 4, "day": 7 },
+            "endDate": { "year": 2013, "month": 9, "day": 29 }
           }
         },
         {

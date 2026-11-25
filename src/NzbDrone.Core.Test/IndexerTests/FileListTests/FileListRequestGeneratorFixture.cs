@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.IndexerTests.FileListTests
             _criteria = new AnimeEpisodeSearchCriteria
             {
                 Series = new Series { ImdbId = "tt1234567" },
-                SceneTitles = new List<string> { "Oreimo" },
+                SceneTitles = new List<string> { "Attack on Titan" },
                 SeasonNumber = 1,
                 EpisodeNumber = 5,
                 AbsoluteEpisodeNumber = 5,

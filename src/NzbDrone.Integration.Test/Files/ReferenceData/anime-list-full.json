@@ -1,0 +1,32 @@
+[
+  {
+    "type": "TV",
+    "anidb_id": 9541,
+    "imdb_id": [
+      "tt2560140"
+    ],
+    "themoviedb_id": {
+      "tv": 1429
+    },
+    "tvdb_id": 267440,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 17617,
+    "imdb_id": [
+      "tt22248376"
+    ],
+    "themoviedb_id": {
+      "tv": 209867
+    },
+    "tvdb_id": 424536,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  }
+]

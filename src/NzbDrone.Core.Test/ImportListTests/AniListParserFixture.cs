@@ -15,8 +15,8 @@ namespace NzbDrone.Core.Test.ImportListTests
         public void should_map_to_anidb_via_mappings()
         {
             Mocker.GetMock<IAnimeMappingService>()
-                  .Setup(m => m.FindByAniListId(8769))
-                  .Returns(new AnimeIdMapping { AniDbId = 7525, AniListId = 8769, MalId = 8769 });
+                  .Setup(m => m.FindByAniListId(16498))
+                  .Returns(new AnimeIdMapping { AniDbId = 9541, AniListId = 16498, MalId = 16498 });
 
             var request = new ImportListRequest("https://graphql.anilist.co", HttpAccept.Json);
             var response = new ImportListResponse(request, new HttpResponse(request.HttpRequest, new HttpHeader(), ReadAllText("Files/ImportLists/anilist-list.json")));
@@ -25,9 +25,9 @@ namespace NzbDrone.Core.Test.ImportListTests
             var items = parser.ParseResponse(response);
 
             items.Should().HaveCount(2);
-            items[0].AniListId.Should().Be(8769);
-            items[0].AniDbId.Should().Be(7525);
-            items[0].MalId.Should().Be(8769);
+            items[0].AniListId.Should().Be(16498);
+            items[0].AniDbId.Should().Be(9541);
+            items[0].MalId.Should().Be(16498);
             items[1].AniListId.Should().Be(99999999);
             items[1].AniDbId.Should().Be(0);
         }

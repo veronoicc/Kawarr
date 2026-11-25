@@ -1,0 +1,17 @@
+name: Setup .NET
+description: Installs the .NET SDK pinned in global.json
+
+# A run step instead of actions/setup-dotnet: the runner silently skips remote actions nested in
+# composite actions when fetching them fails, which surfaced later as "dotnet: command not found".
+runs:
+  using: "composite"
+  steps:
+    - name: Install .NET SDK
+      shell: bash
+      run: |
+        root="$HOME/.dotnet"
+        curl -fsSL --retry 5 --retry-all-errors https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+        bash "$RUNNER_TEMP/dotnet-install.sh" --jsonfile global.json --install-dir "$root"
+
+        echo "DOTNET_ROOT=$root" >> "$FORGEJO_ENV"
+        echo "$root" >> "$FORGEJO_PATH"

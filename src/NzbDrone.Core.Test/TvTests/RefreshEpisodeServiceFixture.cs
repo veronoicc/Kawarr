@@ -21,28 +21,28 @@ namespace NzbDrone.Core.Test.TvTests
         private List<Episode> _insertedEpisodes;
         private List<Episode> _updatedEpisodes;
         private List<Episode> _deletedEpisodes;
-        private Tuple<Series, List<Episode>> _oreimo;
+        private Tuple<Series, List<Episode>> _snk;
 
         [OneTimeSetUp]
         public void TestFixture()
         {
-            var anime = AniDbAnimeParser.Parse(ReadAllText("Files/AniDb/7525.xml"));
+            var anime = AniDbAnimeParser.Parse(ReadAllText("Files/AniDb/9541.xml"));
             var (series, episodes) = AniDbSeriesMapper.Map(anime, null, null, TitleLanguage.Romaji);
 
             // Regular episodes only.
             episodes.RemoveAll(e => e.SeasonNumber == 0);
 
-            _oreimo = Tuple.Create(series, episodes);
+            _snk = Tuple.Create(series, episodes);
         }
 
         private List<Episode> GetEpisodes()
         {
-            return _oreimo.Item2.JsonClone();
+            return _snk.Item2.JsonClone();
         }
 
         private Series GetSeries()
         {
-            var series = _oreimo.Item1.JsonClone();
+            var series = _snk.Item1.JsonClone();
 
             return series;
         }

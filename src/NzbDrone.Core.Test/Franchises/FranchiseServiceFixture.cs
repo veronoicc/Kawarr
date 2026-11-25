@@ -97,6 +97,25 @@ namespace NzbDrone.Core.Test.Franchises
             _xml[aid] = ReadAllText($"Files/AniDb/{aid}.xml");
         }
 
+        private static readonly int[] SnkMembers = { 9541, 10944, 9826, 10583, 15582, 13241, 13546 };
+
+        // The recorded 9541/10944 XML relate to entries that have no recording: stub them so the BFS has something to fetch.
+        private void GivenSnkRelatives()
+        {
+            _xml[9826] = Node(9826, "OVA", "2013-12-09", "Shingeki no Kyojin OAD");
+            _xml[10583] = Node(10583, "Movie", "2014-11-22", "Gekijouban Shingeki no Kyojin");
+            _xml[15582] = Node(15582, "Movie", "2020-09-12", "Shingeki no Kyojin: Chronicle");
+            _xml[13241] = Node(13241, "TV Series", "2018-07-23", "Shingeki no Kyojin Season 3");
+            _xml[13546] = Node(13546, "Movie", "2018-01-06", "Gekijouban Shingeki no Kyojin Season 2: Kakusei no Houkou");
+        }
+
+        private void GivenSnk()
+        {
+            GivenRealFixture(9541);
+            GivenRealFixture(10944);
+            GivenSnkRelatives();
+        }
+
         private Series GivenLibrarySeries(int aid, int franchiseId = 0, int id = 0)
         {
             var series = new Series { Id = id == 0 ? aid : id, AniDbId = aid, FranchiseId = franchiseId };
@@ -107,46 +126,48 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_group_sequel_chain_into_one_franchise()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
-            var series = GivenLibrarySeries(7525);
+            GivenSnk();
+            var series = GivenLibrarySeries(9541);
 
             var franchise = Subject.GetOrCreateForSeries(series);
 
-            franchise.RootAniDbId.Should().Be(7525);
-            franchise.Title.Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
+            franchise.RootAniDbId.Should().Be(9541);
+            franchise.Title.Should().Be("Shingeki no Kyojin");
             series.FranchiseId.Should().Be(franchise.Id);
             _franchises.Should().ContainSingle();
-            _fetched.Distinct().Should().BeEquivalentTo(new[] { 7525, 9134 });
+            _fetched.Distinct().Should().BeEquivalentTo(SnkMembers);
         }
 
         [Test]
         public void should_persist_relations_of_visited_entries()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525));
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(9541));
 
             Mocker.GetMock<IAnimeRelationRepository>()
-                  .Verify(r => r.ReplaceFor(7525, It.Is<List<AnimeRelation>>(l => l.Count == 3 && l.Any(x => x.RelatedAniDbId == 9134 && x.RelationType == AnimeRelationType.Sequel))), Times.Once());
+                  .Verify(r => r.ReplaceFor(9541, It.Is<List<AnimeRelation>>(l => l.Count == 5 && l.Any(x => x.RelatedAniDbId == 10944 && x.RelationType == AnimeRelationType.Sequel))), Times.Once());
         }
 
         [Test]
         public void should_not_merge_same_setting_relations()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 5, RootAniDbId = 11981, Title = "Eromanga-sensei" });
-            var other = GivenLibrarySeries(11981, 5);
+            // The recording only has an 'Alternative Setting'; make it 'Same Setting' and add an 'Other' relation, neither may be followed.
+            _xml[9541] = _xml[9541]
+                .Replace("type=\"Alternative Setting\"", "type=\"Same Setting\"")
+                .Replace("</relatedanime>", "<anime id=\"8693\" type=\"Other\">Nexus</anime></relatedanime>");
 
-            var series = GivenLibrarySeries(7525);
+            _franchises.Add(new Franchise { Id = 5, RootAniDbId = 11468, Title = "Shingeki! Kyojin Chuugakkou" });
+            var other = GivenLibrarySeries(11468, 5);
+
+            var series = GivenLibrarySeries(9541);
 
             var franchise = Subject.GetOrCreateForSeries(series);
 
             franchise.Id.Should().NotBe(5);
-            _fetched.Should().NotContain(11981);
+            _fetched.Should().NotContain(11468);
             _fetched.Should().NotContain(8693);
             other.FranchiseId.Should().Be(5);
             _franchises.Should().Contain(f => f.Id == 5);
@@ -156,13 +177,12 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_merge_two_franchises_when_bfs_meets()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
-            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2" });
-            var first = GivenLibrarySeries(7525, 1);
-            var second = GivenLibrarySeries(9134, 2);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Attack on Titan" });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 10944, Title = "Attack on Titan Season 2" });
+            var first = GivenLibrarySeries(9541, 1);
+            var second = GivenLibrarySeries(10944, 2);
 
             var franchise = Subject.GetOrCreateForSeries(first);
 
@@ -175,27 +195,25 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_carry_the_folder_over_when_merging_into_a_franchise_without_one()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
-            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2", Path = "/media/Oreimo 2" });
-            var first = GivenLibrarySeries(7525, 1);
-            GivenLibrarySeries(9134, 2);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Attack on Titan" });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 10944, Title = "Attack on Titan Season 2", Path = "/media/Attack on Titan Season 2" });
+            var first = GivenLibrarySeries(9541, 1);
+            GivenLibrarySeries(10944, 2);
 
-            Subject.GetOrCreateForSeries(first).Path.Should().Be("/media/Oreimo 2");
+            Subject.GetOrCreateForSeries(first).Path.Should().Be("/media/Attack on Titan Season 2");
         }
 
         [Test]
         public void should_move_watch_orders_and_adopt_the_merged_default_order_when_merging()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
-            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2", DefaultWatchOrderId = 42 });
-            var first = GivenLibrarySeries(7525, 1);
-            GivenLibrarySeries(9134, 2);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Attack on Titan" });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 10944, Title = "Attack on Titan Season 2", DefaultWatchOrderId = 42 });
+            var first = GivenLibrarySeries(9541, 1);
+            GivenLibrarySeries(10944, 2);
 
             Mocker.GetMock<IWatchOrderService>().Setup(w => w.MoveToFranchise(2, 1)).Returns(new List<int> { 42 });
 
@@ -207,13 +225,12 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_keep_the_default_order_of_the_kept_franchise_when_merging()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo", DefaultWatchOrderId = 7 });
-            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 9134, Title = "Oreimo 2", DefaultWatchOrderId = 42 });
-            var first = GivenLibrarySeries(7525, 1);
-            GivenLibrarySeries(9134, 2);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Attack on Titan", DefaultWatchOrderId = 7 });
+            _franchises.Add(new Franchise { Id = 2, RootAniDbId = 10944, Title = "Attack on Titan Season 2", DefaultWatchOrderId = 42 });
+            var first = GivenLibrarySeries(9541, 1);
+            GivenLibrarySeries(10944, 2);
 
             Mocker.GetMock<IWatchOrderService>().Setup(w => w.MoveToFranchise(2, 1)).Returns(new List<int> { 42 });
 
@@ -223,11 +240,10 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_reuse_franchise_of_not_yet_inserted_member_via_root()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            var first = new Series { AniDbId = 7525 };
-            var second = new Series { AniDbId = 9134 };
+            var first = new Series { AniDbId = 9541 };
+            var second = new Series { AniDbId = 10944 };
 
             var a = Subject.GetOrCreateForSeries(first);
             var b = Subject.GetOrCreateForSeries(second);
@@ -239,12 +255,11 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_repoint_entry_with_stale_franchise_id_to_the_surviving_franchise_on_recompute()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
-            GivenLibrarySeries(7525, 1);
-            var stale = GivenLibrarySeries(9134, 2);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Attack on Titan" });
+            GivenLibrarySeries(9541, 1);
+            var stale = GivenLibrarySeries(10944, 2);
 
             Subject.Recompute(2);
 
@@ -256,10 +271,9 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_create_a_franchise_for_entries_whose_franchise_no_longer_exists()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            var stale = GivenLibrarySeries(7525, 99);
+            var stale = GivenLibrarySeries(9541, 99);
 
             Subject.Recompute(99);
 
@@ -270,12 +284,11 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_refresh_watch_orders_of_the_surviving_franchise_after_repointing_entries()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Oreimo" });
-            GivenLibrarySeries(7525, 1);
-            GivenLibrarySeries(9134, 2);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Attack on Titan" });
+            GivenLibrarySeries(9541, 1);
+            GivenLibrarySeries(10944, 2);
 
             Subject.Recompute(2);
 
@@ -286,10 +299,9 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_apply_monitor_new_entries_from_add_options_to_a_new_franchise()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            var first = new Series { AniDbId = 7525, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.MainStory } };
+            var first = new Series { AniDbId = 9541, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.MainStory } };
 
             Subject.GetOrCreateForSeries(first).MonitorNewEntries.Should().Be(MonitorNewEntriesType.MainStory);
         }
@@ -297,12 +309,11 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_not_change_policy_of_existing_franchise_on_a_later_add()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            Subject.GetOrCreateForSeries(new Series { AniDbId = 7525, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.MainStory } });
+            Subject.GetOrCreateForSeries(new Series { AniDbId = 9541, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.MainStory } });
 
-            var later = Subject.GetOrCreateForSeries(new Series { AniDbId = 9134, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.Everything } });
+            var later = Subject.GetOrCreateForSeries(new Series { AniDbId = 10944, AddOptions = new AddSeriesOptions { MonitorNewEntries = MonitorNewEntriesType.Everything } });
 
             later.MonitorNewEntries.Should().Be(MonitorNewEntriesType.MainStory);
             _franchises.Should().ContainSingle().Which.MonitorNewEntries.Should().Be(MonitorNewEntriesType.MainStory);
@@ -462,12 +473,11 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_not_publish_franchise_updated_event_when_recompute_changes_nothing()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" });
-            GivenLibrarySeries(7525, 1);
-            GivenLibrarySeries(9134, 1);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Shingeki no Kyojin" });
+            GivenLibrarySeries(9541, 1);
+            GivenLibrarySeries(10944, 1);
 
             Subject.Recompute(1);
 
@@ -477,10 +487,9 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_publish_franchise_updated_event_when_resolve_creates_a_franchise()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525));
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(9541));
 
             Mocker.GetMock<IEventAggregator>().Verify(e => e.PublishEvent(It.IsAny<FranchiseUpdatedEvent>()), Times.AtLeastOnce());
         }
@@ -488,12 +497,11 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_publish_franchise_updated_event_when_resolve_changes_the_title()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
 
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Old" });
-            GivenLibrarySeries(7525, 1);
-            GivenLibrarySeries(9134, 1);
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Old" });
+            GivenLibrarySeries(9541, 1);
+            GivenLibrarySeries(10944, 1);
 
             Subject.Recompute(1);
 
@@ -633,11 +641,10 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_title_franchise_with_display_title_of_root_by_language_preference()
         {
-            GivenRealFixture(7525);
-            GivenRealFixture(9134);
+            GivenSnk();
             Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.English);
 
-            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525)).Title.Should().Be("Oreimo");
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(9541)).Title.Should().Be("Attack on Titan");
         }
 
         [Test]
@@ -652,25 +659,25 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_recompute_franchise_titles_when_config_is_saved()
         {
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" });
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Shingeki no Kyojin" });
             Mocker.GetMock<IAniDbCacheRepository>()
-                  .Setup(c => c.FindByAniDbId(7525))
-                  .Returns(AniDbCache.Create(7525, ReadAllText("Files/AniDb/7525.xml"), DateTime.UtcNow.AddDays(-9)));
+                  .Setup(c => c.FindByAniDbId(9541))
+                  .Returns(AniDbCache.Create(9541, ReadAllText("Files/AniDb/9541.xml"), DateTime.UtcNow.AddDays(-9)));
             Mocker.GetMock<IConfigService>().SetupGet(c => c.TitleLanguage).Returns(TitleLanguage.Native);
 
             Subject.HandleAsync(new ConfigSavedEvent());
 
-            _franchises.Single().Title.Should().Be("俺の妹がこんなに可愛いわけがない");
+            _franchises.Single().Title.Should().Be("進撃の巨人 attack on titan");
             Mocker.GetMock<IFranchiseRepository>().Verify(r => r.SetFields(It.IsAny<Franchise>(), It.IsAny<System.Linq.Expressions.Expression<Func<Franchise, object>>>()), Times.Once());
         }
 
         [Test]
         public void should_keep_title_untouched_when_it_did_not_change_on_config_saved()
         {
-            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai" });
+            _franchises.Add(new Franchise { Id = 1, RootAniDbId = 9541, Title = "Shingeki no Kyojin" });
             Mocker.GetMock<IAniDbCacheRepository>()
-                  .Setup(c => c.FindByAniDbId(7525))
-                  .Returns(AniDbCache.Create(7525, ReadAllText("Files/AniDb/7525.xml"), DateTime.UtcNow));
+                  .Setup(c => c.FindByAniDbId(9541))
+                  .Returns(AniDbCache.Create(9541, ReadAllText("Files/AniDb/9541.xml"), DateTime.UtcNow));
 
             Subject.HandleAsync(new ConfigSavedEvent());
 
@@ -680,12 +687,13 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_skip_relative_that_fails_with_anidb_error()
         {
-            GivenRealFixture(7525);
-            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(9134)).Throws(new AniDbException("boom"));
+            GivenRealFixture(9541);
+            GivenSnkRelatives();
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(10944)).Throws(new AniDbException("boom"));
 
-            var franchise = Subject.GetOrCreateForSeries(GivenLibrarySeries(7525));
+            var franchise = Subject.GetOrCreateForSeries(GivenLibrarySeries(9541));
 
-            franchise.RootAniDbId.Should().Be(7525);
+            franchise.RootAniDbId.Should().Be(9541);
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -693,10 +701,11 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_skip_relative_that_times_out()
         {
-            GivenRealFixture(7525);
-            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(9134)).Throws(new TimeoutException());
+            GivenRealFixture(9541);
+            GivenSnkRelatives();
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(10944)).Throws(new TimeoutException());
 
-            Subject.GetOrCreateForSeries(GivenLibrarySeries(7525)).RootAniDbId.Should().Be(7525);
+            Subject.GetOrCreateForSeries(GivenLibrarySeries(9541)).RootAniDbId.Should().Be(9541);
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -704,9 +713,9 @@ namespace NzbDrone.Core.Test.Franchises
         [Test]
         public void should_still_fail_when_the_entry_itself_cannot_be_loaded()
         {
-            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(7525)).Throws(new AniDbException("boom"));
+            Mocker.GetMock<IAniDbHttpClient>().Setup(c => c.GetAnimeXml(9541)).Throws(new AniDbException("boom"));
 
-            Assert.Throws<AniDbException>(() => Subject.GetOrCreateForSeries(GivenLibrarySeries(7525)));
+            Assert.Throws<AniDbException>(() => Subject.GetOrCreateForSeries(GivenLibrarySeries(9541)));
         }
     }
 }

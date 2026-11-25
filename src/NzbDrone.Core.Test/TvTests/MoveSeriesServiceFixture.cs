@@ -365,9 +365,9 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<IBuildFileNames>()
                   .Setup(b => b.GetUnmappedFolder(It.IsAny<Series>(), null))
-                  .Returns("Oreimo");
+                  .Returns("Attack on Titan");
 
-            var folder = Path.Combine(source, "Oreimo", "Season 01");
+            var folder = Path.Combine(source, "Attack on Titan", "Season 01");
             var fileA = Path.Combine(folder, "A - S01E01.mkv");
             var fileA2 = Path.Combine(folder, "A - S01E02.mkv");
             var fileB = Path.Combine(folder, "B - S01E01.mkv");
@@ -377,13 +377,13 @@ namespace NzbDrone.Core.Test.TvTests
                   .Setup(m => m.GetFilesBySeries(_series.Id))
                   .Returns(new List<EpisodeFile>
                   {
-                      new EpisodeFile { RelativePath = Path.Combine("Oreimo", "Season 01", "A - S01E01.mkv") },
-                      new EpisodeFile { RelativePath = Path.Combine("Oreimo", "Season 01", "A - S01E02.mkv") }
+                      new EpisodeFile { RelativePath = Path.Combine("Attack on Titan", "Season 01", "A - S01E01.mkv") },
+                      new EpisodeFile { RelativePath = Path.Combine("Attack on Titan", "Season 01", "A - S01E02.mkv") }
                   });
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(m => m.GetFilesBySeries(sibling.Id))
-                  .Returns(new List<EpisodeFile> { new EpisodeFile { RelativePath = Path.Combine("Oreimo", "Season 01", "B - S01E01.mkv") } });
+                  .Returns(new List<EpisodeFile> { new EpisodeFile { RelativePath = Path.Combine("Attack on Titan", "Season 01", "B - S01E01.mkv") } });
 
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns(true);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(folder, false)).Returns(new[] { fileA, fileA2, fileB, subtitleB });
@@ -400,7 +400,7 @@ namespace NzbDrone.Core.Test.TvTests
             transfer.Verify(t => t.TransferFolder(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
             transfer.Verify(t => t.TransferFile(fileB, It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
             transfer.Verify(t => t.TransferFile(subtitleB, It.IsAny<string>(), It.IsAny<TransferMode>()), Times.Never());
-            transfer.Verify(t => t.TransferFile(Path.Combine(destination, "Oreimo", "Season 01", "A - S01E01.mkv"), fileA, TransferMode.Move), Times.Once());
+            transfer.Verify(t => t.TransferFile(Path.Combine(destination, "Attack on Titan", "Season 01", "A - S01E01.mkv"), fileA, TransferMode.Move), Times.Once());
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Id == _series.Id && s.Path == source && s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());

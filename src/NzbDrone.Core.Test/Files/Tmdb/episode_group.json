@@ -8,9 +8,9 @@
       "name": "Sequel",
       "order": 2,
       "episodes": [
-        { "show_id": 56353, "season_number": 2, "episode_number": 2, "order": 1 },
-        { "show_id": 56353, "season_number": 2, "episode_number": 99, "order": 2 },
-        { "show_id": 56353, "season_number": 2, "episode_number": 1, "order": 0 }
+        { "show_id": 1429, "season_number": 2, "episode_number": 2, "order": 1 },
+        { "show_id": 1429, "season_number": 2, "episode_number": 99, "order": 2 },
+        { "show_id": 1429, "season_number": 2, "episode_number": 1, "order": 0 }
       ]
     },
     {
@@ -18,8 +18,8 @@
       "name": "TV",
       "order": 1,
       "episodes": [
-        { "show_id": 56353, "season_number": 1, "episode_number": 2, "order": 1 },
-        { "show_id": 56353, "season_number": 1, "episode_number": 1, "order": 0 }
+        { "show_id": 1429, "season_number": 1, "episode_number": 2, "order": 1 },
+        { "show_id": 1429, "season_number": 1, "episode_number": 1, "order": 0 }
       ]
     }
   ]

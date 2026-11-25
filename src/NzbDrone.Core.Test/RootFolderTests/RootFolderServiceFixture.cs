@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Test.RootFolderTests
                                                 .With(r => r.Path = rootFolderPath)
                                                 .Build();
 
-            var franchiseFolder = Path.Combine(rootFolderPath, "Oreimo");
+            var franchiseFolder = Path.Combine(rootFolderPath, "Attack on Titan");
             var otherFolder = Path.Combine(rootFolderPath, "Not Added");
 
             Mocker.GetMock<IRootFolderRepository>()
@@ -215,7 +215,7 @@ namespace NzbDrone.Core.Test.RootFolderTests
 
             Mocker.GetMock<IFranchiseRepository>()
                   .Setup(s => s.All())
-                  .Returns(new List<Franchise> { new Franchise { Id = 1, Title = "Oreimo", Path = franchiseFolder }, new Franchise { Id = 2, Title = "No path yet" } });
+                  .Returns(new List<Franchise> { new Franchise { Id = 1, Title = "Attack on Titan", Path = franchiseFolder }, new Franchise { Id = 2, Title = "No path yet" } });
 
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.GetDirectories(rootFolder.Path))

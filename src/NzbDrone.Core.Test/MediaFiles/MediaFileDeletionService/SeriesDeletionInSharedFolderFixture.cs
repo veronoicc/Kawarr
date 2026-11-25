@@ -25,13 +25,13 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         [SetUp]
         public void Setup()
         {
-            _sharedFolder = @"C:\Test\TV\Oreimo".AsOsAgnostic();
+            _sharedFolder = @"C:\Test\TV\Attack on Titan".AsOsAgnostic();
 
             _deleted = Builder<Series>.CreateNew().With(s => s.Id = 2).With(s => s.Path = _sharedFolder).Build();
             _sibling = Builder<Series>.CreateNew().With(s => s.Id = 1).With(s => s.Path = _sharedFolder).Build();
 
-            _deletedFile = new EpisodeFile { Id = 20, SeriesId = 2, RelativePath = Path.Combine("Season 02", "Oreimo - S02E01.mkv") };
-            _siblingFile = new EpisodeFile { Id = 10, SeriesId = 1, RelativePath = Path.Combine("Season 01", "Oreimo - S01E01.mkv") };
+            _deletedFile = new EpisodeFile { Id = 20, SeriesId = 2, RelativePath = Path.Combine("Season 02", "Attack on Titan - S02E01.mkv") };
+            _siblingFile = new EpisodeFile { Id = 10, SeriesId = 1, RelativePath = Path.Combine("Season 01", "Attack on Titan - S01E01.mkv") };
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.GetFilesBySeries(2))

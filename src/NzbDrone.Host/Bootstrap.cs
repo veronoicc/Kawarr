@@ -112,6 +112,7 @@ namespace NzbDrone.Host
                     services.Configure<ServerOptions>(config.GetSection("Kawarr:Server"));
                     services.Configure<LogOptions>(config.GetSection("Kawarr:Log"));
                     services.Configure<UpdateOptions>(config.GetSection("Kawarr:Update"));
+                    services.Configure<ReferenceDataOptions>(config.GetSection("Kawarr:ReferenceData"));
                 })
                 .Build();
         }
@@ -189,6 +190,7 @@ namespace NzbDrone.Host
                     services.Configure<ServerOptions>(config.GetSection("Kawarr:Server"));
                     services.Configure<LogOptions>(config.GetSection("Kawarr:Log"));
                     services.Configure<UpdateOptions>(config.GetSection("Kawarr:Update"));
+                    services.Configure<ReferenceDataOptions>(config.GetSection("Kawarr:ReferenceData"));
                 })
                 .ConfigureWebHost(builder =>
                 {

@@ -51,12 +51,12 @@ namespace NzbDrone.Core.Test.IndexerTests.AnidexTests
 
             var first = releases.First().Should().BeOfType<TorrentInfo>().Subject;
 
-            first.Title.Should().Be("[Kawarr-Subs] Oreimo - 05 [1080p].mkv");
+            first.Title.Should().Be("[Kawarr-Subs] Attack on Titan - 05 [1080p].mkv");
             first.DownloadProtocol.Should().Be(DownloadProtocol.Torrent);
             first.DownloadUrl.Should().Be("https://anidex.info/dl/aaaa1111");
             first.InfoUrl.Should().Be("https://anidex.info/torrent/aaaa1111");
             first.MagnetUrl.Should().StartWith("magnet:?xt=urn:btih:0123456789abcdef");
-            first.MagnetUrl.Should().Contain("&dn=oreimo");
+            first.MagnetUrl.Should().Contain("&dn=attack-on-titan");
             first.InfoHash.Should().BeEquivalentTo("0123456789abcdef0123456789abcdef01234567");
             first.PublishDate.Should().Be(new DateTime(2026, 11, 22, 10, 30, 0, DateTimeKind.Utc));
             first.Size.Should().BeInRange(1_503_238_550, 1_503_238_560);

@@ -30,7 +30,7 @@ namespace NzbDrone.Core.Test.TvTests
             _fakeSeries = Builder<Series>
                 .CreateNew()
                 .With(s => s.Path = null)
-                .With(s => s.AniDbId = 7525)
+                .With(s => s.AniDbId = 9541)
                 .Build();
 
             Mocker.GetMock<ISeriesService>()
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 RootFolderPath = @"C:\Test\TV",
                 Language = Language.English
             };
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
                             {
-                                AniDbId = 7525,
+                                AniDbId = 9541,
                                 RootFolderPath = @"C:\Test\TV",
                                 Language = Language.English
                             };
@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 Path = @"C:\Test\TV\Title1",
                 Language = Language.English
             };
@@ -119,7 +119,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 Path = @"C:\Test\TV\Title1",
                 Language = Language.English
             };
@@ -145,7 +145,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 RootFolderPath = @"C:\Test\TV",
                 Language = Language.Spanish
             };
@@ -158,16 +158,16 @@ namespace NzbDrone.Core.Test.TvTests
             series.Language.Should().Be(Language.Spanish);
 
             Mocker.GetMock<IProvideSeriesInfo>()
-                  .Verify(s => s.GetSeriesInfo(7525), Times.Once());
+                  .Verify(s => s.GetSeriesInfo(9541), Times.Once());
         }
 
         [Test]
         public void should_keep_tvdb_id_from_metadata()
         {
-            var newSeries = new Series { AniDbId = 7525, TvdbId = 0, RootFolderPath = @"C:\Test\TV" };
+            var newSeries = new Series { AniDbId = 9541, TvdbId = 0, RootFolderPath = @"C:\Test\TV" };
             _fakeSeries.TvdbId = 133391;
 
-            GivenValidSeries(7525);
+            GivenValidSeries(9541);
             GivenValidPath();
 
             Subject.AddSeries(newSeries).TvdbId.Should().Be(133391);
@@ -176,9 +176,9 @@ namespace NzbDrone.Core.Test.TvTests
         [Test]
         public void should_assign_franchise_before_inserting()
         {
-            var newSeries = new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV" };
+            var newSeries = new Series { AniDbId = 9541, RootFolderPath = @"C:\Test\TV" };
 
-            GivenValidSeries(7525);
+            GivenValidSeries(9541);
             GivenValidPath();
 
             Mocker.GetMock<IFranchiseService>()
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 RootFolderPath = @"C:\Test\TV",
                 QualityProfileId = 4,
                 Monitored = true,
@@ -216,12 +216,12 @@ namespace NzbDrone.Core.Test.TvTests
                   .Returns<int>(id => new Tuple<Series, List<Episode>>(new Series { AniDbId = id, Title = $"Title {id}" }, new List<Episode>()));
 
             Mocker.GetMock<IFranchiseService>()
-                  .Setup(f => f.GetMemberAniDbIds(7525))
-                  .Returns(new List<int> { 7525, 9134, 11981 });
+                  .Setup(f => f.GetMemberAniDbIds(9541))
+                  .Returns(new List<int> { 9541, 10944, 11803 });
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.AllSeriesAniDbIds())
-                  .Returns(new Dictionary<int, int> { { 5, 11981 } });
+                  .Returns(new Dictionary<int, int> { { 5, 11803 } });
 
             List<Series> added = null;
 
@@ -233,7 +233,7 @@ namespace NzbDrone.Core.Test.TvTests
             Subject.AddSeries(newSeries);
 
             added.Should().ContainSingle();
-            added[0].AniDbId.Should().Be(9134);
+            added[0].AniDbId.Should().Be(10944);
             added[0].QualityProfileId.Should().Be(4);
             added[0].RootFolderPath.Should().Be(@"C:\Test\TV");
             added[0].Tags.Should().BeEquivalentTo(new[] { 3 });
@@ -247,7 +247,7 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 RootFolderPath = @"C:\Test\TV",
                 QualityProfileId = 4,
                 Monitored = true,
@@ -262,8 +262,8 @@ namespace NzbDrone.Core.Test.TvTests
                   .Returns<int>(id => new Tuple<Series, List<Episode>>(new Series { AniDbId = id, Title = $"Title {id}", Tags = null }, new List<Episode>()));
 
             Mocker.GetMock<IFranchiseService>()
-                  .Setup(f => f.GetMemberAniDbIds(7525))
-                  .Returns(new List<int> { 7525, 9134 });
+                  .Setup(f => f.GetMemberAniDbIds(9541))
+                  .Returns(new List<int> { 9541, 10944 });
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.AllSeriesAniDbIds())
@@ -278,15 +278,15 @@ namespace NzbDrone.Core.Test.TvTests
 
             Subject.AddSeries(newSeries);
 
-            added.Should().ContainSingle().Which.AniDbId.Should().Be(9134);
+            added.Should().ContainSingle().Which.AniDbId.Should().Be(10944);
         }
 
         [Test]
         public void should_not_add_franchise_entries_by_default()
         {
-            var newSeries = new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV", AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All } };
+            var newSeries = new Series { AniDbId = 9541, RootFolderPath = @"C:\Test\TV", AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All } };
 
-            GivenValidSeries(7525);
+            GivenValidSeries(9541);
             GivenValidPath();
 
             Subject.AddSeries(newSeries);
@@ -305,7 +305,7 @@ namespace NzbDrone.Core.Test.TvTests
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.AllSeriesAniDbIds())
-                  .Returns(new Dictionary<int, int> { { 1, 7525 } });
+                  .Returns(new Dictionary<int, int> { { 1, 9541 } });
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
@@ -313,12 +313,12 @@ namespace NzbDrone.Core.Test.TvTests
 
             var result = Subject.AddSeries(new List<Series>
             {
-                new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV" },
-                new Series { AniDbId = 9134, RootFolderPath = @"C:\Test\TV" },
-                new Series { AniDbId = 9134, RootFolderPath = @"C:\Test\TV" }
+                new Series { AniDbId = 9541, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = 10944, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = 10944, RootFolderPath = @"C:\Test\TV" }
             });
 
-            result.Select(s => s.AniDbId).Should().Equal(9134);
+            result.Select(s => s.AniDbId).Should().Equal(10944);
         }
 
         [Test]
@@ -380,8 +380,8 @@ namespace NzbDrone.Core.Test.TvTests
 
             Subject.AddSeries(new List<Series>
             {
-                new Series { AniDbId = 7525, RootFolderPath = @"C:\Test\TV" },
-                new Series { AniDbId = 9134, RootFolderPath = @"C:\Test\TV" }
+                new Series { AniDbId = 9541, RootFolderPath = @"C:\Test\TV" },
+                new Series { AniDbId = 10944, RootFolderPath = @"C:\Test\TV" }
             });
 
             inserted.Should().HaveCount(2);
@@ -393,19 +393,19 @@ namespace NzbDrone.Core.Test.TvTests
         {
             var newSeries = new Series
             {
-                AniDbId = 7525,
+                AniDbId = 9541,
                 RootFolderPath = @"C:\Test\TV",
                 AddOptions = new AddSeriesOptions { Monitor = MonitorTypes.All, AddFranchise = true }
             };
 
-            GivenValidSeries(7525);
+            GivenValidSeries(9541);
             GivenValidPath();
 
             Mocker.GetMock<IFranchiseService>()
-                  .Setup(f => f.GetMemberAniDbIds(7525))
+                  .Setup(f => f.GetMemberAniDbIds(9541))
                   .Throws(new TimeoutException());
 
-            Subject.AddSeries(newSeries).AniDbId.Should().Be(7525);
+            Subject.AddSeries(newSeries).AniDbId.Should().Be(9541);
 
             Mocker.GetMock<ISeriesService>().Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Once());
             ExceptionVerification.ExpectedWarns(1);

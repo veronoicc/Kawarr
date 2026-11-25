@@ -34,22 +34,22 @@ namespace NzbDrone.Api.Test.v3.ImportLists
         [Test]
         public void should_resolve_anidb_id_from_tvdb_id_when_missing()
         {
-            GivenMapping(133391, 9134, 7525);
-            var resource = new ImportListExclusionResource { TvdbId = 133391, Title = "Oreimo" };
+            GivenMapping(133391, 10944, 9541);
+            var resource = new ImportListExclusionResource { TvdbId = 133391, Title = "Shingeki no Kyojin" };
 
             Subject.ResolveAniDbId(resource);
 
-            resource.AniDbId.Should().Be(7525);
+            resource.AniDbId.Should().Be(9541);
         }
 
         [Test]
         public void should_keep_explicit_anidb_id()
         {
-            var resource = new ImportListExclusionResource { AniDbId = 9134, TvdbId = 133391 };
+            var resource = new ImportListExclusionResource { AniDbId = 10944, TvdbId = 133391 };
 
             Subject.ResolveAniDbId(resource);
 
-            resource.AniDbId.Should().Be(9134);
+            resource.AniDbId.Should().Be(10944);
             Mocker.GetMock<IAnimeMappingService>().Verify(s => s.FindByTvdbId(It.IsAny<int>()), Times.Never());
         }
 
@@ -66,8 +66,8 @@ namespace NzbDrone.Api.Test.v3.ImportLists
         [Test]
         public void should_reject_a_resolved_duplicate()
         {
-            GivenMapping(133391, 7525);
-            Mocker.GetMock<IImportListExclusionService>().Setup(s => s.All()).Returns(new List<ImportListExclusion> { new ImportListExclusion { Id = 1, AniDbId = 7525 } });
+            GivenMapping(133391, 9541);
+            Mocker.GetMock<IImportListExclusionService>().Setup(s => s.All()).Returns(new List<ImportListExclusion> { new ImportListExclusion { Id = 1, AniDbId = 9541 } });
 
             Assert.Throws<BadRequestException>(() => Subject.ResolveAniDbId(new ImportListExclusionResource { TvdbId = 133391 }));
         }
@@ -77,16 +77,16 @@ namespace NzbDrone.Api.Test.v3.ImportLists
         {
             Mocker.GetMock<IImportListExclusionService>().Setup(s => s.All()).Returns(new List<ImportListExclusion>
             {
-                new ImportListExclusion { Id = 1, AniDbId = 7525, Title = "Oreimo" },
+                new ImportListExclusion { Id = 1, AniDbId = 9541, Title = "Shingeki no Kyojin" },
                 new ImportListExclusion { Id = 2, AniDbId = 1, Title = "Unmapped" }
             });
-            Mocker.GetMock<IAnimeMappingService>().Setup(s => s.FindByAniDbId(7525)).Returns(new AnimeIdMapping { AniDbId = 7525, TvdbId = 133391 });
+            Mocker.GetMock<IAnimeMappingService>().Setup(s => s.FindByAniDbId(9541)).Returns(new AnimeIdMapping { AniDbId = 9541, TvdbId = 133391 });
 
 #pragma warning disable CS0618
             var result = Subject.GetImportListExclusions();
 #pragma warning restore CS0618
 
-            result[0].AniDbId.Should().Be(7525);
+            result[0].AniDbId.Should().Be(9541);
             result[0].TvdbId.Should().Be(133391);
             result[1].TvdbId.Should().Be(0);
         }

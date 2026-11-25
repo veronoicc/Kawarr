@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Test.ImportListTests
     [TestFixture]
     public class MyAnimeListImportFixture : CoreTest<MyAnimeListImport>
     {
-        private const string Body = "{\"data\":[{\"node\":{\"id\":8769,\"title\":\"Oreimo\"},\"list_status\":{\"status\":\"watching\",\"score\":8}}]}";
+        private const string Body = "{\"data\":[{\"node\":{\"id\":16498,\"title\":\"Shingeki no Kyojin\"},\"list_status\":{\"status\":\"watching\",\"score\":8}}]}";
 
         [SetUp]
         public void Setup()
@@ -29,8 +29,8 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Mocker.GetMock<IConfigService>().SetupGet(c => c.MalClientId).Returns("client-123");
             Mocker.GetMock<IAnimeMappingService>()
-                  .Setup(m => m.FindByMalId(8769))
-                  .Returns(new AnimeIdMapping { AniDbId = 7525, AniListId = 8769, MalId = 8769 });
+                  .Setup(m => m.FindByMalId(16498))
+                  .Returns(new AnimeIdMapping { AniDbId = 9541, AniListId = 16498, MalId = 16498 });
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             sent.Url.ToString().Should().StartWith("https://api.myanimelist.net/v2/users/veronoi/animelist");
             sent.Url.ToString().Should().Contain("status=watching");
 
-            result.Series.Single().AniDbId.Should().Be(7525);
+            result.Series.Single().AniDbId.Should().Be(9541);
         }
 
         [Test]

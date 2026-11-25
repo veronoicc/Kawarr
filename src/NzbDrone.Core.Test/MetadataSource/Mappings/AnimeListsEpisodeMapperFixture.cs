@@ -134,18 +134,21 @@ namespace NzbDrone.Core.Test.MetadataSource.Mappings
 
             Subject.UpdateIfStale();
 
-            var oreimo = mappings.Single(m => m.AniDbId == 7525).AnimeListsMapping;
-            AnimeListsEpisodeMapper.MapToTvdb(oreimo, 1, 5).Should().Be(Pair(1, 5));
-            AnimeListsEpisodeMapper.MapToTmdb(oreimo, 1, 5).Should().Be(Pair(1, 5));
-            AnimeListsEpisodeMapper.MapToTvdb(oreimo, 0, 21).Should().Be(Pair(null, null));
-            AnimeListsEpisodeMapper.MapToTvdb(oreimo, 0, 1).Should().Be(Pair(null, null));
+            var snk = mappings.Single(m => m.AniDbId == 9541).AnimeListsMapping;
+            AnimeListsEpisodeMapper.MapToTvdb(snk, 1, 5).Should().Be(Pair(1, 5));
+            AnimeListsEpisodeMapper.MapToTmdb(snk, 1, 5).Should().Be(Pair(1, 5));
+            AnimeListsEpisodeMapper.MapToTvdb(snk, 0, 11).Should().Be(Pair(null, null));
+            AnimeListsEpisodeMapper.MapToTvdb(snk, 0, 7).Should().Be(Pair(0, 8));
 
-            var sequel = mappings.Single(m => m.AniDbId == 9134).AnimeListsMapping;
+            var sequel = mappings.Single(m => m.AniDbId == 10944).AnimeListsMapping;
             AnimeListsEpisodeMapper.MapToTvdb(sequel, 1, 1).Should().Be(Pair(2, 1));
             AnimeListsEpisodeMapper.MapToTmdb(sequel, 1, 1).Should().Be(Pair(2, 1));
-            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 1).Should().Be(Pair(2, 14));
-            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 4).Should().Be(Pair(0, 22));
-            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 13).Should().Be(Pair(null, null));
+            AnimeListsEpisodeMapper.MapToTvdb(sequel, 0, 1).Should().Be(Pair(null, null));
+
+            var synthetic = mappings.Single(m => m.AniDbId == 9999999).AnimeListsMapping;
+            AnimeListsEpisodeMapper.MapToTvdb(synthetic, 0, 1).Should().Be(Pair(2, 14));
+            AnimeListsEpisodeMapper.MapToTvdb(synthetic, 0, 4).Should().Be(Pair(0, 22));
+            AnimeListsEpisodeMapper.MapToTvdb(synthetic, 0, 13).Should().Be(Pair(null, null));
         }
     }
 }

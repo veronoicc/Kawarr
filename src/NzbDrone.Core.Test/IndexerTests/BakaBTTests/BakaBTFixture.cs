@@ -44,9 +44,9 @@ namespace NzbDrone.Core.Test.IndexerTests.BakaBTTests
 
             var first = releases.First().Should().BeOfType<TorrentInfo>().Subject;
 
-            first.Title.Should().Be("Oreimo (2010) [BD 1080p] [Dual Audio]");
+            first.Title.Should().Be("Attack on Titan (2013) [BD 1080p] [Dual Audio]");
             first.DownloadProtocol.Should().Be(DownloadProtocol.Torrent);
-            first.InfoUrl.Should().Be("https://bakabt.me/torrent/12345/ore-no-imouto");
+            first.InfoUrl.Should().Be("https://bakabt.me/torrent/12345/shingeki-no-kyojin");
             first.DownloadUrl.Should().Be("https://bakabt.me/download.php?id=12345");
             first.Size.Should().BeInRange(13_421_772_700, 13_421_772_900);
             first.Seeders.Should().Be(35);
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.IndexerTests.BakaBTTests
 
             var second = releases.Last();
 
-            second.Title.Should().Be("Oreimo OVA [720p]");
+            second.Title.Should().Be("Attack on Titan OVA [720p]");
         }
 
         [Test]

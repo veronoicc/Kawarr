@@ -5,6 +5,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Test.Framework;
 
@@ -55,6 +56,20 @@ namespace NzbDrone.Core.Test.Messaging.Commands
 
             Mocker.GetMock<ICommandRepository>()
                   .Verify(v => v.Get(It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void should_not_queue_a_command_twice_when_startup_requeues_a_command_pushed_by_another_startup_handler()
+        {
+            var command = Subject.Push<RefreshMonitoredDownloadsCommand>(new RefreshMonitoredDownloadsCommand());
+
+            Mocker.GetMock<ICommandRepository>()
+                  .Setup(s => s.Queued())
+                  .Returns(new List<CommandModel> { command });
+
+            Subject.Handle(new ApplicationStartedEvent());
+
+            Subject.All().Should().ContainSingle();
         }
     }
 }

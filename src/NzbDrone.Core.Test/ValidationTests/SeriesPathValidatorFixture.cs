@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.ValidationTests
         [SetUp]
         public void Setup()
         {
-            _shared = @"C:\Test\TV\Oreimo".AsOsAgnostic();
+            _shared = @"C:\Test\TV\Attack on Titan".AsOsAgnostic();
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.GetAllSeriesPaths())

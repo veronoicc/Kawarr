@@ -77,7 +77,7 @@ namespace NzbDrone.Integration.Test.Client
                 resources = All();
             }
 
-            Assert.Fail("Commands still processing");
+            Assert.Fail("Commands still processing: " + string.Join(", ", resources.Where(v => v.Status == CommandStatus.Queued || v.Status == CommandStatus.Started).Select(v => $"{v.Name} ({v.Status})")));
         }
     }
 }

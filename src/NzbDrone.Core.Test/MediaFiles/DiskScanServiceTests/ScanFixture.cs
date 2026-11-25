@@ -262,7 +262,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         {
             GivenSeriesFolder();
 
-            var menu = Path.Combine(_series.Path, "Oreimo - S01E05 - Today's Menu [Bluray-1080p][Group].mkv").AsOsAgnostic();
+            var menu = Path.Combine(_series.Path, "Attack on Titan - S01E05 - Today's Menu [Bluray-1080p][Group].mkv").AsOsAgnostic();
             var bracket = Path.Combine(_series.Path, "[Menu] Title - 05 [1080p].mkv").AsOsAgnostic();
 
             GivenFiles(new List<string> { menu, bracket });

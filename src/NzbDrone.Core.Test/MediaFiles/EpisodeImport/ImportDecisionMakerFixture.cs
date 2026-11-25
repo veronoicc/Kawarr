@@ -210,14 +210,14 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                   .Callback<LocalEpisode, DownloadClientItem>((localEpisode, _) =>
                   {
                       localEpisode.Episodes = new List<Episode>();
-                      localEpisode.MissingSiblingAniDbId = 9134;
-                      localEpisode.MissingSiblingTitle = "Oreimo 2";
+                      localEpisode.MissingSiblingAniDbId = 10944;
+                      localEpisode.MissingSiblingTitle = "Attack on Titan Season 2";
                   });
 
             var result = Subject.GetImportDecisions(_videoFiles, _series).Single();
 
             result.Approved.Should().BeFalse();
-            result.Rejections.Should().ContainSingle(r => r.Reason == ImportRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Oreimo 2 (add it?)");
+            result.Rejections.Should().ContainSingle(r => r.Reason == ImportRejectionReason.EntryNotInLibrary && r.Message == "Entry not in library: Attack on Titan Season 2 (add it?)");
         }
 
         [Test]
@@ -333,7 +333,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             {
                 @"C:\Test\Unsorted\[Group] Title - NCOP1 [BD 1080p].mkv".AsOsAgnostic(),
                 @"C:\Test\Unsorted\[Group] Title - 05 - The Bonus Round.mkv".AsOsAgnostic(),
-                @"C:\Test\Unsorted\Oreimo - S01E05 - Today's Menu [Bluray-1080p][Group].mkv".AsOsAgnostic()
+                @"C:\Test\Unsorted\Attack on Titan - S01E05 - Today's Menu [Bluray-1080p][Group].mkv".AsOsAgnostic()
             });
 
             var decisions = Subject.GetImportDecisions(_videoFiles, _series);

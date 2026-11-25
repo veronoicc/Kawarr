@@ -22,13 +22,13 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             db.Query<Row246>("SELECT \"Id\" FROM \"ImportListExclusions\"").Should().BeEmpty();
             db.Query<Row246>("SELECT \"Id\" FROM \"ImportListItems\"").Should().BeEmpty();
 
-            db.Execute("INSERT INTO \"ImportListExclusions\" (\"AniDbId\", \"Title\") VALUES (7525, 'Oreimo')");
-            db.Execute("INSERT INTO \"ImportListItems\" (\"ImportListId\", \"Title\", \"AniDbId\", \"MalId\", \"AniListId\") VALUES (1, 'Oreimo', 7525, 8769, 8769)");
+            db.Execute("INSERT INTO \"ImportListExclusions\" (\"AniDbId\", \"Title\") VALUES (9541, 'Attack on Titan')");
+            db.Execute("INSERT INTO \"ImportListItems\" (\"ImportListId\", \"Title\", \"AniDbId\", \"MalId\", \"AniListId\") VALUES (1, 'Attack on Titan', 9541, 16498, 16498)");
 
-            db.Query<Row246>("SELECT \"Id\" FROM \"ImportListExclusions\" WHERE \"AniDbId\" = 7525").Should().ContainSingle();
-            db.Query<Row246>("SELECT \"Id\" FROM \"ImportListItems\" WHERE \"AniDbId\" = 7525").Should().ContainSingle();
+            db.Query<Row246>("SELECT \"Id\" FROM \"ImportListExclusions\" WHERE \"AniDbId\" = 9541").Should().ContainSingle();
+            db.Query<Row246>("SELECT \"Id\" FROM \"ImportListItems\" WHERE \"AniDbId\" = 9541").Should().ContainSingle();
 
-            var duplicate = () => db.Execute("INSERT INTO \"ImportListExclusions\" (\"AniDbId\", \"Title\") VALUES (7525, 'Again')");
+            var duplicate = () => db.Execute("INSERT INTO \"ImportListExclusions\" (\"AniDbId\", \"Title\") VALUES (9541, 'Again')");
             duplicate.Should().Throw<Exception>();
         }
 

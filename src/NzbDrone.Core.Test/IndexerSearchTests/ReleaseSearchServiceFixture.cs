@@ -438,8 +438,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public async Task episode_search_should_use_romaji_and_english_titles()
         {
-            _xemSeries.TitleRomaji = "Ore no Imouto";
-            _xemSeries.TitleEnglish = "Oreimo";
+            _xemSeries.TitleRomaji = "Shingeki no Kyojin";
+            _xemSeries.TitleEnglish = "Attack on Titan";
             _xemSeries.Title = "Something Else";
             WithEpisodes();
 
@@ -449,7 +449,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             var criteria = allCriteria.OfType<AnimeEpisodeSearchCriteria>().Single();
 
-            criteria.SceneTitles.Should().Equal("Ore no Imouto", "Oreimo");
+            criteria.SceneTitles.Should().Equal("Shingeki no Kyojin", "Attack on Titan");
             criteria.AbsoluteEpisodeNumber.Should().Be(112);
         }
 
@@ -486,7 +486,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public async Task episode_search_for_special_should_use_anime_episode_criteria_with_anidb_ids()
         {
-            _xemSeries.AniDbId = 7525;
+            _xemSeries.AniDbId = 9541;
             WithEpisode(0, 1);
             _xemEpisodes.First().AbsoluteEpisodeNumber = null;
             _xemEpisodes.First().AniDbEpisodeId = 126577;
@@ -499,7 +499,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             var criteria = (AnimeEpisodeSearchCriteria)allCriteria.Single();
 
-            criteria.AniDbId.Should().Be(7525);
+            criteria.AniDbId.Should().Be(9541);
             criteria.AniDbEpisodeId.Should().Be(126577);
             criteria.SeasonNumber.Should().Be(0);
         }
@@ -524,8 +524,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public async Task should_use_at_most_two_titles()
         {
-            _xemSeries.TitleRomaji = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai";
-            _xemSeries.TitleEnglish = "Oreimo";
+            _xemSeries.TitleRomaji = "Shingeki no Kyojin";
+            _xemSeries.TitleEnglish = "Attack on Titan";
             _xemSeries.Titles = Enumerable.Range(1, 9)
                 .Select(i => new AnimeTitle { Title = $"Alias {i}", Language = "x-unk", Type = AnimeTitleType.Synonym })
                 .ToList();
@@ -558,7 +558,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public async Task season_search_should_pass_anidb_id_to_batch_criteria()
         {
-            _xemSeries.AniDbId = 7525;
+            _xemSeries.AniDbId = 9541;
             WithEpisodes();
             _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
 
@@ -566,7 +566,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             await Subject.SeasonSearch(_xemSeries.Id, 1, false, false, true, false);
 
-            allCriteria.OfType<AnimeSeasonSearchCriteria>().Should().ContainSingle().Which.AniDbId.Should().Be(7525);
+            allCriteria.OfType<AnimeSeasonSearchCriteria>().Should().ContainSingle().Which.AniDbId.Should().Be(9541);
         }
     }
 }

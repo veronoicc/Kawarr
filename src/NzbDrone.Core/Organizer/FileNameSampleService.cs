@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Organizer
         string GetSpecialsFolderSample(NamingConfig nameSpec);
     }
 
-    // Samples render a synthetic Ore no Imouto ga Konna ni Kawaii Wake ga Nai (AniDB 7525): entry and franchise share the title.
+    // Samples render a synthetic Shingeki no Kyojin (AniDB 9541): entry and franchise share the title.
     public class FileNameSampleService : IFilenameSampleService
     {
         private readonly IBuildFileNames _buildFileNames;
@@ -45,13 +45,13 @@ namespace NzbDrone.Core.Organizer
 
             _animeSeries = new Series
             {
-                TitleRomaji = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
-                TitleEnglish = "Oreimo",
-                TitleNative = "俺の妹がこんなに可愛いわけがない",
-                AniDbId = 7525,
-                Year = 2010,
-                TvdbId = 126211,
-                TmdbId = 38702,
+                TitleRomaji = "Shingeki no Kyojin",
+                TitleEnglish = "Attack on Titan",
+                TitleNative = "進撃の巨人",
+                AniDbId = 9541,
+                Year = 2013,
+                TvdbId = 267440,
+                TmdbId = 1429,
                 Seasons = new List<Season>
                 {
                     new Season
@@ -62,10 +62,10 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _episode1 = SampleEpisode(3, 122241, "There's No Way My Little Sister Can Be This Cute", "2010-10-17");
+            _episode1 = SampleEpisode(3, 148626, "A Dim Light in the Darkness of Despair: Humanity Rises Again (1)", "2013-04-21");
 
-            var episode2 = SampleEpisode(4, 122240, "There's No Way My Little Sister Would Go To Summer Comiket", "2010-10-24");
-            var episode3 = SampleEpisode(5, 124582, "There's No Way My Little Sister's Friend Can Be This XX", "2010-10-31");
+            var episode2 = SampleEpisode(4, 148625, "Night of the Graduation Ceremony: Humanity Rises Again (2)", "2013-04-28");
+            var episode3 = SampleEpisode(5, 149840, "First Battle: Battle of Trost (1)", "2013-05-05");
 
             _singleEpisode = new List<Episode> { _episode1 };
             _multiEpisodes = new List<Episode> { _episode1, episode2, episode3 };
@@ -77,9 +77,9 @@ namespace NzbDrone.Core.Organizer
                 {
                     SeasonNumber = 0,
                     EpisodeNumber = 1,
-                    Title = "There's No Way My Little Sister's Life Advice Can End Like This (True Route)",
-                    AirDate = "2011-02-22",
-                    AniDbEpisodeId = 126577,
+                    Title = "Since That Day",
+                    AirDate = "2013-07-07",
+                    AniDbEpisodeId = 151521,
                     AniDbEpisodeNumber = "S1",
                     EpisodeType = AniDbEpisodeType.Special
                 }
@@ -122,9 +122,9 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _animeEpisodeFile = SampleFile("[RlsGroup] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 03 [1080P]", mediaInfoAnime);
-            _animeMultiEpisodeFile = SampleFile("[RlsGroup] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 03-05 [1080p]", mediaInfoAnime);
-            _animeSpecialEpisodeFile = SampleFile("[RlsGroup] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - S1 [1080p]", mediaInfoAnime);
+            _animeEpisodeFile = SampleFile("[RlsGroup] Shingeki no Kyojin - 03 [1080P]", mediaInfoAnime);
+            _animeMultiEpisodeFile = SampleFile("[RlsGroup] Shingeki no Kyojin - 03-05 [1080p]", mediaInfoAnime);
+            _animeSpecialEpisodeFile = SampleFile("[RlsGroup] Shingeki no Kyojin - S1 [1080p]", mediaInfoAnime);
         }
 
         public SampleResult GetAnimeSample(NamingConfig nameSpec)

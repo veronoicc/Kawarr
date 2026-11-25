@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Microsoft.Extensions.Options;
 using NLog;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Http.Proxy;
+using NzbDrone.Common.Options;
 using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Languages;
@@ -25,13 +27,15 @@ namespace NzbDrone.Core.Configuration
     {
         private readonly IConfigRepository _repository;
         private readonly IEventAggregator _eventAggregator;
+        private readonly ReferenceDataOptions _referenceDataOptions;
         private readonly Logger _logger;
         private static Dictionary<string, string> _cache;
 
-        public ConfigService(IConfigRepository repository, IEventAggregator eventAggregator, Logger logger)
+        public ConfigService(IConfigRepository repository, IEventAggregator eventAggregator, IOptions<ReferenceDataOptions> referenceDataOptions, Logger logger)
         {
             _repository = repository;
             _eventAggregator = eventAggregator;
+            _referenceDataOptions = referenceDataOptions.Value;
             _logger = logger;
             _cache = new Dictionary<string, string>();
         }
@@ -521,7 +525,7 @@ namespace NzbDrone.Core.Configuration
 
         public string CommunityDataUrl
         {
-            get { return GetValue("CommunityDataUrl", "https://raw.githubusercontent.com/veronoicc/kawarr-data/main/"); }
+            get { return GetValue("CommunityDataUrl", _referenceDataOptions.CommunityDataUrl); }
             set { SetValue("CommunityDataUrl", value); }
         }
 

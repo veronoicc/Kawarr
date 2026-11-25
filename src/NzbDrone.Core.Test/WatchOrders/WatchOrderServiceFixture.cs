@@ -20,8 +20,8 @@ namespace NzbDrone.Core.Test.WatchOrders
     [TestFixture]
     public class WatchOrderServiceFixture : DbTest<WatchOrderRepository, WatchOrder>
     {
-        private const int Tv = 7525;
-        private const int Sequel = 9134;
+        private const int Tv = 9541;
+        private const int Sequel = 10944;
 
         private Franchise _franchise;
         private Franchise _other;
@@ -35,21 +35,21 @@ namespace NzbDrone.Core.Test.WatchOrders
         public void Setup()
         {
             _franchises = Mocker.Resolve<FranchiseRepository>();
-            _franchise = Db.Insert(new Franchise { Title = "Oreimo", RootAniDbId = Tv });
+            _franchise = Db.Insert(new Franchise { Title = "Attack on Titan", RootAniDbId = Tv });
             _other = Db.Insert(new Franchise { Title = "Other", RootAniDbId = 1 });
 
             _entries = new List<Series>
             {
-                new Series { Id = 1, AniDbId = Tv, FranchiseId = _franchise.Id, TmdbId = 56353, FirstAired = new DateTime(2010, 10, 3) },
-                new Series { Id = 2, AniDbId = Sequel, FranchiseId = _franchise.Id, TmdbId = 56353, FirstAired = new DateTime(2013, 4, 7) }
+                new Series { Id = 1, AniDbId = Tv, FranchiseId = _franchise.Id, TmdbId = 1429, FirstAired = new DateTime(2013, 4, 7) },
+                new Series { Id = 2, AniDbId = Sequel, FranchiseId = _franchise.Id, TmdbId = 1429, FirstAired = new DateTime(2017, 4, 1) }
             };
 
             _episodes = new List<Episode>();
 
             // Inserted in a scrambled order: the release order must not depend on it
-            _episodes.AddRange(Enumerable.Range(1, 13).Reverse().Select(n => Ep(2, 1, n, n.ToString(), new DateTime(2013, 4, 7).AddDays(7 * (n - 1)))));
-            _episodes.AddRange(Enumerable.Range(1, 4).Reverse().Select(n => Ep(1, 0, n, "S" + n, new DateTime(2011, 2, 22).AddDays(34 * (n - 1)))));
-            _episodes.AddRange(Enumerable.Range(1, 12).Reverse().Select(n => Ep(1, 1, n, n.ToString(), new DateTime(2010, 10, 3).AddDays(7 * (n - 1)))));
+            _episodes.AddRange(Enumerable.Range(1, 13).Reverse().Select(n => Ep(2, 1, n, n.ToString(), new DateTime(2017, 4, 1).AddDays(7 * (n - 1)))));
+            _episodes.AddRange(Enumerable.Range(1, 4).Reverse().Select(n => Ep(1, 0, n, "S" + n, new DateTime(2013, 9, 28).AddDays(34 * (n - 1)))));
+            _episodes.AddRange(Enumerable.Range(1, 12).Reverse().Select(n => Ep(1, 1, n, n.ToString(), new DateTime(2013, 4, 7).AddDays(7 * (n - 1)))));
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindByFranchiseId(_franchise.Id))
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Test.WatchOrders
         [Test]
         public void should_sort_regular_before_special_on_a_tie_and_place_undated_by_entry_start()
         {
-            var day = new DateTime(2011, 5, 1);
+            var day = new DateTime(2013, 5, 1);
 
             _episodes.Clear();
             _episodes.Add(Ep(1, 0, 1, "S1", day));
@@ -139,7 +139,7 @@ namespace NzbDrone.Core.Test.WatchOrders
 
             _service.RecomputeReleaseOrder(_franchise.Id);
 
-            // Undated 3 sits at entry start (2010-10-03) + 3 days, before the dated ones
+            // Undated 3 sits at entry start (2013-04-07) + 3 days, before the dated ones
             Keys(_service.GetForFranchise(_franchise.Id).Single()).Should().Equal($"{Tv}:3", $"{Tv}:2", $"{Tv}:S1");
         }
 
@@ -421,7 +421,7 @@ namespace NzbDrone.Core.Test.WatchOrders
         [Test]
         public void should_sync_community_orders_for_matching_franchises()
         {
-            _community.Add(Community("oreimo-true-route", true, true, new[] { Tv, Sequel }, (Tv, "1"), (Tv, "S1"), (Sequel, "1")));
+            _community.Add(Community("attack-on-titan-true-route", true, true, new[] { Tv, Sequel }, (Tv, "1"), (Tv, "S1"), (Sequel, "1")));
             _community.Add(Community("unrelated", false, false, new[] { 999 }, (999, "1")));
             Mocker.GetMock<ISeriesService>().Setup(s => s.FindByFranchiseId(_other.Id)).Returns(new List<Series>());
 
@@ -430,9 +430,9 @@ namespace NzbDrone.Core.Test.WatchOrders
             var order = _service.GetForFranchise(_franchise.Id).Single();
 
             order.Kind.Should().Be(WatchOrderKind.Community);
-            order.SourceRef.Should().Be("oreimo-true-route");
+            order.SourceRef.Should().Be("attack-on-titan-true-route");
             order.IsRoute.Should().BeTrue();
-            order.Name.Should().Be("oreimo-true-route");
+            order.Name.Should().Be("attack-on-titan-true-route");
             Keys(order).Should().Equal($"{Tv}:1", $"{Tv}:S1", $"{Sequel}:1");
             _service.GetForFranchise(_other.Id).Should().BeEmpty();
 
@@ -448,7 +448,7 @@ namespace NzbDrone.Core.Test.WatchOrders
             _service.SyncCommunityOrders();
             Subject.Get(order.Id).UpdatedAt.Should().Be(stamp);
 
-            _community[0] = Community("oreimo-true-route", false, true, new[] { Tv }, (Tv, "2"));
+            _community[0] = Community("attack-on-titan-true-route", false, true, new[] { Tv }, (Tv, "2"));
             _service.SyncCommunityOrders();
 
             var updated = _service.GetForFranchise(_franchise.Id).Single();
@@ -583,12 +583,12 @@ namespace NzbDrone.Core.Test.WatchOrders
             var list = JsonSerializer.Deserialize<TmdbEpisodeGroupList>(ReadAllText("Files/Tmdb/episode_groups.json"), STJson.GetSerializerSettings());
             _entries.Add(new Series { Id = 3, AniDbId = 3, FranchiseId = _franchise.Id, TmdbId = 77 });
             _entries.Add(new Series { Id = 4, AniDbId = 4, FranchiseId = _franchise.Id, TmdbId = 0 });
-            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(56353)).Returns(list.Results);
+            Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(1429)).Returns(list.Results);
             Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroups(77)).Returns(new List<TmdbEpisodeGroupSummary>());
 
             _service.ListTmdbGroups(_franchise.Id).Select(g => g.Name).Should().Equal("Story order", "Original air date");
 
-            Mocker.GetMock<ITmdbClient>().Verify(t => t.GetEpisodeGroups(56353), Times.Once());
+            Mocker.GetMock<ITmdbClient>().Verify(t => t.GetEpisodeGroups(1429), Times.Once());
             Mocker.GetMock<ITmdbClient>().Verify(t => t.GetEpisodeGroups(77), Times.Once());
             Mocker.GetMock<ITmdbClient>().VerifyNoOtherCalls();
         }
@@ -691,7 +691,7 @@ namespace NzbDrone.Core.Test.WatchOrders
                 Name = "G",
                 Groups = new List<TmdbEpisodeGroupEntry>
                 {
-                    new TmdbEpisodeGroupEntry { Order = 1, Episodes = new List<TmdbGroupEpisode> { new TmdbGroupEpisode { ShowId = 56353, SeasonNumber = 1, EpisodeNumber = 1 } } }
+                    new TmdbEpisodeGroupEntry { Order = 1, Episodes = new List<TmdbGroupEpisode> { new TmdbGroupEpisode { ShowId = 1429, SeasonNumber = 1, EpisodeNumber = 1 } } }
                 }
             };
             Mocker.GetMock<ITmdbClient>().Setup(t => t.GetEpisodeGroup("g")).Returns(group);

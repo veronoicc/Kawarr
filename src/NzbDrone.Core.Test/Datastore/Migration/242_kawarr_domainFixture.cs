@@ -15,8 +15,8 @@ public class kawarr_domainFixture : MigrationTest<kawarr_domain>
     {
         var db = WithDapperMigrationTestDb();
 
-        db.Execute("INSERT INTO \"Franchises\" (\"Title\", \"RootAniDbId\") VALUES ('Oreimo', 7525)");
-        db.Execute("INSERT INTO \"AnimeRelations\" (\"AniDbId\", \"RelatedAniDbId\", \"RelationType\", \"RawType\") VALUES (7525, 9134, 1, 'Sequel')");
+        db.Execute("INSERT INTO \"Franchises\" (\"Title\", \"RootAniDbId\") VALUES ('Attack on Titan', 9541)");
+        db.Execute("INSERT INTO \"AnimeRelations\" (\"AniDbId\", \"RelatedAniDbId\", \"RelationType\", \"RawType\") VALUES (9541, 10944, 1, 'Sequel')");
         db.Execute("INSERT INTO \"Arcs\" (\"SeriesId\", \"Name\", \"Order\", \"StartEpisode\", \"EndEpisode\", \"Source\") VALUES (1, 'Arc 1', 1, 1, 10, 2)");
 
         db.QuerySingle<int>("SELECT COUNT(*) FROM \"Franchises\"").Should().Be(1);
@@ -29,8 +29,8 @@ public class kawarr_domainFixture : MigrationTest<kawarr_domain>
     {
         var db = WithDapperMigrationTestDb();
 
-        InsertSeries(db, aniDbId: 7525, tvdbId: 100);
-        InsertSeries(db, aniDbId: 9134, tvdbId: 100);
+        InsertSeries(db, aniDbId: 9541, tvdbId: 100);
+        InsertSeries(db, aniDbId: 10944, tvdbId: 100);
 
         db.QuerySingle<int>("SELECT COUNT(*) FROM \"Series\" WHERE \"TvdbId\" = 100").Should().Be(2);
     }
@@ -40,9 +40,9 @@ public class kawarr_domainFixture : MigrationTest<kawarr_domain>
     {
         var db = WithDapperMigrationTestDb();
 
-        InsertSeries(db, aniDbId: 7525, tvdbId: 100);
+        InsertSeries(db, aniDbId: 9541, tvdbId: 100);
 
-        var ex = Assert.Catch(() => InsertSeries(db, aniDbId: 7525, tvdbId: 101));
+        var ex = Assert.Catch(() => InsertSeries(db, aniDbId: 9541, tvdbId: 101));
         ex.Message.Should().Contain("AniDbId");
     }
 

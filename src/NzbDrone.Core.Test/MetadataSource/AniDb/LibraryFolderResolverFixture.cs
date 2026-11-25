@@ -11,11 +11,11 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
     [TestFixture]
     public class LibraryFolderResolverFixture : CoreTest<LibraryFolderResolver>
     {
-        [TestCase("[Group] Ore no Imouto ga Konna ni Kawaii Wake ga Nai (BD 1080p HEVC) [ABCD1234]", "Ore no Imouto ga Konna ni Kawaii Wake ga Nai")]
-        [TestCase("Ore.no.Imouto.ga.Konna.ni.Kawaii.Wake.ga.Nai.1080p.BluRay.x265", "Ore no Imouto ga Konna ni Kawaii Wake ga Nai")]
+        [TestCase("[Group] Shingeki no Kyojin (BD 1080p HEVC) [ABCD1234]", "Shingeki no Kyojin")]
+        [TestCase("Shingeki.no.Kyojin.1080p.BluRay.x265", "Shingeki no Kyojin")]
         [TestCase("Sousou no Frieren (2023)", "Sousou no Frieren")]
-        [TestCase("Oreimo - Complete [Dual Audio]", "Oreimo")]
-        [TestCase("Ore no Imouto [anidb-7525]", "anidb:7525")]
+        [TestCase("Attack on Titan - Complete [Dual Audio]", "Attack on Titan")]
+        [TestCase("Shingeki no Kyojin [anidb-9541]", "anidb:9541")]
         [TestCase("[Group]", "[Group]")]
         public void should_clean_folder_name(string folder, string expected)
         {
@@ -26,19 +26,19 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         public void should_resolve_files_to_distinct_entries_by_exact_title()
         {
             Mocker.GetMock<IDiskScanService>()
-                  .Setup(s => s.GetVideoFiles("/media/oreimo", true))
+                  .Setup(s => s.GetVideoFiles("/media/snk", true))
                   .Returns(new[]
                   {
-                      "/media/oreimo/[Group] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 01 [BD 1080p].mkv",
-                      "/media/oreimo/[Group] Ore no Imouto ga Konna ni Kawaii Wake ga Nai - 02 [BD 1080p].mkv",
-                      "/media/oreimo/[Group] Ore no Imouto ga Konna ni Kawaii Wake ga Nai 2 - 01 [BD 1080p].mkv",
-                      "/media/oreimo/[Group] Unknown Show - 01 [BD 1080p].mkv"
+                      "/media/snk/[Group] Shingeki no Kyojin - 01 [BD 1080p].mkv",
+                      "/media/snk/[Group] Shingeki no Kyojin - 02 [BD 1080p].mkv",
+                      "/media/snk/[Group] Shingeki no Kyojin 2 - 01 [BD 1080p].mkv",
+                      "/media/snk/[Group] Unknown Show - 01 [BD 1080p].mkv"
                   });
 
             var titles = new List<AniDbTitle>
             {
-                new AniDbTitle { AniDbId = 9134, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai 2", CleanTitle = "orenoimoutogakonnanikawaiiwakeganai2" },
-                new AniDbTitle { AniDbId = 7525, Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai", CleanTitle = "orenoimoutogakonnanikawaiiwakeganai" },
+                new AniDbTitle { AniDbId = 10944, Title = "Shingeki no Kyojin 2", CleanTitle = "shingekinokyojin2" },
+                new AniDbTitle { AniDbId = 9541, Title = "Shingeki no Kyojin", CleanTitle = "shingekinokyojin" },
                 new AniDbTitle { AniDbId = 1, Title = "Unrelated", CleanTitle = "unrelated" }
             };
 
@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
                   .Setup(t => t.Search(It.IsAny<string>(), It.IsAny<int>()))
                   .Returns(titles);
 
-            Subject.ResolveAniDbIds("/media/oreimo").Should().Equal(7525, 9134);
+            Subject.ResolveAniDbIds("/media/snk").Should().Equal(9541, 10944);
         }
     }
 }

@@ -19,48 +19,48 @@ namespace NzbDrone.Core.Test.MetadataSource
     [TestFixture]
     public class AniDbSeriesMapperFixture : CoreTest
     {
-        private AniDbAnime _oreimo;
-        private AniListMedia _oreimoAniList;
-        private AnimeIdMapping _oreimoMapping;
+        private AniDbAnime _snk;
+        private AniListMedia _snkAniList;
+        private AnimeIdMapping _snkMapping;
 
         [SetUp]
         public void Setup()
         {
-            _oreimo = AniDbAnimeParser.Parse(ReadAllText("Files/AniDb/7525.xml"));
+            _snk = AniDbAnimeParser.Parse(ReadAllText("Files/AniDb/9541.xml"));
 
-            var media = JsonNode.Parse(ReadAllText("Files/AniList/media-8769.json"))["data"]["Media"].ToJsonString();
-            _oreimoAniList = Json.Deserialize<AniListMedia>(media);
+            var media = JsonNode.Parse(ReadAllText("Files/AniList/media-16498.json"))["data"]["Media"].ToJsonString();
+            _snkAniList = Json.Deserialize<AniListMedia>(media);
 
-            _oreimoMapping = new AnimeIdMapping { AniDbId = 7525, AniListId = 8769, MalId = 8769, TvdbId = 133391, ImdbId = "tt1712127" };
+            _snkMapping = new AnimeIdMapping { AniDbId = 9541, AniListId = 16498, MalId = 16498, TvdbId = 133391, ImdbId = "tt1712127" };
         }
 
-        private (Series Series, List<Episode> Episodes) MapOreimo(TitleLanguage pref = TitleLanguage.Romaji)
+        private (Series Series, List<Episode> Episodes) MapSnk(TitleLanguage pref = TitleLanguage.Romaji)
         {
-            return AniDbSeriesMapper.Map(_oreimo, _oreimoAniList, _oreimoMapping, pref);
+            return AniDbSeriesMapper.Map(_snk, _snkAniList, _snkMapping, pref);
         }
 
         [Test]
-        public void should_map_oreimo_to_entry_with_12_regular_episodes()
+        public void should_map_snk_to_entry_with_25_regular_episodes()
         {
-            var (series, episodes) = MapOreimo();
+            var (series, episodes) = MapSnk();
 
-            series.AniDbId.Should().Be(7525);
+            series.AniDbId.Should().Be(9541);
             series.Format.Should().Be(AnimeFormat.TvSeries);
             series.Status.Should().Be(SeriesStatusType.Ended);
-            series.Year.Should().Be(2010);
-            series.EpisodeCount.Should().Be(12);
+            series.Year.Should().Be(2013);
+            series.EpisodeCount.Should().Be(25);
             series.Seasons.Select(s => s.SeasonNumber).Should().BeEquivalentTo(new[] { 0, 1 });
 
             var regular = episodes.Where(e => e.EpisodeType == AniDbEpisodeType.Regular).ToList();
-            regular.Should().HaveCount(12);
+            regular.Should().HaveCount(25);
             regular.Should().OnlyContain(e => e.SeasonNumber == 1);
-            regular.Select(e => e.EpisodeNumber).Should().BeEquivalentTo(Enumerable.Range(1, 12));
+            regular.Select(e => e.EpisodeNumber).Should().BeEquivalentTo(Enumerable.Range(1, 25));
 
             var special = episodes.Single(e => e.AniDbEpisodeNumber == "S1");
             special.SeasonNumber.Should().Be(0);
             special.EpisodeNumber.Should().Be(1);
             special.EpisodeType.Should().Be(AniDbEpisodeType.Special);
-            special.AniDbEpisodeId.Should().Be(126577);
+            special.AniDbEpisodeId.Should().Be(151521);
 
             var credit = episodes.Single(e => e.AniDbEpisodeNumber == "C2");
             credit.SeasonNumber.Should().Be(0);
@@ -73,9 +73,9 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void should_round_rating_to_one_decimal()
         {
-            _oreimo.Rating = 5.44m;
+            _snk.Rating = 5.44m;
 
-            var (series, _) = MapOreimo();
+            var (series, _) = MapSnk();
 
             series.Ratings.Value.Should().Be(5.4m);
         }
@@ -83,82 +83,82 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void should_set_ids_from_mapping_and_anilist()
         {
-            var (series, _) = MapOreimo();
+            var (series, _) = MapSnk();
 
             series.TvdbId.Should().Be(133391);
             series.ImdbId.Should().Be("tt1712127");
-            series.MalIds.Should().BeEquivalentTo(new[] { 8769 });
-            series.AniListIds.Should().BeEquivalentTo(new[] { 8769 });
+            series.MalIds.Should().BeEquivalentTo(new[] { 16498 });
+            series.AniListIds.Should().BeEquivalentTo(new[] { 16498 });
         }
 
         [Test]
         public void should_use_mal_resource_when_mapping_lacks_mal_id()
         {
-            _oreimoMapping.MalId = null;
+            _snkMapping.MalId = null;
 
-            var (series, _) = MapOreimo();
+            var (series, _) = MapSnk();
 
-            series.MalIds.Should().BeEquivalentTo(new[] { 8769 });
+            series.MalIds.Should().BeEquivalentTo(new[] { 16498 });
         }
 
         [Test]
         public void should_map_anilist_fields()
         {
-            var (series, _) = MapOreimo();
+            var (series, _) = MapSnk();
 
-            series.AnimeSeason.Should().Be(AnimeSeason.Fall);
-            series.SeasonYear.Should().Be(2010);
-            series.SourceMaterial.Should().Be("LIGHT_NOVEL");
+            series.AnimeSeason.Should().Be(AnimeSeason.Spring);
+            series.SeasonYear.Should().Be(2013);
+            series.SourceMaterial.Should().Be("MANGA");
             series.IsAdult.Should().BeFalse();
-            series.Studios.Should().Equal("AIC Build");
+            series.Studios.Should().Equal("WIT STUDIO");
             series.Runtime.Should().Be(24);
-            series.Images.Should().Contain(i => i.CoverType == MediaCoverTypes.Poster && i.RemoteUrl.Contains("bx8769"));
-            series.Images.Should().Contain(i => i.CoverType == MediaCoverTypes.Banner && i.RemoteUrl.Contains("8769-90oItpkRYWOl"));
-            series.Titles.Should().Contain(t => t.Title == "น้องสาวของผมไม่น่ารักขนาดนั้นหรอก" && t.Type == AnimeTitleType.Synonym && t.Language == "x-unk");
-            series.Titles.Where(t => t.Title == "My Little Sister Can't Be This Cute").Should().ContainSingle();
+            series.Images.Should().Contain(i => i.CoverType == MediaCoverTypes.Poster && i.RemoteUrl.Contains("bx16498"));
+            series.Images.Should().Contain(i => i.CoverType == MediaCoverTypes.Banner && i.RemoteUrl.Contains("16498-8jpFCOcDmneX"));
+            series.Titles.Should().Contain(t => t.Title == "Ataque de Titãs" && t.Type == AnimeTitleType.Synonym && t.Language == "x-unk");
+            series.Titles.Where(t => t.Title == "SnK").Should().ContainSingle();
         }
 
         [Test]
         public void should_use_anidb_picture_as_poster_when_anilist_missing()
         {
-            var (series, _) = AniDbSeriesMapper.Map(_oreimo, null, null, TitleLanguage.Romaji);
+            var (series, _) = AniDbSeriesMapper.Map(_snk, null, null, TitleLanguage.Romaji);
 
-            series.Images.Should().ContainSingle(i => i.CoverType == MediaCoverTypes.Poster && i.RemoteUrl == "https://cdn-eu.anidb.net/images/main/221835.jpg");
+            series.Images.Should().ContainSingle(i => i.CoverType == MediaCoverTypes.Poster && i.RemoteUrl == "https://cdn-eu.anidb.net/images/main/221067.jpg");
             series.TvdbId.Should().Be(0);
-            series.TitleRomaji.Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
+            series.TitleRomaji.Should().Be("Shingeki no Kyojin");
         }
 
         [Test]
         public void should_pick_title_by_language_preference()
         {
-            MapOreimo(TitleLanguage.Romaji).Series.Title.Should().Be("Ore no Imouto ga Konna ni Kawaii Wake ga Nai");
-            MapOreimo(TitleLanguage.English).Series.Title.Should().Be("Oreimo");
-            MapOreimo(TitleLanguage.Native).Series.Title.Should().Be("俺の妹がこんなに可愛いわけがない");
+            MapSnk(TitleLanguage.Romaji).Series.Title.Should().Be("Shingeki no Kyojin");
+            MapSnk(TitleLanguage.English).Series.Title.Should().Be("Attack on Titan");
+            MapSnk(TitleLanguage.Native).Series.Title.Should().Be("進撃の巨人 attack on titan");
 
-            var series = MapOreimo().Series;
-            series.TitleEnglish.Should().Be("Oreimo");
-            series.TitleNative.Should().Be("俺の妹がこんなに可愛いわけがない");
+            var series = MapSnk().Series;
+            series.TitleEnglish.Should().Be("Attack on Titan");
+            series.TitleNative.Should().Be("進撃の巨人 attack on titan");
         }
 
         [Test]
         public void should_prefer_main_title_override()
         {
-            var (series, _) = MapOreimo(TitleLanguage.English);
-            series.MainTitleOverride = "Oreimo!";
+            var (series, _) = MapSnk(TitleLanguage.English);
+            series.MainTitleOverride = "Attack on Titan!";
 
-            AniDbSeriesMapper.GetDisplayTitle(series, TitleLanguage.English).Should().Be("Oreimo!");
-            AniDbSeriesMapper.GetDisplayTitle(series, TitleLanguage.Native).Should().Be("Oreimo!");
+            AniDbSeriesMapper.GetDisplayTitle(series, TitleLanguage.English).Should().Be("Attack on Titan!");
+            AniDbSeriesMapper.GetDisplayTitle(series, TitleLanguage.Native).Should().Be("Attack on Titan!");
         }
 
         [Test]
         public void should_replace_backticks_with_apostrophes()
         {
-            var (_, episodes) = MapOreimo(TitleLanguage.English);
+            var (_, episodes) = MapSnk(TitleLanguage.English);
 
-            var episode = episodes.Single(e => e.SeasonNumber == 1 && e.EpisodeNumber == 3);
+            var episode = episodes.Single(e => e.SeasonNumber == 1 && e.EpisodeNumber == 14);
 
-            episode.TitleEnglish.Should().Be("There's No Way My Little Sister Can Be This Cute");
-            episode.Title.Should().Be("There's No Way My Little Sister Can Be This Cute");
+            episode.TitleEnglish.Should().Be("Still Can't See: Night Before the Counteroffensive (1)");
+            episode.Title.Should().Be("Still Can't See: Night Before the Counteroffensive (1)");
 
             episodes.Should().NotContain(e => (e.Title != null && e.Title.Contains('`')) || (e.Overview != null && e.Overview.Contains('`')));
         }
@@ -186,30 +186,30 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void should_convert_airdate_to_jst()
         {
-            _oreimoAniList.AiringSchedule = new AniListAiringSchedule
+            _snkAniList.AiringSchedule = new AniListAiringSchedule
             {
-                Nodes = new List<AniListNextAiring> { new AniListNextAiring { AiringAt = 1285945200, Episode = 1 } }
+                Nodes = new List<AniListNextAiring> { new AniListNextAiring { AiringAt = 1365260400, Episode = 1 } }
             };
 
-            var (series, episodes) = MapOreimo();
+            var (series, episodes) = MapSnk();
 
-            series.BroadcastDay.Should().Be(DayOfWeek.Saturday);
+            series.BroadcastDay.Should().Be(DayOfWeek.Sunday);
             series.BroadcastTimeJst.Should().Be("00:00");
 
             var first = episodes.Single(e => e.SeasonNumber == 1 && e.EpisodeNumber == 1);
-            first.AirDateUtc.Should().Be(new DateTime(2010, 10, 1, 15, 0, 0, DateTimeKind.Utc));
-            first.AirDate.Should().Be("2010-10-02");
+            first.AirDateUtc.Should().Be(new DateTime(2013, 4, 6, 15, 0, 0, DateTimeKind.Utc));
+            first.AirDate.Should().Be("2013-04-07");
         }
 
         [Test]
         public void should_fall_back_to_anidb_airdate_at_midnight_jst()
         {
-            var (_, episodes) = AniDbSeriesMapper.Map(_oreimo, null, null, TitleLanguage.Romaji);
+            var (_, episodes) = AniDbSeriesMapper.Map(_snk, null, null, TitleLanguage.Romaji);
 
-            // AniDB 2010-10-17 00:00 JST = 2010-10-16 15:00 UTC
+            // AniDB 2013-04-21 00:00 JST = 2013-04-20 15:00 UTC
             var third = episodes.Single(e => e.SeasonNumber == 1 && e.EpisodeNumber == 3);
-            third.AirDateUtc.Should().Be(new DateTime(2010, 10, 16, 15, 0, 0, DateTimeKind.Utc));
-            third.AirDate.Should().Be("2010-10-17");
+            third.AirDateUtc.Should().Be(new DateTime(2013, 4, 20, 15, 0, 0, DateTimeKind.Utc));
+            third.AirDate.Should().Be("2013-04-21");
         }
 
         [Test]
@@ -225,9 +225,9 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void should_refine_tv_short_from_anilist()
         {
-            _oreimoAniList.Format = "TV_SHORT";
+            _snkAniList.Format = "TV_SHORT";
 
-            MapOreimo().Series.Format.Should().Be(AnimeFormat.TvShort);
+            MapSnk().Series.Format.Should().Be(AnimeFormat.TvShort);
         }
 
         [Test]
@@ -291,43 +291,43 @@ namespace NzbDrone.Core.Test.MetadataSource
         }
 
         [Test]
-        public void should_strip_anidb_inline_links_from_the_real_oreimo_description()
+        public void should_strip_anidb_inline_links_from_the_real_snk_description()
         {
-            var overview = MapOreimo().Series.Overview;
+            var overview = MapSnk().Series.Overview;
 
-            overview.Should().Contain("by Fushimi Tsukasa, illustrated by Kanzaki Hiro.");
-            overview.Should().Contain("Kousaka Kyousuke, a normal seventeen-year-old");
-            overview.Should().Contain("a mahou shoujo anime");
+            overview.Should().Contain("Teenage boy Eren and his foster sister Mikasa witness something horrific");
+            overview.Should().Contain("Eren vows that he will murder every single titan");
             overview.Should().NotContain("anidb.net");
             overview.Should().NotContain("[");
+            overview.Should().NotContain("]");
         }
 
         [Test]
         public void should_flag_series_finale_on_ended_entry_without_sequel()
         {
-            _oreimo.Relations.RemoveAll(r => r.RawType == "Sequel");
+            _snk.Relations.RemoveAll(r => r.RawType == "Sequel");
 
-            var (_, episodes) = MapOreimo();
+            var (_, episodes) = MapSnk();
 
             episodes.Where(e => e.FinaleType != null).Should().ContainSingle()
-                    .Which.Should().Match<Episode>(e => e.EpisodeNumber == 12 && e.SeasonNumber == 1 && e.FinaleType == "series");
+                    .Which.Should().Match<Episode>(e => e.EpisodeNumber == 25 && e.SeasonNumber == 1 && e.FinaleType == "series");
         }
 
         [Test]
         public void should_flag_season_finale_on_ended_entry_with_sequel()
         {
-            var (_, episodes) = MapOreimo();
+            var (_, episodes) = MapSnk();
 
             episodes.Where(e => e.FinaleType != null).Should().ContainSingle()
-                    .Which.Should().Match<Episode>(e => e.EpisodeNumber == 12 && e.FinaleType == "season");
+                    .Which.Should().Match<Episode>(e => e.EpisodeNumber == 25 && e.FinaleType == "season");
         }
 
         [Test]
         public void should_not_flag_finale_on_airing_entry()
         {
-            _oreimo.EndDate = null;
+            _snk.EndDate = null;
 
-            MapOreimo().Episodes.Should().OnlyContain(e => e.FinaleType == null);
+            MapSnk().Episodes.Should().OnlyContain(e => e.FinaleType == null);
         }
     }
 }

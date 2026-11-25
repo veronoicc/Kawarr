@@ -16,10 +16,10 @@ namespace NzbDrone.Api.Test.v3.Series
             var model = new NzbDrone.Core.Tv.Series
             {
                 Id = 3,
-                AniDbId = 7525,
+                AniDbId = 9541,
                 FranchiseId = 2,
                 Format = AnimeFormat.TvSeries,
-                Title = "Oreimo",
+                Title = "Shingeki no Kyojin",
                 Studios = new List<string> { "AIC Build", "Other" },
                 BroadcastTimeJst = "00:00",
                 Seasons = new List<Season>
@@ -35,7 +35,7 @@ namespace NzbDrone.Api.Test.v3.Series
             resource.Network.Should().Be("AIC Build");
             resource.AirTime.Should().Be("00:00");
             resource.Seasons.Select(s => s.SeasonNumber).Should().Equal(0, 1);
-            resource.AniDbId.Should().Be(7525);
+            resource.AniDbId.Should().Be(9541);
             resource.FranchiseId.Should().Be(2);
             resource.Format.Should().Be(AnimeFormat.TvSeries);
             resource.UseSceneNumbering.Should().BeFalse();
@@ -48,9 +48,9 @@ namespace NzbDrone.Api.Test.v3.Series
         [Test]
         public void should_round_trip_anidb_id_to_model()
         {
-            var resource = new SeriesResource { AniDbId = 9134 };
+            var resource = new SeriesResource { AniDbId = 10944 };
 
-            resource.ToModel().AniDbId.Should().Be(9134);
+            resource.ToModel().AniDbId.Should().Be(10944);
         }
     }
 }

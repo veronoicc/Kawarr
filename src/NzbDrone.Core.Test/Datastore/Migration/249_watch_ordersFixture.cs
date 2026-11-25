@@ -17,11 +17,11 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             var db = WithDapperMigrationTestDb(c => { });
 
             db.Execute("INSERT INTO \"WatchOrders\" (\"FranchiseId\", \"Name\", \"Kind\", \"IsRoute\", \"UpdatedAt\") VALUES (1, 'Release order', 0, FALSE, '2026-01-01T00:00:00Z')");
-            db.Execute("INSERT INTO \"WatchOrderItems\" (\"WatchOrderId\", \"Position\", \"AniDbId\", \"AniDbEpisodeNumber\") VALUES (1, 0, 7525, '1')");
+            db.Execute("INSERT INTO \"WatchOrderItems\" (\"WatchOrderId\", \"Position\", \"AniDbId\", \"AniDbEpisodeNumber\") VALUES (1, 0, 9541, '1')");
 
             db.Query<int>("SELECT COUNT(*) FROM \"WatchOrders\"").Single().Should().Be(1);
 
-            var duplicate = () => db.Execute("INSERT INTO \"WatchOrderItems\" (\"WatchOrderId\", \"Position\", \"AniDbId\", \"AniDbEpisodeNumber\") VALUES (1, 0, 7525, '2')");
+            var duplicate = () => db.Execute("INSERT INTO \"WatchOrderItems\" (\"WatchOrderId\", \"Position\", \"AniDbId\", \"AniDbEpisodeNumber\") VALUES (1, 0, 9541, '2')");
 
             duplicate.Should().Throw<Exception>();
         }

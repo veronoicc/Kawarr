@@ -191,7 +191,7 @@ apt update && apt install -y $app_prereq
 echo ""
 ARCH=$(dpkg --print-architecture)
 # get arch
-# Release assets are named Kawarr.<branch>.<version>.linux-<arch>.tar.gz (see .github/actions/package/package.sh)
+# Release assets are named Kawarr.<branch>.<version>.linux-<arch>.tar.gz (see .forgejo/actions/package/package.sh)
 case "$ARCH" in
 "amd64") asset_arch="x64" ;;
 "armhf") asset_arch="arm" ;;
@@ -201,7 +201,7 @@ case "$ARCH" in
     exit 1
     ;;
 esac
-DLURL=$(curl -fsSL "https://api.github.com/repos/veronoicc/kawarr/releases/latest" |
+DLURL=$(curl -fsSL "https://git.sapphic.world/api/v1/repos/Kawarr/Kawarr/releases/latest" |
     grep -oE '"browser_download_url": *"[^"]*linux-'"${asset_arch}"'\.tar\.gz"' |
     head -n 1 | cut -d '"' -f 4 || true)
 if [ -z "$DLURL" ]; then

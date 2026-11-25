@@ -1,10 +1,12 @@
 using System;
+using Microsoft.Extensions.Options;
 using NUnit.Framework;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Http.Dispatchers;
 using NzbDrone.Common.Http.Proxy;
+using NzbDrone.Common.Options;
 using NzbDrone.Common.TPL;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Http;
@@ -38,6 +40,7 @@ namespace NzbDrone.Core.Test.Framework
         public void CoreTestSetup()
         {
             _subject = null;
+            Mocker.SetConstant(Options.Create(new ReferenceDataOptions()));
         }
 
         protected TSubject Subject

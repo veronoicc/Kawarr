@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<animetitles>
+  <anime aid="9541">
+    <title xml:lang="x-jat" type="main">Shingeki no Kyojin</title>
+    <title xml:lang="en" type="official">Attack on Titan</title>
+    <title xml:lang="ja" type="official">進撃の巨人</title>
+    <title xml:lang="x-jat" type="short">shingeki</title>
+    <title xml:lang="en" type="short">AoT</title>
+    <title xml:lang="en" type="syn">Advancing Giants</title>
+  </anime>
+  <anime aid="17617">
+    <title xml:lang="x-jat" type="main">Sousou no Frieren</title>
+    <title xml:lang="en" type="official">Frieren: Beyond Journey`s End</title>
+    <title xml:lang="ja" type="official">葬送のフリーレン</title>
+  </anime>
+</animetitles>

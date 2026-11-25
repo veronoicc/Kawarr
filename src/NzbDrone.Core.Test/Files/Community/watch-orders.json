@@ -2,15 +2,15 @@
   "version": 1,
   "orders": [
     {
-      "id": "oreimo-true-route",
+      "id": "attack-on-titan-true-route",
       "name": "True Route",
       "isRoute": true,
       "isDefault": true,
-      "anidbIds": [7525, 9134],
+      "anidbIds": [9541, 10944],
       "items": [
-        { "aid": 7525, "ep": "1" },
-        { "aid": 7525, "ep": "S1" },
-        { "aid": 9134, "ep": "1" }
+        { "aid": 9541, "ep": "1" },
+        { "aid": 9541, "ep": "S1" },
+        { "aid": 10944, "ep": "1" }
       ]
     }
   ]

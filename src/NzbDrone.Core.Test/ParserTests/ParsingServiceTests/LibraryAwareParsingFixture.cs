@@ -13,19 +13,19 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
     [TestFixture]
     public class LibraryAwareParsingFixture : CoreTest<ParsingService>
     {
-        private const string OreimoTitle = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai";
+        private const string SnkTitle = "Shingeki no Kyojin";
 
         private List<Series> _library;
         private Series _oshiNoKo;
-        private Series _oreimo;
+        private Series _snk;
         private Episode _episode11;
 
         [SetUp]
         public void Setup()
         {
             _oshiNoKo = new Series { Id = 1, AniDbId = 1, FranchiseId = 1, TvdbId = 100, Title = "Oshi no Ko", Titles = [new AnimeTitle { Title = "【推しの子】", Language = "ja" }] };
-            _oreimo = new Series { Id = 2, AniDbId = 7525, FranchiseId = 2, TvdbId = 200, Title = OreimoTitle, Titles = [new AnimeTitle { Title = "Oreimo", Language = "en" }] };
-            _library = [_oshiNoKo, _oreimo];
+            _snk = new Series { Id = 2, AniDbId = 9541, FranchiseId = 2, TvdbId = 200, Title = SnkTitle, Titles = [new AnimeTitle { Title = "Attack on Titan", Language = "en" }] };
+            _library = [_oshiNoKo, _snk];
 
             _episode11 = new Episode { Id = 11, SeriesId = 1, SeasonNumber = 1, EpisodeNumber = 11 };
 
@@ -60,15 +60,15 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         [Test]
-        public void should_map_animated_commentary_extra_of_oreimo_without_episodes()
+        public void should_map_animated_commentary_extra_of_snk_without_episodes()
         {
-            var info = Subject.ParseTitle("[scub22] Oreimo Animated Commentary (BD 1080p x264 Hi10P FLAC) | " + OreimoTitle + " Animated Commentary");
+            var info = Subject.ParseTitle("[scub22] Attack on Titan Animated Commentary (BD 1080p x264 Hi10P FLAC) | " + SnkTitle + " Animated Commentary");
 
             info.IsSeasonExtra.Should().BeTrue();
 
             var remote = Subject.Map(info, 0, imdbId: null);
 
-            remote.Series.Should().Be(_oreimo);
+            remote.Series.Should().Be(_snk);
             remote.ParsedEpisodeInfo.AbsoluteEpisodeNumbers.Should().BeEmpty();
             info.FullSeason.Should().BeFalse();
             remote.Episodes.Should().BeNullOrEmpty();
@@ -77,10 +77,10 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_not_map_unresolved_season_indicator_onto_first_entry()
         {
-            var info = Subject.ParseTitle("[Group] Oreimo S02 [BD 1080p]");
+            var info = Subject.ParseTitle("[Group] Attack on Titan S02 [BD 1080p]");
 
             // The numeric id lookup is what would otherwise attach the pack to the only entry in the library
-            var remote = Subject.Map(info, _oreimo.TvdbId, imdbId: null);
+            var remote = Subject.Map(info, _snk.TvdbId, imdbId: null);
 
             remote.Episodes.Should().BeNullOrEmpty();
             Mocker.GetMock<IEpisodeService>().Verify(e => e.GetEpisodesBySeason(2, 1), Times.Never());

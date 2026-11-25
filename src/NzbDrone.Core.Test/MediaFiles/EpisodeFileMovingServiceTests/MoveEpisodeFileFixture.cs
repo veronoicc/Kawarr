@@ -119,7 +119,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeFileMovingServiceTests
             var season1 = @"C:\Test\TV\Series\Season 01".AsOsAgnostic();
             var season2 = @"C:\Test\TV\Series\Season 02".AsOsAgnostic();
 
-            // 9134-like entry: AniDB season 1, TMDB season 2
+            // 10944-like entry: AniDB season 1, TMDB season 2
             _localEpisode.Episodes[0].SeasonNumber = 1;
             _localEpisode.Episodes[0].TmdbSeasonNumber = 2;
 

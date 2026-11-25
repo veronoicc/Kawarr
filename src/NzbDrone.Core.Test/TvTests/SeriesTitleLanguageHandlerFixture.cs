@@ -25,11 +25,11 @@ namespace NzbDrone.Core.Test.TvTests
             _series = new Series
             {
                 Id = 1,
-                AniDbId = 7525,
-                Title = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
-                TitleRomaji = "Ore no Imouto ga Konna ni Kawaii Wake ga Nai",
-                TitleEnglish = "Oreimo",
-                TitleNative = "俺の妹がこんなに可愛いわけがない",
+                AniDbId = 9541,
+                Title = "Shingeki no Kyojin",
+                TitleRomaji = "Shingeki no Kyojin",
+                TitleEnglish = "Attack on Titan",
+                TitleNative = "進撃の巨人",
                 Titles = new List<AnimeTitle>()
             };
 
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.TvTests
 
             Subject.Handle(new ConfigSavedEvent());
 
-            _series.Title.Should().Be("俺の妹がこんなに可愛いわけがない");
+            _series.Title.Should().Be("進撃の巨人");
             _episode.Title.Should().Be("ネイティブ");
             Mocker.GetMock<ISeriesRepository>().Verify(r => r.SetFields(_series, It.IsAny<Expression<Func<Series, object>>[]>()), Times.Once());
             Mocker.GetMock<IEpisodeRepository>().Verify(r => r.SetFields(It.Is<IList<Episode>>(l => l.Count == 1), It.IsAny<Expression<Func<Episode, object>>[]>()), Times.Once());
@@ -116,13 +116,13 @@ namespace NzbDrone.Core.Test.TvTests
                 Id = 1,
                 Title = _series.Title,
                 TitleRomaji = _series.TitleRomaji,
-                MainTitleOverride = "Oreimo",
+                MainTitleOverride = "Attack on Titan",
                 Titles = new List<AnimeTitle>()
             };
 
             Subject.Handle(new SeriesEditedEvent(edited, _series));
 
-            edited.Title.Should().Be("Oreimo");
+            edited.Title.Should().Be("Attack on Titan");
         }
     }
 }

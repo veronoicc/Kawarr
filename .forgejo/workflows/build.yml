@@ -23,10 +23,6 @@ env:
   RAW_BRANCH_NAME: ${{ forgejo.head_ref || forgejo.ref_name }}
   KAWARR_MAJOR_VERSION: 5
   VERSION: 5.0.0
-  # NuGet's own per-request retry (also used by `dotnet tool install`); defaults give up after ~6s of network trouble
-  NUGET_ENABLE_ENHANCED_HTTP_RETRY: "true"
-  NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT: "10"
-  NUGET_ENHANCED_NETWORK_RETRY_DELAY_MILLISECONDS: "3000"
 
 # Every job runs on the instance's Linux docker runners (ubuntu-latest); there are no macOS/Windows runners,
 # so osx/win targets are cross-built and only the linux-x64 test artifact is executed.

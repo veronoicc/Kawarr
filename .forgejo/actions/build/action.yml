@@ -110,17 +110,7 @@ runs:
 
         echo "Building Kawarr for $runtime, Platform: $platform"
 
-        props=(-p:SelfContained=true -p:Configuration=Release -p:Platform=$platform -p:RuntimeIdentifiers=$runtime -p:EnableWindowsTargeting=true)
-
-        # The runners' DNS intermittently fails ("Resource temporarily unavailable") while all matrix jobs restore at once
-        for i in 1 2 3 4 5; do
-          dotnet msbuild -t:Restore $slnFile "${props[@]}" && break
-          [ "$i" = 5 ] && exit 1
-          echo "::warning::NuGet restore failed (attempt $i), retrying"
-          sleep $((i * 20))
-        done
-
-        dotnet msbuild -restore $slnFile "${props[@]}" -t:PublishAllRids
+        dotnet msbuild -restore $slnFile -p:SelfContained=true -p:Configuration=Release -p:Platform=$platform -p:RuntimeIdentifiers=$runtime -p:EnableWindowsTargeting=true -t:PublishAllRids
 
     - name: Package
       shell: bash

@@ -24,8 +24,10 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json', '**/*.csproj', '**/Directory.*.props') }}
-        restore-keys:
+        # Per runtime: each RID restores its own runtime packs, and the first job to save a shared key would win
+        key: ${{ runner.os }}-nuget-${{ inputs.runtime }}-${{ hashFiles('**/packages.lock.json', '**/*.csproj', '**/Directory.*.props') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-${{ inputs.runtime }}-
           ${{ runner.os }}-nuget-
 
     - name: Setup .NET

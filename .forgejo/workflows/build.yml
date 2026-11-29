@@ -48,8 +48,14 @@ jobs:
     needs: prepare
     strategy:
       fail-fast: false
+      # 10 concurrent builds (plus frontend) saturate the runner host: restores die with EAGAIN and
+      # artifact uploads time out on CreateArtifact
+      max-parallel: 4
       matrix:
         include:
+          # first, so the job the tests wait on isn't queued behind the others
+          - runtime: linux-x64
+            package_tests: true
           - runtime: freebsd-x64
             package_tests: false
           - runtime: linux-arm
@@ -60,8 +66,6 @@ jobs:
             package_tests: false
           - runtime: linux-musl-x64
             package_tests: false
-          - runtime: linux-x64
-            package_tests: true
           - runtime: osx-arm64
             package_tests: false
           - runtime: osx-x64

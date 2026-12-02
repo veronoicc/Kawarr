@@ -24,8 +24,9 @@ env:
   KAWARR_MAJOR_VERSION: 5
   VERSION: 5.0.0
 
-# Every job runs on the instance's Linux docker runners (ubuntu-latest). Only linux-x64 and linux-arm64 are built for
-# now: the runners' DNS can't keep up with more parallel restores/uploads. Only the linux-x64 test artifact is executed.
+# Every job runs on the instance's Linux docker runners (ubuntu-latest). Only the four linux runtimes (glibc and musl,
+# x64 and arm64) are built: the runners' DNS can't keep up with more parallel restores/uploads. Only the linux-x64 test
+# artifact is executed. package/release/image run only on main, after all tests pass.
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -53,6 +54,10 @@ jobs:
           - runtime: linux-x64
             package_tests: true
           - runtime: linux-arm64
+            package_tests: false
+          - runtime: linux-musl-x64
+            package_tests: false
+          - runtime: linux-musl-arm64
             package_tests: false
 
     runs-on: ubuntu-latest
@@ -158,3 +163,100 @@ jobs:
           filter: TestCategory!=ManualTest&TestCategory!=WINDOWS&TestCategory=IntegrationTest
           binary_artifact: build-linux-x64
           binary_path: linux-x64/${{ needs.prepare.outputs.framework }}/Kawarr
+
+  package:
+    if: forgejo.event_name != 'pull_request' && forgejo.ref_name == 'main'
+    needs: [prepare, backend, frontend, unit_test, unit_test_postgres, integration_test]
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [linux-x64, linux-arm64, linux-musl-x64, linux-musl-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Package
+        uses: ./.forgejo/actions/package
+        with:
+          framework: ${{ needs.prepare.outputs.framework }}
+          runtime: ${{ matrix.runtime }}
+          artifact: build-${{ matrix.runtime }}
+          branch: ${{ needs.prepare.outputs.branch }}
+          major_version: ${{ needs.prepare.outputs.major_version }}
+          version: ${{ needs.prepare.outputs.version }}
+
+  release:
+    if: forgejo.event_name != 'pull_request' && forgejo.ref_name == 'main'
+    needs: [prepare, package]
+    runs-on: ubuntu-latest
+    enable-openid-connect: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Download Release Artifacts
+        uses: forgejo/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: _artifacts
+
+      - name: Create Release
+        shell: bash
+        env:
+          AUD: ${{ vars.AUTHORIZED_INTEGRATION_AUDIENCE }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+          MAJOR: ${{ needs.prepare.outputs.major_version }}
+        run: |
+          set -euo pipefail
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | jq -r .value)
+          echo "::add-mask::$jwt"
+          api="${{ forgejo.api_url }}/repos/${{ forgejo.repository }}"
+          curl_api() { curl -fsS --retry 5 --retry-all-errors -H "Authorization: Bearer $jwt" "$@"; }
+
+          # Skip if the release already exists (404 = absent)
+          code=$(curl -sS --retry 5 --retry-all-errors -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $jwt" "$api/releases/tags/v$VERSION")
+          if [ "$code" = 200 ]; then echo "Release v$VERSION already exists, skipping"; exit 0; fi
+          [ "$code" = 404 ] || { echo "Unexpected HTTP $code looking up release"; exit 1; }
+
+          prev=$(git tag --list "v$MAJOR.*" --sort=-v:refname | grep -vx "v$VERSION" | head -n1 || true)
+          if [ -n "$prev" ]; then range="$prev..HEAD"; else range="-n 100"; fi
+          notes=$(git log --pretty='- %s' $range)
+
+          prerelease=false; [ "$BRANCH" = main ] || prerelease=true
+          body=$(jq -n --arg tag "v$VERSION" --arg sha "${{ forgejo.sha }}" --arg name "$VERSION" --arg notes "$notes" --argjson pre "$prerelease" \
+            '{tag_name:$tag, target_commitish:$sha, name:$name, body:$notes, prerelease:$pre}')
+          id=$(curl_api -X POST -H 'Content-Type: application/json' -d "$body" "$api/releases" | jq -r .id)
+
+          for f in _artifacts/Kawarr.*; do
+            echo "Uploading $f"
+            curl_api -X POST -F "attachment=@$f" "$api/releases/$id/assets?name=$(basename "$f")" > /dev/null
+          done
+
+  image:
+    if: forgejo.event_name != 'pull_request' && forgejo.ref_name == 'main'
+    needs: [prepare, release]
+    runs-on: ubuntu-latest
+    enable-openid-connect: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download Musl Release Artifacts
+        uses: forgejo/download-artifact@v4
+        with:
+          pattern: release-linux-musl-*
+          merge-multiple: true
+          path: _artifacts
+
+      - name: Build and Push Image
+        uses: ./.forgejo/actions/docker
+        with:
+          version: ${{ needs.prepare.outputs.version }}
+          branch: ${{ needs.prepare.outputs.branch }}
+          audience: ${{ vars.AUTHORIZED_INTEGRATION_AUDIENCE }}

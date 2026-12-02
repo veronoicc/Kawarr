@@ -1,0 +1,44 @@
+name: Docker
+description: Builds and pushes the multi-arch container image to the Forgejo registry
+
+inputs:
+  version:
+    description: "Kawarr version"
+    required: true
+  branch:
+    description: "Git branch used for this build"
+    required: true
+  audience:
+    description: "Authorized Integration audience"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build and Push Image
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        BRANCH: ${{ inputs.branch }}
+        AUD: ${{ inputs.audience }}
+        SOURCE: ${{ forgejo.server_url }}/${{ forgejo.repository }}
+        REVISION: ${{ forgejo.sha }}
+      run: |
+        set -euo pipefail
+        image=git.sapphic.world/kawarr/kawarr
+        cp _artifacts/Kawarr."$BRANCH"."$VERSION".linux-musl-{x64,arm64}.tar.gz distribution/docker/
+
+        jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | jq -r .value)
+        echo "::add-mask::$jwt"
+        echo "$jwt" | docker login git.sapphic.world -u kawarr --password-stdin
+
+        docker buildx create --use
+        docker buildx build distribution/docker \
+          --platform linux/amd64,linux/arm64 \
+          --push \
+          --tag "$image:latest" --tag "$image:$BRANCH" --tag "$image:$VERSION" \
+          --build-arg VERSION="$VERSION" \
+          --build-arg VERSION_BRANCH="$BRANCH" \
+          --label org.opencontainers.image.source="$SOURCE" \
+          --label org.opencontainers.image.revision="$REVISION" \
+          --label org.opencontainers.image.version="$VERSION"

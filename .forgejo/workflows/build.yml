@@ -24,8 +24,8 @@ env:
   KAWARR_MAJOR_VERSION: 5
   VERSION: 5.0.0
 
-# Every job runs on the instance's Linux docker runners (ubuntu-latest); there are no macOS/Windows runners,
-# so osx/win targets are cross-built and only the linux-x64 test artifact is executed.
+# Every job runs on the instance's Linux docker runners (ubuntu-latest). Only linux-x64 and linux-arm64 are built for
+# now: the runners' DNS can't keep up with more parallel restores/uploads. Only the linux-x64 test artifact is executed.
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -48,31 +48,11 @@ jobs:
     needs: prepare
     strategy:
       fail-fast: false
-      # 10 concurrent builds (plus frontend) saturate the runner host: restores die with EAGAIN and
-      # artifact uploads time out on CreateArtifact
-      max-parallel: 4
       matrix:
         include:
-          # first, so the job the tests wait on isn't queued behind the others
           - runtime: linux-x64
             package_tests: true
-          - runtime: freebsd-x64
-            package_tests: false
-          - runtime: linux-arm
-            package_tests: false
           - runtime: linux-arm64
-            package_tests: false
-          - runtime: linux-musl-arm64
-            package_tests: false
-          - runtime: linux-musl-x64
-            package_tests: false
-          - runtime: osx-arm64
-            package_tests: false
-          - runtime: osx-x64
-            package_tests: false
-          - runtime: win-x64
-            package_tests: false
-          - runtime: win-x86
             package_tests: false
 
     runs-on: ubuntu-latest

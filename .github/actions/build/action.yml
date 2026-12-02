@@ -24,14 +24,18 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
-        # Per runtime: each RID restores its own runtime packs, and the first job to save a shared key would win
-        key: ${{ runner.os }}-nuget-${{ inputs.runtime }}-${{ hashFiles('**/packages.lock.json', '**/*.csproj', '**/Directory.*.props') }}
-        restore-keys: |
-          ${{ runner.os }}-nuget-${{ inputs.runtime }}-
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json', '**/*.csproj', '**/Directory.*.props') }}
+        restore-keys:
           ${{ runner.os }}-nuget-
 
     - name: Setup .NET
-      uses: ./.forgejo/actions/setup-dotnet
+      uses: actions/setup-dotnet@v6
+
+    - name: Setup NuGet registry source
+      shell: bash
+      if: ${{ startsWith(inputs.runtime, 'freebsd') }}
+      run:
+        dotnet nuget add source --configfile src/NuGet.Config --name gh-openur https://nuget.pkg.github.com/openur/index.json --username ${{ github.repository_owner }} --password ${{ github.token }} --store-password-in-clear-text
 
     - name: Setup Environment Variables
       id: variables
@@ -39,27 +43,9 @@ runs:
       run: |
         DOTNET_VERSION=$(jq -r '.sdk.version' global.json)
 
-        echo "SDK_PATH=${DOTNET_ROOT}/sdk/${DOTNET_VERSION}" >> "$FORGEJO_ENV"
-        echo "KAWARR_VERSION=${{ inputs.version }}" >> "$FORGEJO_ENV"
-        echo "BRANCH=${{ inputs.branch }}" >> "$FORGEJO_ENV"
-
-    # Openur publishes the FreeBSD runtime packs as public GitHub release assets; use them as a local feed.
-    - name: Setup FreeBSD runtime pack feed
-      if: ${{ inputs.runtime == 'freebsd-x64' }}
-      shell: bash
-      run: |
-        version=$(sed -n 's:.*<BundledNETCoreAppPackageVersion>\(.*\)</BundledNETCoreAppPackageVersion>.*:\1:p' "${SDK_PATH}/Microsoft.NETCoreSdk.BundledVersions.props")
-        feed="$RUNNER_TEMP/freebsd-feed"
-        mkdir -p "$feed"
-
-        echo "Fetching FreeBSD runtime packs $version"
-        curl -fsSL --retry 5 --retry-all-errors "https://api.github.com/repos/Openur/dotnet-freebsd-build/releases?per_page=100" |
-          jq -r --arg n "freebsd-x64.$version.nupkg" \
-            'map(select(any(.assets[]; .name == "Microsoft.NETCore.App.Runtime.\($n)")))[0].assets[] | select(.name | endswith($n)) | .browser_download_url' |
-          while read -r url; do curl -fsSL --retry 5 --retry-all-errors -o "$feed/${url##*/}" "$url"; done
-
-        ls "$feed"/Microsoft.NETCore.App.Runtime.freebsd-x64.*.nupkg
-        dotnet nuget add source --configfile src/NuGet.Config --name openur-freebsd "$feed"
+        echo "SDK_PATH=${{ env.DOTNET_ROOT }}/sdk/${DOTNET_VERSION}" >> "$GITHUB_ENV"
+        echo "KAWARR_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
+        echo "BRANCH=${{ inputs.branch }}" >> "$GITHUB_ENV"
 
     - name: Enable Extra Platforms In SDK
       if: ${{ inputs.runtime == 'freebsd-x64' }}
@@ -172,7 +158,7 @@ runs:
         esac
 
     - name: Package Tests
-      if: ${{ inputs.package_tests == 'true' }}
+      if: ${{ inputs.package_tests }}
       shell: bash
       run: |
         framework="${{ inputs.framework }}"
@@ -183,14 +169,14 @@ runs:
         rm -f _tests/$framework/$runtime/*.log.config
 
     - name: Upload Test Artifacts
-      if: ${{ inputs.package_tests == 'true' }}
-      uses: forgejo/upload-artifact@v4
+      if: ${{ inputs.package_tests }}
+      uses: ./.github/actions/publish-test-artifact
       with:
-        name: tests-${{ inputs.runtime }}
-        path: _tests/${{ inputs.framework }}/${{ inputs.runtime }}/publish/**/*
+        framework: ${{ inputs.framework }}
+        runtime: ${{ inputs.runtime }}
 
     - name: Upload Artifacts
-      uses: forgejo/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: build-${{ inputs.runtime }}
         path: _artifacts/**/*

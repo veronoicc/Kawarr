@@ -1,0 +1,8 @@
+ changelog:
+  exclude:
+    authors:
+      - Weblate
+  categories:
+    - title: Changes
+      labels:
+        - '*'

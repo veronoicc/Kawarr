@@ -25,13 +25,13 @@ runs:
   using: "composite"
   steps:
     - name: Download Artifact
-      uses: forgejo/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: ${{ inputs.artifact }}
         path: _output
 
     - name: Download UI Artifact
-      uses: forgejo/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: build_ui
         path: _output/UI
@@ -39,21 +39,40 @@ runs:
     - name: Configure Environment Variables
       shell: bash
       run: |
-        echo "FRAMEWORK=${{ inputs.framework }}" >> "$FORGEJO_ENV"
-        echo "BRANCH=${{ inputs.branch }}" >> "$FORGEJO_ENV"
-        echo "KAWARR_MAJOR_VERSION=${{ inputs.major_version }}" >> "$FORGEJO_ENV"
-        echo "KAWARR_VERSION=${{ inputs.version }}" >> "$FORGEJO_ENV"
+        echo "FRAMEWORK=${{ inputs.framework }}" >> "$GITHUB_ENV"
+        echo "BRANCH=${{ inputs.branch }}" >> "$GITHUB_ENV"
+        echo "KAWARR_MAJOR_VERSION=${{ inputs.major_version }}" >> "$GITHUB_ENV"
+        echo "KAWARR_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
 
     - name: Create Packages
       shell: bash
-      run: $FORGEJO_ACTION_PATH/package.sh
+      run: $GITHUB_ACTION_PATH/package.sh
+
+    - name: Create Windows Installer (x64)
+      if: ${{ inputs.runtime == 'win-x64' }}
+      working-directory: distribution/windows/setup
+      shell: cmd
+      run: |
+        SET RUNTIME=win-x64
+
+        build.bat
+
+    - name: Create Windows Installer (x86)
+      if: ${{ inputs.runtime == 'win-x86' }}
+      working-directory: distribution/windows/setup
+      shell: cmd
+      run: |
+        SET RUNTIME=win-x86
+
+        build.bat
 
     - name: Upload Artifact
-      uses: forgejo/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: release-${{ inputs.runtime }}
         compression-level: 0
         if-no-files-found: error
         path: |
+          _artifacts/*.exe
           _artifacts/*.tar.gz
           _artifacts/*.zip

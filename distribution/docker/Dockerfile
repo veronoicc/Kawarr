@@ -3,7 +3,7 @@
 ARG UPSTREAM_IMAGE=ghcr.io/hotio/base
 ARG UPSTREAM_TAG_SHA=alpinevpn-fc6b883
 
-# Everything runs on the build platform; nothing executes in the target arch (no QEMU on runners).
+# Everything runs on the build platform; nothing executes in the target arch, so arm64 builds need no emulation.
 # Keep the alpine tag in line with /etc/alpine-release of the base image above.
 FROM --platform=$BUILDPLATFORM alpine:3.23.8 AS build
 ARG TARGETARCH

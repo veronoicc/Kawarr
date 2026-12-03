@@ -8,5 +8,5 @@ public class ReferenceDataOptions
     public string FribbUrl { get; set; } = "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json";
     public string AnimeListsUrl { get; set; } = "https://raw.githubusercontent.com/Anime-Lists/anime-lists/master/anime-list-master.xml";
     public string AniDbHttpApiUrl { get; set; } = "http://api.anidb.net:9001/httpapi";
-    public string CommunityDataUrl { get; set; } = "https://raw.githubusercontent.com/veronoicc/kawarr-data/main/";
+    public string CommunityDataUrl { get; set; } = "https://git.sapphic.world/Kawarr/kawarr-data/raw/branch/main/";
 }

@@ -9,6 +9,10 @@ namespace NzbDrone.Core.ImportLists.AniList.List
     {
         public AniListSettings Settings { get; set; }
 
+        public bool TrackCompleted { get; set; }
+
+        public bool TrackDropped { get; set; }
+
         public ImportListPageableRequestChain GetListItems()
         {
             return GetListItems(1);
@@ -51,7 +55,7 @@ namespace NzbDrone.Core.ImportLists.AniList.List
         {
             var filters = new List<string>();
 
-            if (Settings.ImportCompleted)
+            if (Settings.ImportCompleted || TrackCompleted)
             {
                 filters.Add(MediaListStatus.Completed);
             }
@@ -61,7 +65,7 @@ namespace NzbDrone.Core.ImportLists.AniList.List
                 filters.Add(MediaListStatus.Current);
             }
 
-            if (Settings.ImportDropped)
+            if (Settings.ImportDropped || TrackDropped)
             {
                 filters.Add(MediaListStatus.Dropped);
             }

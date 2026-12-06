@@ -11,6 +11,10 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
         // MalClientId from the metadata source settings; MAL answers public lists to any client id.
         public string ClientId { get; set; }
 
+        public bool TrackCompleted { get; set; }
+
+        public bool TrackDropped { get; set; }
+
         private static readonly Dictionary<MyAnimeListStatus, string> StatusMapping = new Dictionary<MyAnimeListStatus, string>
         {
             { MyAnimeListStatus.Watching, "watching" },
@@ -24,14 +28,29 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
         {
             var pageableReq = new ImportListPageableRequestChain();
 
-            pageableReq.Add(GetSeriesRequest());
+            var status = (MyAnimeListStatus)Settings.ListStatus;
+
+            pageableReq.Add(GetSeriesRequest(status));
+
+            // Tracked completed/dropped entries live in other MAL status lists; "All" already includes them.
+            if (status != MyAnimeListStatus.All)
+            {
+                if (TrackCompleted && status != MyAnimeListStatus.Completed)
+                {
+                    pageableReq.Add(GetSeriesRequest(MyAnimeListStatus.Completed));
+                }
+
+                if (TrackDropped && status != MyAnimeListStatus.Dropped)
+                {
+                    pageableReq.Add(GetSeriesRequest(MyAnimeListStatus.Dropped));
+                }
+            }
 
             return pageableReq;
         }
 
-        private IEnumerable<ImportListRequest> GetSeriesRequest()
+        private IEnumerable<ImportListRequest> GetSeriesRequest(MyAnimeListStatus status)
         {
-            var status = (MyAnimeListStatus)Settings.ListStatus;
             var requestBuilder = new HttpRequestBuilder(Settings.BaseUrl.Trim());
 
             requestBuilder.Resource($"users/{Uri.EscapeDataString(Settings.Username.Trim())}/animelist");

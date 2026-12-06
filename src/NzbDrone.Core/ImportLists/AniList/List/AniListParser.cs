@@ -19,6 +19,10 @@ namespace NzbDrone.Core.ImportLists.AniList.List
             _mappings = mappings;
         }
 
+        public bool TrackCompleted { get; set; }
+
+        public bool TrackDropped { get; set; }
+
         public virtual IList<ImportListItemInfo> ParseResponse(ImportListResponse importListResponse)
         {
             return ParseResponse(importListResponse, out _);
@@ -43,8 +47,9 @@ namespace NzbDrone.Core.ImportLists.AniList.List
             }
 
             // Anilist currently does not support filtering this at the query level, they will get filtered out here.
+            // Tracked completed/dropped entries ignore the media-status filter.
             var filtered = jsonResponse.Data.Page.MediaList
-                .Where(x => ValidateMediaStatus(x.Media));
+                .Where(x => IsTracked(x) || ValidateMediaStatus(x.Media));
 
             foreach (var item in filtered)
             {
@@ -53,7 +58,9 @@ namespace NzbDrone.Core.ImportLists.AniList.List
                 var entry = new ImportListItemInfo
                 {
                     AniListId = media.Id,
-                    Title = media.Title.UserPreferred ?? media.Title.UserRomaji
+                    Title = media.Title.UserPreferred ?? media.Title.UserRomaji,
+                    WatchedEpisodes = item.Progress,
+                    EntryStatus = GetEntryStatus(item)
                 };
 
                 // Entries without an AniDB mapping stay on the list (so list-sync cleaning still matches them) but cannot be added.
@@ -71,6 +78,20 @@ namespace NzbDrone.Core.ImportLists.AniList.List
             pageInfo = jsonResponse.Data.Page.PageInfo;
             return result;
         }
+
+        private static ImportListEntryStatus GetEntryStatus(MediaList item) => item.Status switch
+        {
+            MediaListStatus.Completed => ImportListEntryStatus.Completed,
+            MediaListStatus.Dropped => ImportListEntryStatus.Dropped,
+            _ => ImportListEntryStatus.Active
+        };
+
+        private bool IsTracked(MediaList item) => GetEntryStatus(item) switch
+        {
+            ImportListEntryStatus.Completed => TrackCompleted,
+            ImportListEntryStatus.Dropped => TrackDropped,
+            _ => false
+        };
 
         private bool ValidateMediaStatus(MediaInfo media)
         {

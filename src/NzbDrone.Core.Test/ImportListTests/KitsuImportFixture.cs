@@ -88,5 +88,24 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             items[1].AniDbId.Should().Be(0);
         }
+
+        [Test]
+        public void should_map_progress_and_status()
+        {
+            var items = Subject.GetListItems();
+
+            items[0].WatchedEpisodes.Should().Be(5);
+            items[0].EntryStatus.Should().Be(ImportListEntryStatus.Active);
+        }
+
+        [Test]
+        public void should_add_completed_to_filter_when_tracking()
+        {
+            ((ImportListDefinition)Subject.Definition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Subject.GetListItems();
+
+            System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[status]=current,planned,completed");
+        }
     }
 }

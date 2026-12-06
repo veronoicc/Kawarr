@@ -1,0 +1,35 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": { "currentPage": 1, "lastPage": 1, "hasNextPage": false },
+      "mediaList": [
+        {
+          "status": "COMPLETED",
+          "progress": 12,
+          "media": {
+            "id": 1,
+            "format": "TV",
+            "title": { "userPreferred": "Finished Show", "romaji": "Finished Show" },
+            "status": "FINISHED",
+            "episodes": 12,
+            "startDate": { "year": 2013, "month": 4, "day": 7 },
+            "endDate": { "year": 2013, "month": 9, "day": 29 }
+          }
+        },
+        {
+          "status": "DROPPED",
+          "progress": 4,
+          "media": {
+            "id": 2,
+            "format": "TV",
+            "title": { "userPreferred": "Dropped Show", "romaji": "Dropped Show" },
+            "status": "FINISHED",
+            "episodes": 12,
+            "startDate": { "year": 2020, "month": 1, "day": 1 },
+            "endDate": { "year": 2020, "month": 3, "day": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

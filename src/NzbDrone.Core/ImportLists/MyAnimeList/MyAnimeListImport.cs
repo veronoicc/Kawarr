@@ -41,15 +41,25 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
         public override IParseImportListResponse GetParser()
         {
-            return new MyAnimeListParser(Settings, _animeMappingService);
+            var definition = (ImportListDefinition)Definition;
+
+            return new MyAnimeListParser(Settings, _animeMappingService)
+            {
+                TrackCompleted = definition.TracksCompleted,
+                TrackDropped = definition.TracksDropped
+            };
         }
 
         public override IImportListRequestGenerator GetRequestGenerator()
         {
+            var definition = (ImportListDefinition)Definition;
+
             return new MyAnimeListRequestGenerator()
             {
                 Settings = Settings,
-                ClientId = _configService.MalClientId
+                ClientId = _configService.MalClientId,
+                TrackCompleted = definition.TracksCompleted,
+                TrackDropped = definition.TracksDropped
             };
         }
 

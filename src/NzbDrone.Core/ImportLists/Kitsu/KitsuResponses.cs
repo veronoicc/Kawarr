@@ -29,6 +29,9 @@ namespace NzbDrone.Core.ImportLists.Kitsu
         public string CanonicalTitle { get; set; }
         public string ExternalSite { get; set; }
         public string ExternalId { get; set; }
+        public string Status { get; set; }
+        public int? Progress { get; set; }
+        public bool Reconsuming { get; set; }
     }
 
     public class KitsuRelationship

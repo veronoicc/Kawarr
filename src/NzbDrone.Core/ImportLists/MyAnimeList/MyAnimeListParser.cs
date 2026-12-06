@@ -13,6 +13,10 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
         private readonly MyAnimeListSettings _settings = settings;
         private readonly IAnimeMappingService _mappings = mappings;
 
+        public bool TrackCompleted { get; init; }
+
+        public bool TrackDropped { get; init; }
+
         public IList<ImportListItemInfo> ParseResponse(ImportListResponse importListResponse)
         {
             var jsonResponse = Json.Deserialize<MyAnimeListResponse>(importListResponse.Content);
@@ -20,7 +24,17 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
             foreach (var show in jsonResponse.Animes)
             {
-                if (show.ListStatus.Score < _settings.MinimumScore)
+                var entryStatus = show.ListStatus.Status switch
+                {
+                    "completed" when !show.ListStatus.IsRewatching => ImportListEntryStatus.Completed,
+                    "dropped" => ImportListEntryStatus.Dropped,
+                    _ => ImportListEntryStatus.Active
+                };
+
+                var tracked = (entryStatus == ImportListEntryStatus.Completed && TrackCompleted) ||
+                              (entryStatus == ImportListEntryStatus.Dropped && TrackDropped);
+
+                if (!tracked && show.ListStatus.Score < _settings.MinimumScore)
                 {
                     Logger.Debug("Skipping {0} because score is below threshold", show.AnimeListInfo.Title);
                     continue;
@@ -29,7 +43,9 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
                 var item = new ImportListItemInfo
                 {
                     Title = show.AnimeListInfo.Title,
-                    MalId = show.AnimeListInfo.Id
+                    MalId = show.AnimeListInfo.Id,
+                    WatchedEpisodes = show.ListStatus.NumEpisodesWatched,
+                    EntryStatus = entryStatus
                 };
 
                 // Entries without an AniDB mapping stay on the list (so list-sync cleaning still matches them) but cannot be added.

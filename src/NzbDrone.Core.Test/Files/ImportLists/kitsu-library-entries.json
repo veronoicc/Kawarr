@@ -3,7 +3,7 @@
     {
       "id": "1001",
       "type": "libraryEntries",
-      "attributes": { "status": "current" },
+      "attributes": { "status": "current", "progress": 5 },
       "relationships": { "anime": { "data": { "type": "anime", "id": "7442" } } }
     },
     {

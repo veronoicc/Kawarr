@@ -57,6 +57,43 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
+        public void should_map_progress_and_rewatching_as_active()
+        {
+            var body = "{\"data\":[{\"node\":{\"id\":16498,\"title\":\"Shingeki no Kyojin\"},\"list_status\":{\"status\":\"completed\",\"score\":8,\"num_episodes_watched\":25,\"is_rewatching\":true}}]}";
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Execute(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r => new HttpResponse(r, new HttpHeader(), body));
+
+            var item = Subject.Fetch().Series.Single();
+
+            item.WatchedEpisodes.Should().Be(25);
+            item.EntryStatus.Should().Be(ImportListEntryStatus.Active);
+        }
+
+        [Test]
+        public void should_also_fetch_completed_when_tracking()
+        {
+            var urls = new System.Collections.Generic.List<string>();
+
+            ((ImportListDefinition)Subject.Definition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Execute(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r =>
+                  {
+                      urls.Add(r.Url.ToString());
+                      return new HttpResponse(r, new HttpHeader(), Body);
+                  });
+
+            Subject.Fetch();
+
+            urls.Should().HaveCount(2);
+            urls.Should().ContainSingle(u => u.Contains("status=watching"));
+            urls.Should().ContainSingle(u => u.Contains("status=completed"));
+        }
+
+        [Test]
         public void should_not_call_mal_without_a_client_id()
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.MalClientId).Returns(string.Empty);

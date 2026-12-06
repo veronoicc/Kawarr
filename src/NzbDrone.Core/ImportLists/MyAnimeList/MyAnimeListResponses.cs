@@ -22,6 +22,12 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
     {
         public string Status { get; set; }
         public int Score { get; set; }
+
+        [JsonProperty("num_episodes_watched")]
+        public int NumEpisodesWatched { get; set; }
+
+        [JsonProperty("is_rewatching")]
+        public bool IsRewatching { get; set; }
     }
 
     public class MyAnimeListItemInfo

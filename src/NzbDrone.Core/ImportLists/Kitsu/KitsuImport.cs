@@ -92,8 +92,21 @@ namespace NzbDrone.Core.ImportLists.Kitsu
                         .Select(s => StatusNames[(KitsuStatus)s])
                         .ToList();
 
+                    // Tracked completed/dropped entries live in other statuses, so widen an explicit filter.
                     if (statuses.Any())
                     {
+                        var definition = (ImportListDefinition)Definition;
+
+                        if (definition.TracksCompleted && !statuses.Contains("completed"))
+                        {
+                            statuses.Add("completed");
+                        }
+
+                        if (definition.TracksDropped && !statuses.Contains("dropped"))
+                        {
+                            statuses.Add("dropped");
+                        }
+
                         b.AddQueryParam("filter[status]", string.Join(",", statuses));
                     }
                 });
@@ -163,7 +176,14 @@ namespace NzbDrone.Core.ImportLists.Kitsu
 
                 var item = new ImportListItemInfo
                 {
-                    Title = anime?.Attributes?.CanonicalTitle ?? $"Kitsu: {animeRef.Id}"
+                    Title = anime?.Attributes?.CanonicalTitle ?? $"Kitsu: {animeRef.Id}",
+                    WatchedEpisodes = entry.Attributes?.Progress ?? 0,
+                    EntryStatus = (entry.Attributes?.Status, entry.Attributes?.Reconsuming ?? false) switch
+                    {
+                        ("completed", false) => ImportListEntryStatus.Completed,
+                        ("dropped", _) => ImportListEntryStatus.Dropped,
+                        _ => ImportListEntryStatus.Active
+                    }
                 };
 
                 // The anime's own AniDB mapping wins; the shared mapping table (by Kitsu id) covers anime Kitsu has no AniDB mapping for.

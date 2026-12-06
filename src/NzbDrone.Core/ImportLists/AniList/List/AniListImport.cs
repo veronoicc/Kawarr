@@ -38,15 +38,25 @@ namespace NzbDrone.Core.ImportLists.AniList.List
 
         public override AniListRequestGenerator GetRequestGenerator()
         {
+            var definition = (ImportListDefinition)Definition;
+
             return new AniListRequestGenerator()
             {
-                Settings = Settings
+                Settings = Settings,
+                TrackCompleted = definition.TracksCompleted,
+                TrackDropped = definition.TracksDropped
             };
         }
 
         public override AniListParser GetParser()
         {
-            return new AniListParser(Settings, _animeMappingService);
+            var definition = (ImportListDefinition)Definition;
+
+            return new AniListParser(Settings, _animeMappingService)
+            {
+                TrackCompleted = definition.TracksCompleted,
+                TrackDropped = definition.TracksDropped
+            };
         }
 
         protected override ImportListFetchResult FetchItems(Func<IImportListRequestGenerator, ImportListPageableRequestChain> pageableRequestChainSelector, bool isRecent = false)

@@ -564,6 +564,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             _importListFetch.Series.Clear();
             _importListFetch.Series.AddRange(new[] { finished, active });
             WithList(1, true);
+            _storedListItems.Add(finished);
             WithList(2, true);
             (_importLists[0].Definition as ImportListDefinition).WatchedHandling = WatchedHandlingType.Unmonitor;
 
@@ -571,6 +572,28 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Mocker.GetMock<IAddSeriesService>()
                   .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9542), true, It.Is<ISet<int>>(s => s.Contains(9541))), Times.Once());
+        }
+
+        [Test]
+        public void should_skip_entries_finished_on_another_list_during_single_list_sync()
+        {
+            var fetched = new ImportListItemInfo { ImportListId = 1, AniDbId = 9543, Title = "Z", EntryStatus = ImportListEntryStatus.Active };
+
+            WithList(1, true);
+            WithList(2, true);
+            (_importLists[0].Definition as ImportListDefinition).AddFranchise = true;
+            (_importLists[1].Definition as ImportListDefinition).WatchedHandling = WatchedHandlingType.DeleteFilesAndSeries;
+            _storedListItems.Add(new ImportListItemInfo { ImportListId = 2, AniDbId = 9544, Title = "Y", EntryStatus = ImportListEntryStatus.Completed });
+
+            Mocker.GetMock<IImportListFactory>().Setup(v => v.Get(1)).Returns(_importLists[0].Definition as ImportListDefinition);
+            Mocker.GetMock<IFetchAndParseImportList>()
+                  .Setup(v => v.FetchSingleList(It.IsAny<ImportListDefinition>()))
+                  .Returns(new ImportListFetchResult(new List<ImportListItemInfo> { fetched }, false));
+
+            Subject.Execute(_commandSingle);
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9543), true, It.Is<ISet<int>>(s => s.Contains(9544))), Times.Once());
         }
 
         [Test]

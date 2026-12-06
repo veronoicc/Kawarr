@@ -143,7 +143,12 @@ namespace NzbDrone.Core.ImportLists
 
             var existingSeriesToUpdate = new Dictionary<int, HashSet<int>>();
 
-            var finishedAniDbIds = new HashSet<int>();
+            // Stored items (persisted by the fetch) of every tracking list, so lists not fetched in this run still count.
+            var trackingLists = importLists.Where(l => l.EnableAutomaticAdd && l.WatchedHandling != WatchedHandlingType.None).ToDictionary(l => l.Id);
+            var finishedAniDbIds = _importListItemService.GetAllForLists(trackingLists.Keys.ToList())
+                                                         .Where(i => i.AniDbId > 0 && trackingLists[i.ImportListId].CountsAsFinished(i))
+                                                         .Select(i => i.AniDbId)
+                                                         .ToHashSet();
 
             foreach (var item in items)
             {
@@ -185,7 +190,6 @@ namespace NzbDrone.Core.ImportLists
                 if (importList.WatchedHandling != WatchedHandlingType.None && importList.CountsAsFinished(item))
                 {
                     _logger.Debug("{0} [{1}] Rejected, already watched", item.AniDbId, item.Title);
-                    finishedAniDbIds.Add(item.AniDbId);
                     continue;
                 }
 

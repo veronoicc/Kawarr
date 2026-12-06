@@ -575,6 +575,23 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
+        public void should_pass_excluded_anidb_ids_so_franchise_expansion_skips_them()
+        {
+            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
+            _importListFetch.Series[0].AniDbId = 9541;
+            WithList(1, true);
+
+            Mocker.GetMock<IImportListExclusionService>()
+                  .Setup(v => v.All())
+                  .Returns(new List<ImportListExclusion> { new ImportListExclusion { AniDbId = 9999 } });
+
+            Subject.Execute(_commandAll);
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1), true, It.Is<ISet<int>>(s => s.Contains(9999))), Times.Once());
+        }
+
+        [Test]
         public void should_skip_entries_finished_on_another_list_during_single_list_sync()
         {
             var fetched = new ImportListItemInfo { ImportListId = 1, AniDbId = 9543, Title = "Z", EntryStatus = ImportListEntryStatus.Active };

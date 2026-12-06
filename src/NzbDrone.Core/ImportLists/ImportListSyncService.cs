@@ -145,10 +145,13 @@ namespace NzbDrone.Core.ImportLists
 
             // Stored items (persisted by the fetch) of every tracking list, so lists not fetched in this run still count.
             var trackingLists = importLists.Where(l => l.EnableAutomaticAdd && l.WatchedHandling != WatchedHandlingType.None).ToDictionary(l => l.Id);
-            var finishedAniDbIds = _importListItemService.GetAllForLists(trackingLists.Keys.ToList())
-                                                         .Where(i => i.AniDbId > 0 && trackingLists[i.ImportListId].CountsAsFinished(i))
-                                                         .Select(i => i.AniDbId)
-                                                         .ToHashSet();
+            var skipFranchiseAniDbIds = _importListItemService.GetAllForLists(trackingLists.Keys.ToList())
+                                                              .Where(i => i.AniDbId > 0 && trackingLists[i.ImportListId].CountsAsFinished(i))
+                                                              .Select(i => i.AniDbId)
+                                                              .ToHashSet();
+
+            // Franchise expansion must not re-add excluded entries either.
+            skipFranchiseAniDbIds.UnionWith(excludedAniDbIds);
 
             foreach (var item in items)
             {
@@ -235,7 +238,7 @@ namespace NzbDrone.Core.ImportLists
             }
 
             _importListWatchedService.ApplyToNewSeries(seriesToAdd);
-            _addSeriesService.AddSeries(seriesToAdd, true, finishedAniDbIds);
+            _addSeriesService.AddSeries(seriesToAdd, true, skipFranchiseAniDbIds);
             UpdateTagsOnPendingSeries(existingSeriesToUpdate);
 
             _logger.ProgressInfo("Import List Sync Completed. Items found: {0}, Series added: {1}", items.Count, seriesToAdd.Count);

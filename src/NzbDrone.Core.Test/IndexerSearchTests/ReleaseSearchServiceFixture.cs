@@ -555,6 +555,28 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             allCriteria.OfType<AnimeEpisodeSearchCriteria>().Should().HaveCount(2);
         }
 
+        [TestCase(SeriesStatusType.Ended, AniDbEpisodeType.Regular, 1)]
+        [TestCase(SeriesStatusType.Ended, AniDbEpisodeType.Special, 0)]
+        [TestCase(SeriesStatusType.Continuing, AniDbEpisodeType.Regular, 0)]
+        public async Task season_search_should_search_undated_monitored_episode_only_for_ended_series_regular_episodes(SeriesStatusType status, AniDbEpisodeType type, int expected)
+        {
+            _xemSeries.Status = status;
+            WithEpisode(1, 1);
+            _xemEpisodes.ForEach(e =>
+            {
+                e.EpisodeFileId = 0;
+                e.AirDateUtc = null;
+                e.AvailableAtUtc = null;
+                e.EpisodeType = type;
+            });
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.SeasonSearch(_xemSeries.Id, 1, false, true, false, false);
+
+            allCriteria.OfType<AnimeEpisodeSearchCriteria>().Should().HaveCount(expected);
+        }
+
         [Test]
         public async Task season_search_should_pass_anidb_id_to_batch_criteria()
         {

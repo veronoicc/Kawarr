@@ -24,12 +24,27 @@ namespace NzbDrone.Core.Tv
                 : available;
         }
 
-        // SQL for "this episode has aired" over the Episodes and Series tables. Episodes with no air date at all count as
-        // aired once the series has Ended (AniDB never dates them) and are monitored; otherwise they are unaired.
+        // SQL for "this episode has aired" over the Episodes and Series tables. Regular episodes with no air date at all count
+        // as aired once the series has Ended (AniDB never dates them) and are monitored; otherwise they are unaired.
+        // Specials stay unaired: AniDB often leaves them undated because they were never released.
         // availableCondition is the aired test for dated episodes.
         public static string AiredSql(string availableCondition, string trueIndicator)
         {
-            return $"(CASE WHEN \"Episodes\".\"AvailableAtUtc\" IS NULL THEN (\"Series\".\"Status\" = {(int)SeriesStatusType.Ended} AND \"Episodes\".\"Monitored\" = {trueIndicator}) ELSE ({availableCondition}) END)";
+            return $"(CASE WHEN \"Episodes\".\"AvailableAtUtc\" IS NULL THEN (\"Series\".\"Status\" = {(int)SeriesStatusType.Ended} AND \"Episodes\".\"Monitored\" = {trueIndicator} AND \"Episodes\".\"EpisodeType\" = {(int)AniDbEpisodeType.Regular}) ELSE ({availableCondition}) END)";
+        }
+
+        // C# twin of AiredSql for the search paths. Dated episodes keep their broadcast-date test; undated ones follow the SQL rule.
+        public static bool HasAired(Episode episode, Series series, DateTime now)
+        {
+            if (episode.AirDateUtc.HasValue)
+            {
+                return episode.AirDateUtc.Value < now;
+            }
+
+            return !episode.AvailableAtUtc.HasValue
+                   && series.Status == SeriesStatusType.Ended
+                   && episode.Monitored
+                   && episode.EpisodeType == AniDbEpisodeType.Regular;
         }
     }
 

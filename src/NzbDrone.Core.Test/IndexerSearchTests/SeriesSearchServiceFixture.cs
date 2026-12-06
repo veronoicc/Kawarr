@@ -97,5 +97,27 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             seasonOrder.First().Should().Be(_series.Seasons.OrderBy(s => s.SeasonNumber).First().SeasonNumber);
         }
+
+        [TestCase(SeriesStatusType.Ended, 1)]
+        [TestCase(SeriesStatusType.Continuing, 0)]
+        public void should_search_undated_monitored_episode_only_for_ended_series(SeriesStatusType status, int expected)
+        {
+            _series.Status = status;
+
+            var episode = new Episode { Id = 5, SeriesId = _series.Id, Monitored = true, EpisodeType = AniDbEpisodeType.Regular };
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
+                  .Returns(new List<Episode> { episode });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Setup(s => s.EpisodeSearch(episode, true, false))
+                  .ReturnsAsync(new List<DownloadDecision>());
+
+            Subject.Execute(new SeriesSearchCommand { SeriesId = _series.Id, Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(episode, true, false), Times.Exactly(expected));
+        }
     }
 }

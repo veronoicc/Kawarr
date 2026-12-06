@@ -107,7 +107,7 @@ namespace NzbDrone.Core.IndexerSearch
             // and Ensure episode has an airdate and has already aired
             var episodesToSearch = episodes
                 .Where(ep => interactiveSearch || !monitoredOnly || ep.Monitored)
-                .Where(ep => ep.AirDateUtc.HasValue && ep.AirDateUtc.Value.Before(DateTime.UtcNow))
+                .Where(ep => EpisodeAvailability.HasAired(ep, series, DateTime.UtcNow))
                 .ToList();
 
             var allSeasonEpisodes = episodes.Select(e => e.SeasonNumber).Distinct()

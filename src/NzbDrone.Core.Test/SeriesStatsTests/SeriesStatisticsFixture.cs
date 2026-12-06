@@ -161,6 +161,20 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
         }
 
         [Test]
+        public void should_not_count_undated_monitored_special_of_ended_series()
+        {
+            _series.Status = SeriesStatusType.Ended;
+            Db.Update(_series);
+            _episode.AirDateUtc = null;
+            _episode.AvailableAtUtc = null;
+            _episode.EpisodeType = AniDbEpisodeType.Special;
+            GivenMonitoredEpisode();
+            GivenEpisode();
+
+            Subject.SeriesStatistics().First().EpisodeCount.Should().Be(0);
+        }
+
+        [Test]
         public void should_have_size_on_disk_of_zero_when_no_episode_file()
         {
             GivenEpisode();

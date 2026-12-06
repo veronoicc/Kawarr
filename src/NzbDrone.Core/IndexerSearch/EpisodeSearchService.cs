@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NLog;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine;
@@ -22,6 +21,7 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
         private readonly IEpisodeService _episodeService;
         private readonly IEpisodeCutoffService _episodeCutoffService;
+        private readonly ISeriesService _seriesService;
         private readonly IQueueService _queueService;
         private readonly Logger _logger;
 
@@ -29,6 +29,7 @@ namespace NzbDrone.Core.IndexerSearch
                                     IProcessDownloadDecisions processDownloadDecisions,
                                     IEpisodeService episodeService,
                                     IEpisodeCutoffService episodeCutoffService,
+                                    ISeriesService seriesService,
                                     IQueueService queueService,
                                     Logger logger)
         {
@@ -36,6 +37,7 @@ namespace NzbDrone.Core.IndexerSearch
             _processDownloadDecisions = processDownloadDecisions;
             _episodeService = episodeService;
             _episodeCutoffService = episodeCutoffService;
+            _seriesService = seriesService;
             _queueService = queueService;
             _logger = logger;
         }
@@ -125,11 +127,12 @@ namespace NzbDrone.Core.IndexerSearch
 
             if (message.SeriesId.HasValue)
             {
-                episodes = _episodeService.GetEpisodeBySeries(message.SeriesId.Value)
+                var series = _seriesService.GetSeries(message.SeriesId.Value);
+
+                episodes = _episodeService.GetEpisodeBySeries(series.Id)
                                           .Where(e => e.Monitored == monitored &&
                                                  !e.HasFile &&
-                                                 e.AirDateUtc.HasValue &&
-                                                 e.AirDateUtc.Value.Before(DateTime.UtcNow))
+                                                 EpisodeAvailability.HasAired(e, series, DateTime.UtcNow))
                                           .ToList();
             }
             else

@@ -70,8 +70,8 @@ namespace NzbDrone.Core.ImportLists
             var holding = items
                 .Where(i => lists.ContainsKey(i.ImportListId) &&
                             ((i.AniDbId > 0 && i.AniDbId == aniDbId) ||
-                             (i.MalId > 0 && malIds != null && malIds.Contains(i.MalId)) ||
-                             (i.AniListId > 0 && aniListIds != null && aniListIds.Contains(i.AniListId))))
+                             (i.MalId > 0 && malIds.Contains(i.MalId)) ||
+                             (i.AniListId > 0 && aniListIds.Contains(i.AniListId))))
                 .ToList();
 
             if (holding.Count == 0)
@@ -234,7 +234,7 @@ namespace NzbDrone.Core.ImportLists
             // c. remove the series
             var cutoff = now.AddDays(-state.DeleteGraceDays);
 
-            if (state.Handling == WatchedHandlingType.DeleteFilesAndSeries && state.Finished && regular.All(e => e.WatchedAt <= cutoff))
+            if (state.Handling == WatchedHandlingType.DeleteFilesAndSeries && state.Finished && regular.Count > 0 && regular.All(e => e.WatchedAt <= cutoff))
             {
                 if (state.DryRun)
                 {

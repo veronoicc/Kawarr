@@ -243,12 +243,25 @@ namespace NzbDrone.Core.Test.ImportListTests
             if (treatDropped)
             {
                 Mocker.GetMock<ISeriesService>().Verify(s => s.DeleteSeries(It.IsAny<List<int>>(), true, false), Times.Once());
+                VerifyNoFileDeleted();
             }
             else
             {
                 VerifyNoSeriesDeleted();
                 Mocker.GetMock<IDeleteMediaFiles>().Verify(d => d.DeleteEpisodeFile(It.IsAny<Series>(), It.IsAny<EpisodeFile>()), Times.Exactly(3));
             }
+        }
+
+        [Test]
+        public void should_not_remove_series_without_regular_episodes()
+        {
+            _episodes.Clear();
+            GivenList(1, WatchedHandlingType.DeleteFilesAndSeries);
+            GivenItem(1, 0, ImportListEntryStatus.Completed);
+
+            Subject.SyncWatched();
+
+            VerifyNoSeriesDeleted();
         }
 
         [Test]

@@ -27,6 +27,7 @@ import formatShortTimeSpan from 'Utilities/Date/formatShortTimeSpan';
 import translate from 'Utilities/String/translate';
 import tagExistingOptions from './tagExistingOptions';
 import { useManageImportList } from './useImportLists';
+import watchedHandlingOptions from './watchedHandlingOptions';
 import styles from './EditImportListModalContent.module.css';
 
 export interface EditImportListModalContentProps {
@@ -75,6 +76,12 @@ function EditImportListModalContent({
     seasonFolder,
     tags,
     tagExisting,
+    addFranchise,
+    watchedHandling,
+    watchedDryRun,
+    treatDroppedAsWatched,
+    episodesAhead,
+    watchedDeleteGraceDays,
     fields,
   } = item;
 
@@ -261,6 +268,99 @@ function EditImportListModalContent({
                 {...seasonFolder}
               />
             </FormRow>
+
+            <FormRow>
+              <FormLabel>{translate('AddEntireFranchise')}</FormLabel>
+              <FormInputHelpText
+                text={translate('AddEntireFranchiseHelpText')}
+              />
+              <FormInput
+                type={inputTypes.CHECK}
+                name="addFranchise"
+                onChange={handleInputChange}
+                {...addFranchise}
+              />
+            </FormRow>
+          </ModalSection>
+
+          <ModalSection title={translate('WatchedEpisodes')}>
+            <FormRow>
+              <FormLabel>{translate('WatchedHandling')}</FormLabel>
+              <FormInputHelpText text={translate('WatchedHandlingHelpText')} />
+              <FormInput
+                type={inputTypes.SELECT}
+                name="watchedHandling"
+                values={watchedHandlingOptions}
+                {...watchedHandling}
+                onChange={handleInputChange}
+              />
+            </FormRow>
+
+            {watchedHandling.value === 'none' ? null : (
+              <>
+                <FormRow>
+                  <FormLabel>{translate('TreatDroppedAsWatched')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('TreatDroppedAsWatchedHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="treatDroppedAsWatched"
+                    {...treatDroppedAsWatched}
+                    onChange={handleInputChange}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('EpisodesAhead')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('EpisodesAheadHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.NUMBER}
+                    name="episodesAhead"
+                    min={0}
+                    {...episodesAhead}
+                    onChange={handleInputChange}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('WatchedDryRun')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('WatchedDryRunHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="watchedDryRun"
+                    {...watchedDryRun}
+                    onChange={handleInputChange}
+                  />
+                </FormRow>
+              </>
+            )}
+
+            {watchedHandling.value === 'deleteFiles' ||
+            watchedHandling.value === 'deleteFilesAndSeries' ? (
+              <FormRow>
+                <FormLabel>{translate('WatchedDeleteGraceDays')}</FormLabel>
+                <FormInputHelpText
+                  text={translate('WatchedDeleteGraceDaysHelpText')}
+                />
+                <FormInputHelpText
+                  text={translate('WatchedHandlingDeleteWarning')}
+                  isWarning={true}
+                />
+                <FormInput
+                  type={inputTypes.NUMBER}
+                  name="watchedDeleteGraceDays"
+                  min={0}
+                  unit="days"
+                  {...watchedDeleteGraceDays}
+                  onChange={handleInputChange}
+                />
+              </FormRow>
+            ) : null}
           </ModalSection>
 
           {fields?.map((field) => {

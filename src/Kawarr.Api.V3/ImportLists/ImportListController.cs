@@ -26,6 +26,9 @@ namespace Kawarr.Api.V3.ImportLists
             SharedValidator.RuleFor(c => c.QualityProfileId).Cascade(CascadeMode.Stop)
                 .ValidId()
                 .SetValidator(qualityProfileExistsValidator);
+
+            SharedValidator.RuleFor(c => c.EpisodesAhead).GreaterThanOrEqualTo(0);
+            SharedValidator.RuleFor(c => c.WatchedDeleteGraceDays).GreaterThanOrEqualTo(0);
         }
     }
 }

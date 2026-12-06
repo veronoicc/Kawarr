@@ -24,6 +24,11 @@ import clientSideFilterAndSort from 'Utilities/Filter/clientSideFilterAndSort';
 import translate from 'Utilities/String/translate';
 
 export type TagExisting = 'none' | 'add' | 'sync';
+export type WatchedHandling =
+  | 'none'
+  | 'unmonitor'
+  | 'deleteFiles'
+  | 'deleteFilesAndSeries';
 
 export interface ImportListModel extends Provider {
   enableAutomaticAdd: boolean;
@@ -39,6 +44,12 @@ export interface ImportListModel extends Provider {
   minRefreshInterval: string;
   tags: number[];
   tagExisting: TagExisting;
+  addFranchise: boolean;
+  watchedHandling: WatchedHandling;
+  watchedDryRun: boolean;
+  treatDroppedAsWatched: boolean;
+  episodesAhead: number;
+  watchedDeleteGraceDays: number;
 }
 
 interface BulkEditImportListsPayload {

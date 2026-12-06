@@ -11095,6 +11095,26 @@
           },
           "tagExisting": {
             "$ref": "#/components/schemas/TagExistingType"
+          },
+          "addFranchise": {
+            "type": "boolean"
+          },
+          "watchedHandling": {
+            "$ref": "#/components/schemas/WatchedHandlingType"
+          },
+          "watchedDryRun": {
+            "type": "boolean"
+          },
+          "treatDroppedAsWatched": {
+            "type": "boolean"
+          },
+          "episodesAhead": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "watchedDeleteGraceDays": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -15257,6 +15277,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "WatchedHandlingType": {
+        "enum": [
+          "none",
+          "unmonitor",
+          "deleteFiles",
+          "deleteFilesAndSeries"
+        ],
+        "type": "string"
       }
     },
     "securitySchemes": {

@@ -20,6 +20,12 @@ namespace Kawarr.Api.V3.ImportLists
         public int ListOrder { get; set; }
         public TimeSpan MinRefreshInterval { get; set; }
         public TagExistingType TagExisting { get; set; }
+        public bool AddFranchise { get; set; }
+        public WatchedHandlingType WatchedHandling { get; set; }
+        public bool WatchedDryRun { get; set; }
+        public bool TreatDroppedAsWatched { get; set; }
+        public int EpisodesAhead { get; set; }
+        public int WatchedDeleteGraceDays { get; set; }
     }
 
     public class ImportListResourceMapper : ProviderResourceMapper<ImportListResource, ImportListDefinition>
@@ -45,6 +51,12 @@ namespace Kawarr.Api.V3.ImportLists
             resource.ListOrder = (int)definition.ListType;
             resource.MinRefreshInterval = definition.MinRefreshInterval;
             resource.TagExisting = definition.TagExisting;
+            resource.AddFranchise = definition.AddFranchise;
+            resource.WatchedHandling = definition.WatchedHandling;
+            resource.WatchedDryRun = definition.WatchedDryRun;
+            resource.TreatDroppedAsWatched = definition.TreatDroppedAsWatched;
+            resource.EpisodesAhead = definition.EpisodesAhead;
+            resource.WatchedDeleteGraceDays = definition.WatchedDeleteGraceDays;
 
             return resource;
         }
@@ -69,6 +81,12 @@ namespace Kawarr.Api.V3.ImportLists
             definition.ListType = resource.ListType;
             definition.MinRefreshInterval = resource.MinRefreshInterval;
             definition.TagExisting = resource.TagExisting;
+            definition.AddFranchise = resource.AddFranchise;
+            definition.WatchedHandling = resource.WatchedHandling;
+            definition.WatchedDryRun = resource.WatchedDryRun;
+            definition.TreatDroppedAsWatched = resource.TreatDroppedAsWatched;
+            definition.EpisodesAhead = resource.EpisodesAhead;
+            definition.WatchedDeleteGraceDays = resource.WatchedDeleteGraceDays;
 
             return definition;
         }

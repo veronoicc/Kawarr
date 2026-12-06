@@ -33,5 +33,8 @@ public class ImportListController : ProviderControllerBase<ImportListResource, I
             .NotNull()
             .Must(l => IsoLanguages.Get(l!) != null)
             .WithMessage("Invalid Language value");
+
+        SharedValidator.RuleFor(c => c.EpisodesAhead).GreaterThanOrEqualTo(0);
+        SharedValidator.RuleFor(c => c.WatchedDeleteGraceDays).GreaterThanOrEqualTo(0);
     }
 }

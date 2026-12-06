@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FizzWare.NBuilder;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
@@ -345,6 +346,30 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.UpdateSeries(It.Is<List<Series>>(s => s.Count == monitored && s.All(m => !m.Monitored)), false), Times.Once());
+        }
+
+        [TestCase(true, true)]
+        [TestCase(false, false)]
+        public void should_keep_franchise_members_of_listed_entries_when_list_adds_franchise(bool addFranchise, bool siblingStillMonitored)
+        {
+            WithList(1, true);
+            (_importLists[0].Definition as ImportListDefinition).AddFranchise = addFranchise;
+            WithCleanLevel(ListSyncLevelType.KeepAndUnmonitor);
+            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
+
+            _existingSeries[0].FranchiseId = 5;
+            _existingSeries[1].FranchiseId = 5;
+            _existingSeries[2].FranchiseId = 9;
+
+            Mocker.GetMock<IImportListItemService>()
+                  .Setup(s => s.All())
+                  .Returns(new List<ImportListItemInfo> { new ImportListItemInfo { ImportListId = 1, AniDbId = _existingSeries[0].AniDbId, MalId = -1, AniListId = -1 } });
+
+            Subject.Execute(_commandAll);
+
+            _existingSeries[0].Monitored.Should().BeTrue();
+            _existingSeries[1].Monitored.Should().Be(siblingStillMonitored);
+            _existingSeries[2].Monitored.Should().BeFalse();
         }
 
         [Test]

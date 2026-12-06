@@ -419,11 +419,19 @@ namespace NzbDrone.Core.ImportLists
 
             var seriesToUpdate = new List<Series>();
             var seriesInLibrary = _seriesService.GetAllSeries();
-            var allListItems = new ListItemIds(_importListItemService.All());
+            var listItems = _importListItemService.All();
+            var allListItems = new ListItemIds(listItems);
+
+            // Entries added by a list's franchise expansion are on no list themselves; keep the franchises of listed entries of such lists.
+            var franchiseListIds = _importListFactory.All().Where(l => l.EnableAutomaticAdd && l.AddFranchise).Select(l => l.Id).ToHashSet();
+            var franchiseListItems = new ListItemIds(listItems.Where(i => franchiseListIds.Contains(i.ImportListId)));
+            var protectedFranchiseIds = seriesInLibrary.Where(s => s.FranchiseId > 0 && franchiseListItems.Contains(s))
+                                                       .Select(s => s.FranchiseId)
+                                                       .ToHashSet();
 
             foreach (var series in seriesInLibrary)
             {
-                if (!allListItems.Contains(series))
+                if (!allListItems.Contains(series) && !protectedFranchiseIds.Contains(series.FranchiseId))
                 {
                     switch (_configService.ListSyncLevel)
                     {

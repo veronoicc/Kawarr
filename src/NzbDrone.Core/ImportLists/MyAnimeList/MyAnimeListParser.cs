@@ -34,6 +34,16 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
                 var tracked = (entryStatus == ImportListEntryStatus.Completed && TrackCompleted) ||
                               (entryStatus == ImportListEntryStatus.Dropped && TrackDropped);
 
+                // Entries fetched only because of tracking are not imported unless they count as tracked.
+                var configured = (MyAnimeListStatus)_settings.ListStatus;
+
+                if (!tracked && configured != MyAnimeListStatus.All &&
+                    MyAnimeListRequestGenerator.StatusMapping.TryGetValue(configured, out var configuredName) &&
+                    show.ListStatus.Status != configuredName)
+                {
+                    continue;
+                }
+
                 if (!tracked && show.ListStatus.Score < _settings.MinimumScore)
                 {
                     Logger.Debug("Skipping {0} because score is below threshold", show.AnimeListInfo.Title);

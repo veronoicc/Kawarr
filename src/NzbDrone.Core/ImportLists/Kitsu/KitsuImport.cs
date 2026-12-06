@@ -172,18 +172,32 @@ namespace NzbDrone.Core.ImportLists.Kitsu
                     continue;
                 }
 
+                var attributes = entry.Attributes;
+                var entryStatus = (attributes?.Status, attributes?.Reconsuming ?? false) switch
+                {
+                    ("completed", false) => ImportListEntryStatus.Completed,
+                    ("dropped", _) => ImportListEntryStatus.Dropped,
+                    _ => ImportListEntryStatus.Active
+                };
+
+                // Entries fetched only because of tracking are not imported unless they count as tracked.
+                var definition = (ImportListDefinition)Definition;
+                var configured = Settings.ListStatuses.Where(s => StatusNames.ContainsKey((KitsuStatus)s)).Select(s => StatusNames[(KitsuStatus)s]).ToList();
+                var tracked = (entryStatus == ImportListEntryStatus.Completed && definition.TracksCompleted) ||
+                              (entryStatus == ImportListEntryStatus.Dropped && definition.TracksDropped);
+
+                if (!tracked && configured.Any() && !configured.Contains(attributes?.Status))
+                {
+                    continue;
+                }
+
                 included.TryGetValue((animeRef.Type, animeRef.Id), out var anime);
 
                 var item = new ImportListItemInfo
                 {
                     Title = anime?.Attributes?.CanonicalTitle ?? $"Kitsu: {animeRef.Id}",
-                    WatchedEpisodes = entry.Attributes?.Progress ?? 0,
-                    EntryStatus = (entry.Attributes?.Status, entry.Attributes?.Reconsuming ?? false) switch
-                    {
-                        ("completed", false) => ImportListEntryStatus.Completed,
-                        ("dropped", _) => ImportListEntryStatus.Dropped,
-                        _ => ImportListEntryStatus.Active
-                    }
+                    WatchedEpisodes = attributes?.Progress ?? 0,
+                    EntryStatus = entryStatus
                 };
 
                 // The anime's own AniDB mapping wins; the shared mapping table (by Kitsu id) covers anime Kitsu has no AniDB mapping for.

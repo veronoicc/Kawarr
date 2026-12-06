@@ -107,5 +107,19 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             System.Uri.UnescapeDataString(_requests[1].Url.ToString()).Should().Contain("filter[status]=current,planned,completed");
         }
+
+        [Test]
+        public void should_not_import_reconsuming_entry_fetched_only_for_tracking()
+        {
+            ((ImportListDefinition)Subject.Definition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Get(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r => new HttpResponse(r, new HttpHeader(), r.Url.Path.EndsWith("/users")
+                      ? ReadAllText("Files/ImportLists/kitsu-users.json")
+                      : "{\"data\":[{\"id\":\"1\",\"type\":\"libraryEntries\",\"attributes\":{\"status\":\"completed\",\"progress\":12,\"reconsuming\":true},\"relationships\":{\"anime\":{\"data\":{\"type\":\"anime\",\"id\":\"7442\"}}}}],\"included\":[],\"links\":{}}"));
+
+            Subject.GetListItems().Should().BeEmpty();
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
@@ -53,7 +54,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             items[0].WatchedEpisodes.Should().Be(12);
         }
 
-        private System.Collections.Generic.IList<ImportListItemInfo> Parse(string file, AniListSettings settings, bool trackCompleted = false)
+        private IList<ImportListItemInfo> Parse(string file, AniListSettings settings, bool trackCompleted = false)
         {
             var request = new ImportListRequest("https://graphql.anilist.co", HttpAccept.Json);
             var response = new ImportListResponse(request, new HttpResponse(request.HttpRequest, new HttpHeader(), ReadAllText($"Files/ImportLists/{file}")));

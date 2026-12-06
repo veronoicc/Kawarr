@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using Moq;
@@ -61,6 +62,7 @@ namespace NzbDrone.Core.Test.ImportListTests
         {
             var body = "{\"data\":[{\"node\":{\"id\":16498,\"title\":\"Shingeki no Kyojin\"},\"list_status\":{\"status\":\"completed\",\"score\":8,\"num_episodes_watched\":25,\"is_rewatching\":true}}]}";
 
+            ((MyAnimeListSettings)Subject.Definition.Settings).ListStatus = (int)MyAnimeListStatus.Completed;
             Mocker.GetMock<IHttpClient>()
                   .Setup(c => c.Execute(It.IsAny<HttpRequest>()))
                   .Returns<HttpRequest>(r => new HttpResponse(r, new HttpHeader(), body));
@@ -74,7 +76,7 @@ namespace NzbDrone.Core.Test.ImportListTests
         [Test]
         public void should_also_fetch_completed_when_tracking()
         {
-            var urls = new System.Collections.Generic.List<string>();
+            var urls = new List<string>();
 
             ((ImportListDefinition)Subject.Definition).WatchedHandling = WatchedHandlingType.Unmonitor;
 
@@ -91,6 +93,20 @@ namespace NzbDrone.Core.Test.ImportListTests
             urls.Should().HaveCount(2);
             urls.Should().ContainSingle(u => u.Contains("status=watching"));
             urls.Should().ContainSingle(u => u.Contains("status=completed"));
+        }
+
+        [Test]
+        public void should_not_import_rewatched_entry_fetched_only_for_tracking()
+        {
+            var body = "{\"data\":[{\"node\":{\"id\":16498,\"title\":\"Shingeki no Kyojin\"},\"list_status\":{\"status\":\"completed\",\"score\":8,\"num_episodes_watched\":25,\"is_rewatching\":true}}]}";
+
+            ((ImportListDefinition)Subject.Definition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(c => c.Execute(It.IsAny<HttpRequest>()))
+                  .Returns<HttpRequest>(r => new HttpResponse(r, new HttpHeader(), body));
+
+            Subject.Fetch().Series.Should().BeEmpty();
         }
 
         [Test]

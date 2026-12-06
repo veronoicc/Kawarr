@@ -15,7 +15,7 @@ namespace NzbDrone.Core.ImportLists.MyAnimeList
 
         public bool TrackDropped { get; set; }
 
-        private static readonly Dictionary<MyAnimeListStatus, string> StatusMapping = new Dictionary<MyAnimeListStatus, string>
+        internal static readonly Dictionary<MyAnimeListStatus, string> StatusMapping = new Dictionary<MyAnimeListStatus, string>
         {
             { MyAnimeListStatus.Watching, "watching" },
             { MyAnimeListStatus.Completed, "completed" },

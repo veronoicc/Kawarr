@@ -30,6 +30,7 @@ namespace NzbDrone.Core.Tv
         void SetMonitored(IEnumerable<int> ids, bool monitored);
         void UpdateEpisodes(List<Episode> episodes);
         void UpdateLastSearchTime(List<Episode> episodes);
+        void UpdateWatchedAt(List<Episode> episodes);
         void UpdateFlags(List<Episode> episodes);
         List<Episode> EpisodesBetweenDates(DateTime start, DateTime end, bool includeUnmonitored, bool includeSpecials);
         void InsertMany(List<Episode> episodes);
@@ -182,6 +183,11 @@ namespace NzbDrone.Core.Tv
         public void UpdateLastSearchTime(List<Episode> episodes)
         {
             _episodeRepository.SetFields(episodes, e => e.LastSearchTime);
+        }
+
+        public void UpdateWatchedAt(List<Episode> episodes)
+        {
+            _episodeRepository.SetFields(episodes, e => e.WatchedAt);
         }
 
         public void UpdateFlags(List<Episode> episodes)

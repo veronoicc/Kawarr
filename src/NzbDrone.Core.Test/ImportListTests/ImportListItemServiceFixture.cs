@@ -4,6 +4,7 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.ImportLists.ImportListItems;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
@@ -146,6 +147,27 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Mocker.GetMock<IImportListItemRepository>()
                 .Verify(v => v.DeleteMany(It.Is<List<ImportListItemInfo>>(s => s.Count == 1 && s[0].AniListId != newItem.AniListId && s[0].AniListId != updatedItem.AniListId)), Times.Once());
+        }
+
+        [Test]
+        public void should_update_watch_state_of_existing_items()
+        {
+            var existing = new List<ImportListItemInfo>
+            {
+                new ImportListItemInfo { ImportListId = 1, AniDbId = 9541, WatchedEpisodes = 3, EntryStatus = ImportListEntryStatus.Active }
+            };
+
+            GivenExisting(existing);
+
+            Subject.SyncSeriesForList(
+                new List<ImportListItemInfo>
+                {
+                    new ImportListItemInfo { AniDbId = 9541, WatchedEpisodes = 12, EntryStatus = ImportListEntryStatus.Completed }
+                },
+                1);
+
+            Mocker.GetMock<IImportListItemRepository>()
+                .Verify(v => v.UpdateMany(It.Is<List<ImportListItemInfo>>(s => s.Count == 1 && s[0].WatchedEpisodes == 12 && s[0].EntryStatus == ImportListEntryStatus.Completed)), Times.Once());
         }
     }
 }

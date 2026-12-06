@@ -12,5 +12,9 @@ namespace NzbDrone.Core.Tv
 
         // Policy for a franchise this add creates; ignored when the franchise already exists.
         public MonitorNewEntriesType? MonitorNewEntries { get; set; }
+
+        // Regular episodes 1..N are watched on every list holding the entry.
+        public int WatchedEpisodes { get; set; }
+        public int EpisodesAhead { get; set; }
     }
 }

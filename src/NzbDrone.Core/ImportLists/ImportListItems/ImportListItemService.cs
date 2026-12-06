@@ -49,6 +49,8 @@ namespace NzbDrone.Core.ImportLists.ImportListItems
                 existingItem.MalId = item.MalId;
                 existingItem.AniListId = item.AniListId;
                 existingItem.ReleaseDate = item.ReleaseDate;
+                existingItem.WatchedEpisodes = item.WatchedEpisodes;
+                existingItem.EntryStatus = item.EntryStatus;
             });
 
             _importListItemRepository.InsertMany(toAdd);

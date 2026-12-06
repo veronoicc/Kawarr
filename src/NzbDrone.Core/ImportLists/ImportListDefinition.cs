@@ -1,6 +1,7 @@
 using System;
 using Equ;
 using NzbDrone.Core.Languages;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Tv;
 
@@ -19,6 +20,21 @@ namespace NzbDrone.Core.ImportLists
         public bool SeasonFolder { get; set; }
         public string RootFolderPath { get; set; }
         public TagExistingType TagExisting { get; set; }
+        public bool AddFranchise { get; set; }
+        public WatchedHandlingType WatchedHandling { get; set; }
+        public bool WatchedDryRun { get; set; }
+        public bool TreatDroppedAsWatched { get; set; }
+        public int EpisodesAhead { get; set; }
+        public int WatchedDeleteGraceDays { get; set; }
+
+        [MemberwiseEqualityIgnore]
+        public bool TracksCompleted => WatchedHandling != WatchedHandlingType.None;
+
+        [MemberwiseEqualityIgnore]
+        public bool TracksDropped => TracksCompleted && TreatDroppedAsWatched;
+
+        public bool CountsAsFinished(ImportListItemInfo item) =>
+            item.EntryStatus == ImportListEntryStatus.Completed || (item.EntryStatus == ImportListEntryStatus.Dropped && TreatDroppedAsWatched);
 
         [MemberwiseEqualityIgnore]
         public override bool Enable => EnableAutomaticAdd;

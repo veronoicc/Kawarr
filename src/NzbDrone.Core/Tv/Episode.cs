@@ -32,6 +32,9 @@ namespace NzbDrone.Core.Tv
         public Ratings Ratings { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
         public DateTime? LastSearchTime { get; set; }
+
+        // First sync at which every import list holding the series reported this episode watched.
+        public DateTime? WatchedAt { get; set; }
         public int Runtime { get; set; }
         public string FinaleType { get; set; }
         public int AniDbEpisodeId { get; set; }

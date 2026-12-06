@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NzbDrone.Core.Datastore;
+using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Parser.Model
@@ -21,6 +22,8 @@ namespace NzbDrone.Core.Parser.Model
         public int AniListId { get; set; }
         public DateTime ReleaseDate { get; set; }
         public List<Season> Seasons { get; set; }
+        public int WatchedEpisodes { get; set; }
+        public ImportListEntryStatus EntryStatus { get; set; }
 
         public override string ToString()
         {

@@ -84,7 +84,9 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(x => x.ImplementationName)
                   .Ignore(i => i.ListType)
                   .Ignore(i => i.MinRefreshInterval)
-                  .Ignore(i => i.Enable);
+                  .Ignore(i => i.Enable)
+                  .Ignore(i => i.TracksCompleted)
+                  .Ignore(i => i.TracksDropped);
 
             Mapper.Entity<ImportListItemInfo>("ImportListItems").RegisterModel()
                    .Ignore(i => i.ImportList)

@@ -522,6 +522,53 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
+        public void should_not_add_finished_item_when_list_tracks_watched()
+        {
+            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
+            _importListFetch.Series[0].AniDbId = 9541;
+            _importListFetch.Series[0].EntryStatus = ImportListEntryStatus.Completed;
+            WithList(1, true);
+            (_importLists[0].Definition as ImportListDefinition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Subject.Execute(_commandAll);
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), true), Times.Once());
+        }
+
+        [Test]
+        public void should_add_item_finished_on_one_list_but_unwatched_on_another()
+        {
+            var finished = new ImportListItemInfo { ImportListId = 1, AniDbId = 9541, Title = "Breaking Bad", EntryStatus = ImportListEntryStatus.Completed };
+            var unwatched = new ImportListItemInfo { ImportListId = 2, AniDbId = 9541, Title = "Breaking Bad", EntryStatus = ImportListEntryStatus.Active };
+
+            _importListFetch.Series.Clear();
+            _importListFetch.Series.AddRange(new[] { finished, unwatched });
+            WithList(1, true);
+            WithList(2, true);
+            (_importLists[0].Definition as ImportListDefinition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Subject.Execute(_commandAll);
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9541), true), Times.Once());
+        }
+
+        [Test]
+        public void should_pass_add_franchise_from_list()
+        {
+            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
+            _importListFetch.Series[0].AniDbId = 9541;
+            WithList(1, true);
+            (_importLists[0].Definition as ImportListDefinition).AddFranchise = true;
+
+            Subject.Execute(_commandAll);
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AddOptions.AddFranchise), true), Times.Once());
+        }
+
+        [Test]
         public void should_skip_items_without_anidb_mapping()
         {
             _importListFetch.Series.ForEach(m => m.ImportListId = 1);

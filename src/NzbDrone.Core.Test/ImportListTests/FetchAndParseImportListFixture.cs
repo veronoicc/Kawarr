@@ -145,6 +145,15 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
+        public void should_keep_same_item_from_different_lists()
+        {
+            WithList(1, true, true, new ImportListFetchResult { Series = new List<ImportListItemInfo> { new() { ImportListId = 1, Title = "Doctor Who", AniDbId = 1 } } });
+            WithList(2, true, true, new ImportListFetchResult { Series = new List<ImportListItemInfo> { new() { ImportListId = 2, Title = "Doctor Who", AniDbId = 1 } } });
+
+            Subject.Fetch().Series.Should().HaveCount(2);
+        }
+
+        [Test]
         public void should_return_early_if_no_available_lists()
         {
             var listResult = Subject.Fetch();

@@ -145,7 +145,21 @@ namespace NzbDrone.Core.Tv
                 _franchiseService.GetOrCreateForSeries(series);
             }
 
-            return _seriesService.AddSeries(seriesToAdd);
+            var addedSeries = _seriesService.AddSeries(seriesToAdd);
+
+            foreach (var series in addedSeries.Where(s => s.AddOptions?.AddFranchise == true))
+            {
+                try
+                {
+                    AddRemainingFranchiseEntries(series);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warn(ex, "Unable to add the remaining franchise entries of {0}", series);
+                }
+            }
+
+            return addedSeries;
         }
 
         private Series AddMetadata(Series newSeries)

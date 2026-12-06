@@ -26,6 +26,7 @@ namespace NzbDrone.Core.ImportLists
         private readonly IAddSeriesService _addSeriesService;
         private readonly IConfigService _configService;
         private readonly ITaskManager _taskManager;
+        private readonly IImportListWatchedService _importListWatchedService;
         private readonly Logger _logger;
 
         public ImportListSyncService(IImportListFactory importListFactory,
@@ -37,6 +38,7 @@ namespace NzbDrone.Core.ImportLists
             IAddSeriesService addSeriesService,
             IConfigService configService,
             ITaskManager taskManager,
+            IImportListWatchedService importListWatchedService,
             Logger logger)
         {
             _importListFactory = importListFactory;
@@ -48,6 +50,7 @@ namespace NzbDrone.Core.ImportLists
             _addSeriesService = addSeriesService;
             _configService = configService;
             _taskManager = taskManager;
+            _importListWatchedService = importListWatchedService;
             _logger = logger;
         }
 
@@ -96,6 +99,7 @@ namespace NzbDrone.Core.ImportLists
             ProcessListItems(listItems);
 
             RemoveTagsFromSeriesNotOnLists();
+            _importListWatchedService.SyncWatched();
 
             TryCleanLibrary();
         }
@@ -111,6 +115,7 @@ namespace NzbDrone.Core.ImportLists
             ProcessListItems(listItems);
 
             RemoveTagsFromSeriesNotOnLists();
+            _importListWatchedService.SyncWatched();
 
             TryCleanLibrary();
         }
@@ -174,6 +179,13 @@ namespace NzbDrone.Core.ImportLists
                     continue;
                 }
 
+                // Tracked finished entries are never added, otherwise the watched cleanup would delete them again.
+                if (importList.WatchedHandling != WatchedHandlingType.None && importList.CountsAsFinished(item))
+                {
+                    _logger.Debug("{0} [{1}] Rejected, already watched", item.AniDbId, item.Title);
+                    continue;
+                }
+
                 // Append Series if not already in DB or already on add list
                 if (!pendingSeriesByAniDbId.TryGetValue(item.AniDbId, out var pendingSeries))
                 {
@@ -195,6 +207,7 @@ namespace NzbDrone.Core.ImportLists
                         AddOptions = new AddSeriesOptions
                         {
                             SearchForMissingEpisodes = importList.SearchForMissingEpisodes,
+                            AddFranchise = importList.AddFranchise,
 
                             // If seasons are provided use them for syncing monitored status, otherwise use the list setting.
                             Monitor = item.Seasons.Any() ? MonitorTypes.Skip : importList.ShouldMonitor
@@ -214,6 +227,7 @@ namespace NzbDrone.Core.ImportLists
                 }
             }
 
+            _importListWatchedService.ApplyToNewSeries(seriesToAdd);
             _addSeriesService.AddSeries(seriesToAdd, true);
             UpdateTagsOnPendingSeries(existingSeriesToUpdate);
 

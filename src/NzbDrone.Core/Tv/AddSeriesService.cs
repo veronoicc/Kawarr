@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Tv
     public interface IAddSeriesService
     {
         Series AddSeries(Series newSeries);
-        List<Series> AddSeries(List<Series> newSeries, bool ignoreErrors = false);
+        List<Series> AddSeries(List<Series> newSeries, bool ignoreErrors = false, ISet<int> skipFranchiseAniDbIds = null);
     }
 
     public class AddSeriesService : IAddSeriesService
@@ -84,7 +84,7 @@ namespace NzbDrone.Core.Tv
             return newSeries;
         }
 
-        public List<Series> AddSeries(List<Series> newSeries, bool ignoreErrors = false)
+        public List<Series> AddSeries(List<Series> newSeries, bool ignoreErrors = false, ISet<int> skipFranchiseAniDbIds = null)
         {
             var added = DateTime.UtcNow;
             var seriesToAdd = new List<Series>();
@@ -151,7 +151,7 @@ namespace NzbDrone.Core.Tv
             {
                 try
                 {
-                    AddRemainingFranchiseEntries(series);
+                    AddRemainingFranchiseEntries(series, skipFranchiseAniDbIds);
                 }
                 catch (Exception ex)
                 {
@@ -194,12 +194,12 @@ namespace NzbDrone.Core.Tv
         }
 
         // Adds every other BFS member of the franchise, with the same profile/root/tags and the same monitor option.
-        private void AddRemainingFranchiseEntries(Series source)
+        private void AddRemainingFranchiseEntries(Series source, ISet<int> skipAniDbIds = null)
         {
             var existing = _seriesService.AllSeriesAniDbIds();
 
             var missing = _franchiseService.GetMemberAniDbIds(source.AniDbId)
-                                           .Where(aniDbId => aniDbId != source.AniDbId && !existing.ContainsValue(aniDbId))
+                                           .Where(aniDbId => aniDbId != source.AniDbId && !existing.ContainsValue(aniDbId) && skipAniDbIds?.Contains(aniDbId) != true)
                                            .Select(aniDbId => new Series
                                            {
                                                AniDbId = aniDbId,

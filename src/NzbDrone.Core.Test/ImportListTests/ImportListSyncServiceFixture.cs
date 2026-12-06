@@ -234,7 +234,8 @@ namespace NzbDrone.Core.Test.ImportListTests
                   .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 2 &&
                                                                     t.Single(s => s.AniDbId == 1).Tags.SetEquals(new[] { 1, 2 }) &&
                                                                     t.Single(s => s.AniDbId == 2).Tags.SetEquals(new[] { 1 })),
-                                           It.IsAny<bool>()));
+                                           It.IsAny<bool>(),
+                                           It.IsAny<ISet<int>>()));
         }
 
         private void WithList(int id, bool enabledAuto, int lastSyncHoursOffset = 0, bool pendingRemovals = true, DateTime? disabledTill = null)
@@ -448,7 +449,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 1), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 1), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -467,7 +468,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 4), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 4), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -486,7 +487,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 1), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 1), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -505,7 +506,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 3), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(s => s.Count == 3), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -518,7 +519,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9541 && t[0].Title == "Breaking Bad"), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9541 && t[0].Title == "Breaking Bad"), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -533,7 +534,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -551,7 +552,36 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9541), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9541), true, It.IsAny<ISet<int>>()), Times.Once());
+        }
+
+        [Test]
+        public void should_pass_finished_anidb_ids_so_franchise_expansion_skips_them()
+        {
+            var finished = new ImportListItemInfo { ImportListId = 1, AniDbId = 9541, Title = "A", EntryStatus = ImportListEntryStatus.Completed };
+            var active = new ImportListItemInfo { ImportListId = 2, AniDbId = 9542, Title = "B", EntryStatus = ImportListEntryStatus.Active };
+
+            _importListFetch.Series.Clear();
+            _importListFetch.Series.AddRange(new[] { finished, active });
+            WithList(1, true);
+            WithList(2, true);
+            (_importLists[0].Definition as ImportListDefinition).WatchedHandling = WatchedHandlingType.Unmonitor;
+
+            Subject.Execute(_commandAll);
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AniDbId == 9542), true, It.Is<ISet<int>>(s => s.Contains(9541))), Times.Once());
+        }
+
+        [Test]
+        public void should_sync_watched_once_after_sync_all()
+        {
+            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
+            WithList(1, true);
+
+            Subject.Execute(_commandAll);
+
+            Mocker.GetMock<IImportListWatchedService>().Verify(v => v.SyncWatched(), Times.Once());
         }
 
         [Test]
@@ -565,7 +595,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AddOptions.AddFranchise), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t[0].AddOptions.AddFranchise), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -578,7 +608,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), true), Times.Once());
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), true, It.IsAny<ISet<int>>()), Times.Once());
         }
 
         [Test]
@@ -592,7 +622,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>()));
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>(), It.IsAny<ISet<int>>()));
         }
 
         [TestCase(MonitorTypes.None, false)]
@@ -607,7 +637,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t.First().Monitored == expectedSeriesMonitored), It.IsAny<bool>()));
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t.First().Monitored == expectedSeriesMonitored), It.IsAny<bool>(), It.IsAny<ISet<int>>()));
         }
 
         [Test]
@@ -621,7 +651,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>()));
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>(), It.IsAny<ISet<int>>()));
         }
 
         [Test]
@@ -642,7 +672,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>()));
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>(), It.IsAny<ISet<int>>()));
         }
 
         [Test]
@@ -681,7 +711,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<IAddSeriesService>()
-                .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>()));
+                .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 0), It.IsAny<bool>(), It.IsAny<ISet<int>>()));
         }
 
         [Test]

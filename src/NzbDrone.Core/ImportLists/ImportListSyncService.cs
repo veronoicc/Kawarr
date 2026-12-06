@@ -143,6 +143,8 @@ namespace NzbDrone.Core.ImportLists
 
             var existingSeriesToUpdate = new Dictionary<int, HashSet<int>>();
 
+            var finishedAniDbIds = new HashSet<int>();
+
             foreach (var item in items)
             {
                 _logger.ProgressTrace("Processing list item {0}/{1}", reportNumber, items.Count);
@@ -183,6 +185,7 @@ namespace NzbDrone.Core.ImportLists
                 if (importList.WatchedHandling != WatchedHandlingType.None && importList.CountsAsFinished(item))
                 {
                     _logger.Debug("{0} [{1}] Rejected, already watched", item.AniDbId, item.Title);
+                    finishedAniDbIds.Add(item.AniDbId);
                     continue;
                 }
 
@@ -228,7 +231,7 @@ namespace NzbDrone.Core.ImportLists
             }
 
             _importListWatchedService.ApplyToNewSeries(seriesToAdd);
-            _addSeriesService.AddSeries(seriesToAdd, true);
+            _addSeriesService.AddSeries(seriesToAdd, true, finishedAniDbIds);
             UpdateTagsOnPendingSeries(existingSeriesToUpdate);
 
             _logger.ProgressInfo("Import List Sync Completed. Items found: {0}, Series added: {1}", items.Count, seriesToAdd.Count);

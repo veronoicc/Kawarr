@@ -25,7 +25,7 @@ namespace NzbDrone.Core.MetadataSource.AniList
         private const string Endpoint = "https://graphql.anilist.co";
         private const int BatchSize = 50;
 
-        private const string MediaFields = "id idMal title{romaji english native} synonyms format season seasonYear startDate{year month day} episodes duration source isAdult studios{edges{isMain node{name}}} coverImage{extraLarge large} bannerImage nextAiringEpisode{airingAt episode} airingSchedule(perPage:50){nodes{airingAt episode}}";
+        private const string MediaFields = "id idMal title{romaji english native} synonyms format status season seasonYear startDate{year month day} episodes duration source isAdult studios{edges{isMain node{name}}} coverImage{extraLarge large} bannerImage nextAiringEpisode{airingAt episode} airingSchedule(perPage:50){nodes{airingAt episode}}";
 
         private const string SeasonFields = "id idMal title{romaji english native} format episodes studios(isMain:true){nodes{name}} startDate{year month day} nextAiringEpisode{airingAt episode} coverImage{large} genres";
 

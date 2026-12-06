@@ -5,6 +5,7 @@
         Deleted = -1,
         Continuing = 0,
         Ended = 1,
-        Upcoming = 2
+        Upcoming = 2,
+        Unknown = 3
     }
 }

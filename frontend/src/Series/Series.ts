@@ -16,7 +16,12 @@ export type SeriesMonitor =
   | 'unmonitorSpecials'
   | 'none';
 
-export type SeriesStatus = 'continuing' | 'ended' | 'upcoming' | 'deleted';
+export type SeriesStatus =
+  | 'continuing'
+  | 'ended'
+  | 'upcoming'
+  | 'deleted'
+  | 'unknown';
 
 export type MonitorNewItems = 'all' | 'none';
 

@@ -15,6 +15,7 @@ namespace NzbDrone.Core.MetadataSource.AniList
         public int? Episodes { get; set; }
         public int? Duration { get; set; }
         public string Source { get; set; }
+        public string Status { get; set; }
         public bool IsAdult { get; set; }
 
         // Media query fills Edges, the seasonal Page query fills Nodes (main studios only)

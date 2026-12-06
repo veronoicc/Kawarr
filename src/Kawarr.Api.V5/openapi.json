@@ -14429,7 +14429,8 @@
           "continuing",
           "ended",
           "upcoming",
-          "deleted"
+          "deleted",
+          "unknown"
         ],
         "type": "string"
       },

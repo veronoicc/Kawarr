@@ -103,6 +103,13 @@ namespace NzbDrone.Core.MetadataSource
                 Format = MapFormat(null, aniList?.Format),
                 EpisodeCount = aniList?.Episodes ?? 0,
                 Year = aniList?.StartDate?.Year ?? aniList?.SeasonYear ?? 0,
+                Status = aniList?.Status switch
+                {
+                    "FINISHED" or "CANCELLED" => SeriesStatusType.Ended,
+                    "RELEASING" or "HIATUS" => SeriesStatusType.Continuing,
+                    "NOT_YET_RELEASED" => SeriesStatusType.Upcoming,
+                    _ => SeriesStatusType.Unknown
+                },
                 Monitored = true
             };
 

@@ -273,6 +273,30 @@ namespace NzbDrone.Core.Test.MetadataSource
             series.Genres.Should().BeEquivalentTo(new[] { "comedy", "Romance" });
         }
 
+        [TestCase("FINISHED", SeriesStatusType.Ended)]
+        [TestCase("CANCELLED", SeriesStatusType.Ended)]
+        [TestCase("RELEASING", SeriesStatusType.Continuing)]
+        [TestCase("HIATUS", SeriesStatusType.Continuing)]
+        [TestCase("NOT_YET_RELEASED", SeriesStatusType.Upcoming)]
+        [TestCase("SOMETHING_NEW", SeriesStatusType.Unknown)]
+        [TestCase(null, SeriesStatusType.Unknown)]
+        public void should_map_search_result_status_from_anilist(string status, SeriesStatusType expected)
+        {
+            var media = new AniListMedia { Id = 1, Status = status };
+
+            var series = AniDbSeriesMapper.MapSearchResult(1, new List<AniDbTitle>(), null, media, TitleLanguage.Romaji);
+
+            series.Status.Should().Be(expected);
+        }
+
+        [Test]
+        public void should_map_search_result_status_unknown_without_anilist()
+        {
+            var series = AniDbSeriesMapper.MapSearchResult(1, new List<AniDbTitle>(), null, null, TitleLanguage.Romaji);
+
+            series.Status.Should().Be(SeriesStatusType.Unknown);
+        }
+
         [Test]
         public void should_include_tags_at_exactly_weight_400_and_exclude_399()
         {

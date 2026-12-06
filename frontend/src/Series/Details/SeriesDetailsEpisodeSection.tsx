@@ -28,6 +28,7 @@ import {
   setEpisodeSort,
   useEpisodeOptions,
 } from 'Episode/episodeOptionsStore';
+import hasEpisodeAired from 'Episode/hasEpisodeAired';
 import { getQueryKey, useToggleEpisodesMonitored } from 'Episode/useEpisode';
 import { useEpisodeTypeEpisodes } from 'Episode/useEpisodes';
 import { EpisodeFileContext } from 'EpisodeFile/EpisodeFileProvider';
@@ -41,7 +42,6 @@ import SeasonInteractiveSearchModal from 'Series/Search/SeasonInteractiveSearchM
 import { useSingleSeries } from 'Series/useSeries';
 import { TableOptionsChangePayload } from 'typings/Table';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
-import isBefore from 'Utilities/Date/isBefore';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import getToggledRange from 'Utilities/Table/getToggledRange';
@@ -121,11 +121,12 @@ function SeriesDetailsEpisodeSection({
   const hasMonitoredEpisodes = monitoredEpisodeCount > 0;
   const totalEpisodeCount = items.length;
   // Upstream season semantics: has a file, or monitored and already aired.
+  const series = useSingleSeries(seriesId)!;
   const episodeCount = items.filter(
     (item) =>
-      item.episodeFileId || (item.monitored && isBefore(item.availableAtUtc))
+      item.episodeFileId ||
+      (item.monitored && hasEpisodeAired(item, series.status))
   ).length;
-  const series = useSingleSeries(seriesId)!;
   const episodeFiles = useContext(EpisodeFileContext);
   const seasonStatisticsSize =
     series.seasons.find((s) => s.seasonNumber === seasonNumber)?.statistics

@@ -4,10 +4,11 @@ import QueueDetails from 'Activity/Queue/QueueDetails';
 import Icon from 'Components/Icon';
 import ProgressBar from 'Components/ProgressBar';
 import StatusIndicator from 'Components/StatusIndicator';
+import hasEpisodeAired from 'Episode/hasEpisodeAired';
 import useEpisode, { EpisodeEntity } from 'Episode/useEpisode';
 import { useEpisodeFile } from 'EpisodeFile/EpisodeFileProvider';
 import { icons, kinds, sizes } from 'Helpers/Props';
-import isBefore from 'Utilities/Date/isBefore';
+import { useSingleSeries } from 'Series/useSeries';
 import translate from 'Utilities/String/translate';
 import EpisodeQuality from './EpisodeQuality';
 import styles from './EpisodeStatus.module.css';
@@ -27,10 +28,11 @@ function EpisodeStatus({
   const queueItem = useQueueItemForEpisode(episodeId);
   const episodeFile = useEpisodeFile(episodeFileId);
 
-  const { airDateUtc, availableAtUtc, grabbed, monitored } = episode || {};
+  const { airDateUtc, grabbed, monitored } = episode || {};
+  const series = useSingleSeries(episode?.seriesId);
   const hasEpisodeFile = !!episodeFile;
   const isQueued = !!queueItem;
-  const hasAired = isBefore(availableAtUtc);
+  const hasAired = !!episode && hasEpisodeAired(episode, series?.status);
 
   if (!episode) {
     return null;
@@ -87,7 +89,7 @@ function EpisodeStatus({
     );
   }
 
-  if (!airDateUtc) {
+  if (!airDateUtc && !hasAired) {
     const label = translate('Tba');
 
     return (

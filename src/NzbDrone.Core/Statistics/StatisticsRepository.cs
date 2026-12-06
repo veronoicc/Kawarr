@@ -237,11 +237,13 @@ public class StatisticsRepository : IStatisticsRepository
         parameters.Add("currentDate", currentDate, null);
 
         var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
+        var aired = EpisodeAvailability.AiredSql("\"Episodes\".\"AvailableAtUtc\" <= @currentDate", trueIndicator);
 
         return new SqlBuilder(_database.DatabaseType)
-            .Select($@"SUM(CASE WHEN (""Episodes"".""Monitored"" = {trueIndicator} AND ""Episodes"".""AvailableAtUtc"" <= @currentDate) OR ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeCount"",
+            .Select($@"SUM(CASE WHEN (""Episodes"".""Monitored"" = {trueIndicator} AND {aired}) OR ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeCount"",
                          SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeFileCount""",
-                parameters);
+                parameters)
+            .Join<Episode, Series>((e, s) => e.SeriesId == s.Id);
     }
 
     private SqlBuilder CompletedSeriesBuilder(DateTime currentDate, SeriesFilter seriesFilter)
@@ -251,8 +253,7 @@ public class StatisticsRepository : IStatisticsRepository
 
         if (seriesFilter != null)
         {
-            builder.Join<Episode, Series>((e, s) => e.SeriesId == s.Id)
-                   .Where(seriesFilter.Condition, seriesFilter.Parameters);
+            builder.Where(seriesFilter.Condition, seriesFilter.Parameters);
         }
 
         return builder;
@@ -266,8 +267,7 @@ public class StatisticsRepository : IStatisticsRepository
 
         if (seriesFilter != null)
         {
-            builder.Join<Episode, Series>((e, s) => e.SeriesId == s.Id)
-                   .Where(seriesFilter.Condition, seriesFilter.Parameters);
+            builder.Where(seriesFilter.Condition, seriesFilter.Parameters);
         }
 
         return builder;
@@ -306,13 +306,14 @@ public class StatisticsRepository : IStatisticsRepository
         parameters.Add("currentDate", currentDate, null);
 
         var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
+        var aired = EpisodeAvailability.AiredSql("\"Episodes\".\"AvailableAtUtc\" <= @currentDate", trueIndicator);
 
         var builder = new SqlBuilder(_database.DatabaseType)
             .Select($@"COUNT(*) AS TotalEpisodeCount,
                          COALESCE(SUM(CASE WHEN ""Episodes"".""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END), 0) AS MonitoredEpisodeCount,
                          COALESCE(SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END), 0) AS DownloadedEpisodeCount,
-                         COALESCE(SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" = 0 AND ""Episodes"".""Monitored"" = {trueIndicator} AND ""Series"".""Monitored"" = {trueIndicator} AND ""Episodes"".""AvailableAtUtc"" <= @currentDate THEN 1 ELSE 0 END), 0) AS MissingEpisodeCount,
-                         COALESCE(SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" = 0 AND (""Episodes"".""AvailableAtUtc"" IS NULL OR ""Episodes"".""AvailableAtUtc"" > @currentDate) THEN 1 ELSE 0 END), 0) AS UnairedEpisodeCount",
+                         COALESCE(SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" = 0 AND ""Episodes"".""Monitored"" = {trueIndicator} AND ""Series"".""Monitored"" = {trueIndicator} AND {aired} THEN 1 ELSE 0 END), 0) AS MissingEpisodeCount,
+                         COALESCE(SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" = 0 AND NOT {aired} THEN 1 ELSE 0 END), 0) AS UnairedEpisodeCount",
                 parameters)
             .Join<Episode, Series>((e, s) => e.SeriesId == s.Id);
 

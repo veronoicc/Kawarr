@@ -199,6 +199,20 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
         stats.UnairedEpisodeCount.Should().Be(2);
     }
 
+    [TestCase(SeriesStatusType.Ended, 1, 0)]
+    [TestCase(SeriesStatusType.Continuing, 0, 1)]
+    public void should_treat_monitored_episode_without_air_date_as_missing_only_when_series_ended(SeriesStatusType status, int missing, int unaired)
+    {
+        var series = GivenSeries(status: status);
+
+        GivenEpisode(series.Id, monitored: true, airDateUtc: null);
+
+        var stats = Subject.GetLibraryStatistics();
+
+        stats.MissingEpisodeCount.Should().Be(missing);
+        stats.UnairedEpisodeCount.Should().Be(unaired);
+    }
+
     [Test]
     public void should_not_count_unaired_episode_with_file_as_unaired()
     {

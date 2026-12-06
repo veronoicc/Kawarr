@@ -146,6 +146,20 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
             stats.First().EpisodeCount.Should().Be(1);
         }
 
+        [TestCase(SeriesStatusType.Ended, 1)]
+        [TestCase(SeriesStatusType.Continuing, 0)]
+        public void should_count_monitored_episode_without_air_date_only_when_series_ended(SeriesStatusType status, int expected)
+        {
+            _series.Status = status;
+            Db.Update(_series);
+            _episode.AirDateUtc = null;
+            _episode.AvailableAtUtc = null;
+            GivenMonitoredEpisode();
+            GivenEpisode();
+
+            Subject.SeriesStatistics().First().EpisodeCount.Should().Be(expected);
+        }
+
         [Test]
         public void should_have_size_on_disk_of_zero_when_no_episode_file()
         {

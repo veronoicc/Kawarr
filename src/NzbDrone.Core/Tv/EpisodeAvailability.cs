@@ -23,6 +23,14 @@ namespace NzbDrone.Core.Tv
                 ? episode.DelayedUntilUtc
                 : available;
         }
+
+        // SQL for "this episode has aired" over the Episodes and Series tables. Episodes with no air date at all count as
+        // aired once the series has Ended (AniDB never dates them) and are monitored; otherwise they are unaired.
+        // availableCondition is the aired test for dated episodes.
+        public static string AiredSql(string availableCondition, string trueIndicator)
+        {
+            return $"(CASE WHEN \"Episodes\".\"AvailableAtUtc\" IS NULL THEN (\"Series\".\"Status\" = {(int)SeriesStatusType.Ended} AND \"Episodes\".\"Monitored\" = {trueIndicator}) ELSE ({availableCondition}) END)";
+        }
     }
 
     public interface IEpisodeAvailabilityService

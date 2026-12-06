@@ -168,6 +168,25 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
             episodes.Records.Where(e => e.Id == onAirEpisode.Id).Should().BeEmpty();
         }
 
+        [TestCase(SeriesStatusType.Ended, 5)]
+        [TestCase(SeriesStatusType.Continuing, 4)]
+        public void should_return_monitored_episode_without_air_date_only_when_series_ended(SeriesStatusType status, int total)
+        {
+            _monitoredSeries.Status = status;
+            Db.Update(_monitoredSeries);
+
+            Db.Insert(Builder<Episode>.CreateNew()
+                                      .With(e => e.Id = 0)
+                                      .With(e => e.SeriesId = _monitoredSeries.Id)
+                                      .With(e => e.EpisodeFileId = 0)
+                                      .With(e => e.AirDateUtc = null)
+                                      .With(e => e.AvailableAtUtc = null)
+                                      .With(e => e.Monitored = true)
+                                      .Build());
+
+            Subject.EpisodesWithoutFiles(_pagingSpec, false).TotalRecords.Should().Be(total);
+        }
+
         [Test]
         public void should_filter_by_series_tags_when_provided()
         {

@@ -74,18 +74,21 @@ namespace NzbDrone.Core.SeriesStats
             var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
             var falseIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "false" : "0";
 
+            var aired = EpisodeAvailability.AiredSql("\"Episodes\".\"AvailableAtUtc\" <= @currentDate", trueIndicator);
+
             return new SqlBuilder(_database.DatabaseType)
             .Select($@"""Episodes"".""SeriesId"" AS SeriesId,
                              ""Episodes"".""SeasonNumber"",
                              COUNT(*) AS TotalEpisodeCount,
-                             SUM(CASE WHEN ""AvailableAtUtc"" <= @currentDate OR ""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableEpisodeCount,
-                             SUM(CASE WHEN (""Monitored"" = {trueIndicator} AND ""AvailableAtUtc"" <= @currentDate) OR ""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
-                             SUM(CASE WHEN ""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeFileCount,
-                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END) AS MonitoredEpisodeCount,
-                             MIN(CASE WHEN ""AirDateUtc"" < @currentDate OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""AirDateUtc"" END) AS NextAiringString,
-                             MAX(CASE WHEN ""AirDateUtc"" >= @currentDate OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""AirDateUtc"" END) AS PreviousAiringString,
-                             MAX(""AirDate"") AS LastAiredString",
+                             SUM(CASE WHEN {aired} OR ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableEpisodeCount,
+                             SUM(CASE WHEN (""Episodes"".""Monitored"" = {trueIndicator} AND {aired}) OR ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
+                             SUM(CASE WHEN ""Episodes"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeFileCount,
+                             SUM(CASE WHEN ""Episodes"".""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END) AS MonitoredEpisodeCount,
+                             MIN(CASE WHEN ""Episodes"".""AirDateUtc"" < @currentDate OR ""Episodes"".""Monitored"" = {falseIndicator} THEN NULL ELSE ""Episodes"".""AirDateUtc"" END) AS NextAiringString,
+                             MAX(CASE WHEN ""Episodes"".""AirDateUtc"" >= @currentDate OR ""Episodes"".""Monitored"" = {falseIndicator} THEN NULL ELSE ""Episodes"".""AirDateUtc"" END) AS PreviousAiringString,
+                             MAX(""Episodes"".""AirDate"") AS LastAiredString",
                 parameters)
+            .Join<Episode, Series>((e, s) => e.SeriesId == s.Id)
             .GroupBy<Episode>(x => x.SeriesId)
             .GroupBy<Episode>(x => x.SeasonNumber);
         }

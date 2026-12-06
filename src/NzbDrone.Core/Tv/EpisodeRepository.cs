@@ -291,14 +291,14 @@ namespace NzbDrone.Core.Tv
 
         private string BuildAirDateUtcCutoffWhereClause(DateTime currentTime)
         {
-            if (_database.DatabaseType == DatabaseType.PostgreSQL)
-            {
-                return string.Format("\"Episodes\".\"AvailableAtUtc\" + make_interval(mins => \"Series\".\"Runtime\") <= '{0}'",
-                                     currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
-            }
+            var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
+            var cutoff = currentTime.ToString("yyyy-MM-dd HH:mm:ss");
 
-            return string.Format("datetime(strftime('%s', \"Episodes\".\"AvailableAtUtc\") + \"Series\".\"Runtime\" * 60,  'unixepoch') <= '{0}'",
-                                 currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
+            var availableCondition = _database.DatabaseType == DatabaseType.PostgreSQL
+                ? $"\"Episodes\".\"AvailableAtUtc\" + make_interval(mins => \"Series\".\"Runtime\") <= '{cutoff}'"
+                : $"datetime(strftime('%s', \"Episodes\".\"AvailableAtUtc\") + \"Series\".\"Runtime\" * 60,  'unixepoch') <= '{cutoff}'";
+
+            return EpisodeAvailability.AiredSql(availableCondition, trueIndicator);
         }
 
         private SqlBuilder EpisodesWhereCutoffUnmetBuilder(List<QualitiesBelowCutoff> qualitiesBelowCutoff, int startingSeasonNumber, HashSet<int> seriesTags, List<int> qualities, bool joinQualityRanks)

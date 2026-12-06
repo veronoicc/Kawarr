@@ -14,6 +14,8 @@ namespace NzbDrone.Core.Tv
 
         // Unmonitors filler/recap episodes when the entry skips them.
         void UnmonitorSkipped(Series series, IEnumerable<Episode> episodes);
+
+        void ApplyWatchedProgress(Series series, int watchedEpisodes, int episodesAhead);
     }
 
     public class EpisodeMonitoredService : IEpisodeMonitoredService, IHandle<EpisodeInfoRefreshedEvent>
@@ -104,6 +106,21 @@ namespace NzbDrone.Core.Tv
             if (ids.Any())
             {
                 _episodeService.SetMonitored(ids, false);
+            }
+        }
+
+        public void ApplyWatchedProgress(Series series, int watchedEpisodes, int episodesAhead)
+        {
+            var (toUnmonitor, toMonitor) = WatchedProgress.Plan(series, _episodeService.GetEpisodeBySeries(series.Id), watchedEpisodes, episodesAhead);
+
+            if (toUnmonitor.Any())
+            {
+                _episodeService.SetMonitored(toUnmonitor.Select(e => e.Id), false);
+            }
+
+            if (toMonitor.Any())
+            {
+                _episodeService.SetMonitored(toMonitor.Select(e => e.Id), true);
             }
         }
 

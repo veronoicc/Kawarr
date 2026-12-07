@@ -111,6 +111,14 @@ namespace NzbDrone.Core.Test.TvTests
             EpisodeAvailability.HasAired(episode, new Series { Status = SeriesStatusType.Continuing }, DateTime.UtcNow).Should().Be(expected);
         }
 
+        [Test]
+        public void has_aired_should_prefer_anidb_air_date_over_available_time()
+        {
+            var episode = new Episode { AirDateUtc = DateTime.UtcNow.AddDays(-1), AvailableAtUtc = DateTime.UtcNow.AddDays(1) };
+
+            EpisodeAvailability.HasAired(episode, new Series { Status = SeriesStatusType.Continuing }, DateTime.UtcNow).Should().BeTrue();
+        }
+
         [TestCase(SeriesStatusType.Ended, true, AniDbEpisodeType.Regular, true)]
         [TestCase(SeriesStatusType.Continuing, true, AniDbEpisodeType.Regular, false)]
         [TestCase(SeriesStatusType.Ended, false, AniDbEpisodeType.Regular, false)]

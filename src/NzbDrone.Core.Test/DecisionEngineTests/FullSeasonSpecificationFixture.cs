@@ -77,7 +77,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_return_false_if_an_episode_does_not_have_an_air_date()
         {
-            _remoteEpisode.Episodes.Last().AirDateUtc = null;
+            var episode = _remoteEpisode.Episodes.Last();
+            episode.AirDateUtc = null;
+            episode.AvailableAtUtc = null;
+            episode.Monitored = true;
+            episode.EpisodeType = AniDbEpisodeType.Regular;
+            _remoteEpisode.Series.Status = SeriesStatusType.Continuing;
+
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
         }
 

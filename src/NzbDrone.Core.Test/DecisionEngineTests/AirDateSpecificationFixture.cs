@@ -98,7 +98,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_be_false_if_air_date_is_null()
         {
-            _remoteEpisode.Episodes.First().AirDateUtc = null;
+            var episode = _remoteEpisode.Episodes.First();
+            episode.AirDateUtc = null;
+            episode.AvailableAtUtc = null;
+            episode.Monitored = true;
+            episode.EpisodeType = AniDbEpisodeType.Regular;
+            _remoteEpisode.Series.Status = SeriesStatusType.Continuing;
 
             GivenSettings(true, -2);
 

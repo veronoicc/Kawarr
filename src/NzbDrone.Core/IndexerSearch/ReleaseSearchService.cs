@@ -114,7 +114,7 @@ namespace NzbDrone.Core.IndexerSearch
                 .SelectMany(seasonNumber => _episodeService.GetEpisodesBySeason(series.Id, seasonNumber))
                 .ToList();
 
-            var allEpisodesAiredOrAiringSoon = allSeasonEpisodes.All(ep => ep.AirDateUtc.HasValue && !ep.AirDateUtc.Value.After(DateTime.UtcNow.AddHours(24)));
+            var allEpisodesAiredOrAiringSoon = allSeasonEpisodes.All(ep => EpisodeAvailability.HasAiredOrAirsSoon(ep, series, DateTime.UtcNow));
 
             // One batch search per entry (season 1). Season 0 (specials) has no batch: those episodes are always searched individually.
             foreach (var seasonEpisodes in episodesToSearch.Where(ep => ep.SeasonNumber > 0).GroupBy(ep => ep.SeasonNumber))

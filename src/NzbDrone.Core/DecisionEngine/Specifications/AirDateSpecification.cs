@@ -52,11 +52,11 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
             foreach (var episode in subject.Episodes)
             {
-                var airDate = episode.AirDateUtc;
+                // AniDB never dates some episodes: fall back to the schedule time, then to the undated EpisodeAvailability rule.
+                var airDate = episode.AirDateUtc ?? episode.AvailableAtUtc;
 
                 if (!airDate.HasValue)
                 {
-                    // AniDB never dates some episodes of finished shows; those count as aired (EpisodeAvailability rule).
                     if (EpisodeAvailability.HasAired(episode, subject.Series, DateTime.UtcNow))
                     {
                         continue;

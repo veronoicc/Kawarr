@@ -574,7 +574,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             await Subject.SeasonSearch(_xemSeries.Id, 1, false, true, false, false);
 
-            allCriteria.OfType<AnimeEpisodeSearchCriteria>().Should().HaveCount(expected);
+            allCriteria.OfType<AnimeSeasonSearchCriteria>().Should().HaveCount(expected);
+            allCriteria.OfType<AnimeEpisodeSearchCriteria>().Should().BeEmpty();
         }
 
         [Test]

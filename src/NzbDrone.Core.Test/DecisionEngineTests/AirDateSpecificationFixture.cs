@@ -120,6 +120,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
         }
 
+        [TestCase(2, true)]
+        [TestCase(-2, false)]
+        public void should_use_available_time_when_anidb_has_no_air_date(int publishedDaysAfterAvailable, bool accepted)
+        {
+            var available = DateTime.UtcNow.AddDays(-5);
+            var episode = _remoteEpisode.Episodes.First();
+            episode.AirDateUtc = null;
+            episode.AvailableAtUtc = available;
+            _remoteEpisode.Release.PublishDate = available.AddDays(publishedDaysAfterAvailable);
+
+            GivenSettings(true, 0);
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().Be(accepted);
+        }
+
         [Test]
         public void should_be_false_if_release_date_is_before_air_date()
         {

@@ -33,18 +33,28 @@ namespace NzbDrone.Core.Tv
             return $"(CASE WHEN \"Episodes\".\"AvailableAtUtc\" IS NULL THEN (\"Series\".\"Status\" = {(int)SeriesStatusType.Ended} AND \"Episodes\".\"Monitored\" = {trueIndicator} AND \"Episodes\".\"EpisodeType\" = {(int)AniDbEpisodeType.Regular}) ELSE ({availableCondition}) END)";
         }
 
-        // C# twin of AiredSql for the search paths. Dated episodes keep their broadcast-date test; undated ones follow the SQL rule.
+        // C# twin of AiredSql for the search paths. Dated episodes keep their broadcast-date test; episodes AniDB never dated
+        // use the schedule time (AnimeSchedule stream/dub/delay) when there is one, otherwise the undated rule of AiredSql.
         public static bool HasAired(Episode episode, Series series, DateTime now)
         {
-            if (episode.AirDateUtc.HasValue)
+            var airDate = episode.AirDateUtc ?? episode.AvailableAtUtc;
+
+            if (airDate.HasValue)
             {
-                return episode.AirDateUtc.Value < now;
+                return airDate.Value < now;
             }
 
-            return !episode.AvailableAtUtc.HasValue
-                   && series.Status == SeriesStatusType.Ended
+            return series.Status == SeriesStatusType.Ended
                    && episode.Monitored
                    && episode.EpisodeType == AniDbEpisodeType.Regular;
+        }
+
+        // Like HasAired, but dated episodes count from a day before they air (season packs and batch searches).
+        public static bool HasAiredOrAirsSoon(Episode episode, Series series, DateTime now)
+        {
+            var airDate = episode.AirDateUtc ?? episode.AvailableAtUtc;
+
+            return airDate.HasValue ? airDate.Value <= now.AddHours(24) : HasAired(episode, series, now);
         }
     }
 

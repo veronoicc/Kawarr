@@ -101,6 +101,35 @@ namespace NzbDrone.Core.Test.TvTests
         {
             Available(preference, null, null, null).Should().BeNull();
         }
+
+        [TestCase(-1, true)]
+        [TestCase(1, false)]
+        public void has_aired_should_use_available_time_when_anidb_has_no_air_date(int availableInDays, bool expected)
+        {
+            var episode = new Episode { AvailableAtUtc = DateTime.UtcNow.AddDays(availableInDays), Monitored = true, EpisodeType = AniDbEpisodeType.Regular };
+
+            EpisodeAvailability.HasAired(episode, new Series { Status = SeriesStatusType.Continuing }, DateTime.UtcNow).Should().Be(expected);
+        }
+
+        [TestCase(SeriesStatusType.Ended, true, AniDbEpisodeType.Regular, true)]
+        [TestCase(SeriesStatusType.Continuing, true, AniDbEpisodeType.Regular, false)]
+        [TestCase(SeriesStatusType.Ended, false, AniDbEpisodeType.Regular, false)]
+        [TestCase(SeriesStatusType.Ended, true, AniDbEpisodeType.Special, false)]
+        public void has_aired_should_count_undated_episodes_only_for_monitored_regular_episodes_of_ended_series(SeriesStatusType status, bool monitored, AniDbEpisodeType type, bool expected)
+        {
+            var episode = new Episode { Monitored = monitored, EpisodeType = type };
+
+            EpisodeAvailability.HasAired(episode, new Series { Status = status }, DateTime.UtcNow).Should().Be(expected);
+        }
+
+        [TestCase(23, true)]
+        [TestCase(25, false)]
+        public void has_aired_or_airs_soon_should_allow_a_day_ahead_for_dated_episodes(int hoursAhead, bool expected)
+        {
+            var episode = new Episode { AirDateUtc = DateTime.UtcNow.AddHours(hoursAhead) };
+
+            EpisodeAvailability.HasAiredOrAirsSoon(episode, new Series { Status = SeriesStatusType.Continuing }, DateTime.UtcNow).Should().Be(expected);
+        }
     }
 
     [TestFixture]

@@ -1,8 +1,10 @@
+using System;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Releases;
+using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
@@ -54,6 +56,12 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
                 if (!airDate.HasValue)
                 {
+                    // AniDB never dates some episodes of finished shows; those count as aired (EpisodeAvailability rule).
+                    if (EpisodeAvailability.HasAired(episode, subject.Series, DateTime.UtcNow))
+                    {
+                        continue;
+                    }
+
                     _logger.Debug("No air date available, rejecting");
                     return DownloadSpecDecision.Reject(DownloadRejectionReason.BeforeAirDate, "No air date available");
                 }

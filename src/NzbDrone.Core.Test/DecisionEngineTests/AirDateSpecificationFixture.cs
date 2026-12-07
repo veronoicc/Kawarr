@@ -106,6 +106,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
+        public void should_be_true_if_air_date_is_null_for_monitored_regular_episode_of_ended_series()
+        {
+            var episode = _remoteEpisode.Episodes.First();
+            episode.AirDateUtc = null;
+            episode.AvailableAtUtc = null;
+            episode.Monitored = true;
+            episode.EpisodeType = AniDbEpisodeType.Regular;
+            _remoteEpisode.Series.Status = SeriesStatusType.Ended;
+
+            GivenSettings(true, -2);
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+        }
+
+        [Test]
         public void should_be_false_if_release_date_is_before_air_date()
         {
             _remoteEpisode.Episodes.First().AirDateUtc = DateTime.UtcNow;

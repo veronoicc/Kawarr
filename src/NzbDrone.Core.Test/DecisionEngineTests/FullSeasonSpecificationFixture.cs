@@ -82,6 +82,19 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
+        public void should_return_true_if_undated_episode_belongs_to_ended_series()
+        {
+            var episode = _remoteEpisode.Episodes.Last();
+            episode.AirDateUtc = null;
+            episode.AvailableAtUtc = null;
+            episode.Monitored = true;
+            episode.EpisodeType = AniDbEpisodeType.Regular;
+            _remoteEpisode.Series.Status = SeriesStatusType.Ended;
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+        }
+
+        [Test]
         public void should_return_true_if_one_episode_has_not_aired_and_release_profile_allows_it()
         {
             Mocker.GetMock<IReleaseProfileService>()
